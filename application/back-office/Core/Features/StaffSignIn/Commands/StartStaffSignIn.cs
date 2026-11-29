@@ -60,11 +60,10 @@ public sealed class StartStaffSignInHandler(
 
         var oneTimePassword = OneTimePasswordHelper.GenerateOneTimePassword(6);
         var staffSignIn = Domain.StaffSignIn.Create(member.Id, member.Email, passwordHasher.HashPassword(this, oneTimePassword));
-        await staffSignInRepository.AddAsync(staffSignIn, cancellationToken);
 
         var host = backOfficeHostOptions.Value.Host;
         var expiryMinutes = Domain.StaffSignIn.ValidForSeconds / 60;
-        await emailClient.SendAsync(
+        var sendResult = await emailClient.SendAsync(
             new EmailMessage(
                 member.Email,
                 "Your back-office sign-in code",
@@ -74,6 +73,15 @@ public sealed class StartStaffSignInHandler(
             cancellationToken
         );
 
+        // A refused send answers exactly like the not-staff path above, and stores nothing so it cannot count toward the
+        // code-request limit either: a different answer would reveal that the address belongs to staff. The email client
+        // has already logged the refusal.
+        if (!sendResult.IsSuccess)
+        {
+            return new StartStaffSignInResponse(StaffSignInId.NewId(), Domain.StaffSignIn.ValidForSeconds);
+        }
+
+        await staffSignInRepository.AddAsync(staffSignIn, cancellationToken);
         events.CollectEvent(new StaffSignInStarted(member.Id));
 
         return new StartStaffSignInResponse(staffSignIn.Id, Domain.StaffSignIn.ValidForSeconds);

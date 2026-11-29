@@ -6,6 +6,7 @@ using FluentAssertions;
 using Meziantou.Xunit;
 using Microsoft.AspNetCore.Mvc.Testing;
 using NSubstitute;
+using SharedKernel.Cqrs;
 using SharedKernel.Integrations.Email;
 using SharedKernel.Tests;
 using SharedKernel.Tests.Persistence;
@@ -71,6 +72,28 @@ public sealed class StartStaffSignInTests(StaffSignInWebApplicationFactory facto
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task StartStaffSignIn_WhenEmailProviderRefusesTheRecipientDomain_ShouldAnswerLikeNotStaffWithoutCountingTowardTheLimit()
+    {
+        // Arrange
+        factory.TelemetryEventsCollectorSpy.Reset();
+        factory.EmailClient.SendAsync(Arg.Is<EmailMessage>(message => message.Recipient == StaffSignInWebApplicationFactory.RefusedDomainEmail), Arg.Any<CancellationToken>())
+            .Returns(Result.ServiceUnavailable("Email to 'example.com' cannot be delivered right now.", TimeSpan.FromMinutes(15)));
+        var client = CreateClient();
+
+        // Act
+        var responses = new List<HttpResponseMessage>();
+        for (var i = 0; i < 4; i++)
+        {
+            responses.Add(await client.PostAsJsonAsync(StartPath, new StartStaffSignInCommand(StaffSignInWebApplicationFactory.RefusedDomainEmail)));
+        }
+
+        // Assert
+        responses.Should().AllSatisfy(response => response.StatusCode.Should().Be(HttpStatusCode.OK));
+        factory.Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM staff_sign_ins WHERE email = @email", [new { email = StaffSignInWebApplicationFactory.RefusedDomainEmail }]).Should().Be(0);
+        factory.TelemetryEventsCollectorSpy.CollectedEvents.Should().BeEmpty();
     }
 
     [Fact]

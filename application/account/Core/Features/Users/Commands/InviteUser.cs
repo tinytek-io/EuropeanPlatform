@@ -75,8 +75,6 @@ public sealed class InviteUserHandler(
             new CreateUserCommand(executionContext.TenantId!, command.Email, UserRole.Member, false, null), cancellationToken
         );
 
-        events.CollectEvent(new UserInvited(result.Value!));
-
         var loginPath = $"{Environment.GetEnvironmentVariable(SinglePageAppConfiguration.PublicUrlKey)}/login";
         var inviter = $"{executionContext.UserInfo.FirstName} {executionContext.UserInfo.LastName}".Trim();
         inviter = inviter.Length > 0 ? inviter : executionContext.UserInfo.Email ?? string.Empty;
@@ -87,10 +85,14 @@ public sealed class InviteUserHandler(
             new InviteUserEmailModel(inviter, tenant.Name, command.Email.ToLower(), loginPath)
         );
         var rendered = emailRenderer.RenderEmail(template);
-        await emailClient.SendAsync(
+        var sendResult = await emailClient.SendAsync(
             new EmailMessage(command.Email.ToLower(), rendered.Subject, rendered.HtmlBody, rendered.PlainTextBody),
             cancellationToken
         );
+        // Returning the failure keeps the unit of work from committing, so the invited user is not created either.
+        if (!sendResult.IsSuccess) return sendResult;
+
+        events.CollectEvent(new UserInvited(result.Value!));
 
         return Result.Success();
     }

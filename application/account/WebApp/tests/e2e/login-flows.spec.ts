@@ -3,6 +3,7 @@ import { test } from "@shared/e2e/fixtures/page-auth";
 import {
   blurActiveElement,
   createTestContext,
+  expectNetworkErrors,
   expectToastMessage,
   typeOneTimeCode
 } from "@shared/e2e/utils/test-assertions";
@@ -201,6 +202,57 @@ test.describe("@comprehensive", () => {
         "Too many attempts to confirm this email address. Please try again later."
       );
     })();
+  });
+});
+
+test.describe("@comprehensive", () => {
+  test("should explain inline when the email provider refuses the recipient domain and toast other unavailable errors", async ({
+    page
+  }) => {
+    const context = createTestContext(page);
+    const statusUrl = "https://status.scaleway.com/incidents/vyc7z0zdp42y";
+
+    await step("Submit email while the provider refuses the domain & verify inline warning without toast")(async () => {
+      await page.route("**/api/account/authentication/email/login/start", (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: "application/problem+json",
+          headers: { "Retry-After": "900" },
+          json: {
+            title: "Service Unavailable",
+            status: 503,
+            detail: "Email to 'example.com' cannot be delivered right now.",
+            reason: "email-recipient-domain-unavailable",
+            recipientDomain: "example.com",
+            statusUrl
+          }
+        })
+      );
+      await page.goto("/login");
+      await page.getByRole("textbox", { name: "Email" }).fill("someone@example.com");
+      await blurActiveElement(page);
+      await page.getByRole("button", { name: "Log in with email" }).click();
+
+      await expectNetworkErrors(context, [503]);
+      await expect(page.getByText("We can't deliver email to example.com right now")).toBeVisible();
+      await expect(page.getByRole("link", { name: "See the email provider's status" })).toHaveAttribute(
+        "href",
+        statusUrl
+      );
+      await expect(page.locator("[data-sonner-toaster] li[data-sonner-toast]")).toHaveCount(0);
+      await expect(page).toHaveURL("/login");
+    })();
+
+    await step("Submit again while the service itself is unavailable & verify generic toast replaces the warning")(
+      async () => {
+        await page.unroute("**/api/account/authentication/email/login/start");
+        await page.route("**/api/account/authentication/email/login/start", (route) => route.fulfill({ status: 503 }));
+        await page.getByRole("button", { name: "Log in with email" }).click();
+
+        await expectToastMessage(context, 503, "Service Unavailable");
+        await expect(page.getByText("We can't deliver email to example.com right now")).not.toBeVisible();
+      }
+    )();
   });
 });
 

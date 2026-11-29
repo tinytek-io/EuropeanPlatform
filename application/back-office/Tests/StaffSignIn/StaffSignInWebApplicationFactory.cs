@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using SharedKernel.Integrations.Email;
 using SharedKernel.Telemetry;
+using SharedKernel.Tests.Integrations.Email;
 using SharedKernel.Tests.Telemetry;
 
 namespace BackOffice.Tests.StaffSignIn;
@@ -20,6 +21,7 @@ public sealed partial class StaffSignInWebApplicationFactory : BackOfficeWebAppl
     public const string AdminEmail = "jane.doe@example.com";
     public const string ThrottledEmail = "max.mustermann@example.com";
     public const string DeactivatedEmail = "eve.gone@example.com";
+    public const string RefusedDomainEmail = "rita.refused@example.com";
 
     // An OIDC client only admins may sign in to, as a tool like Forgejo is registered.
     public const string ClientId = "test-tool";
@@ -48,6 +50,10 @@ public sealed partial class StaffSignInWebApplicationFactory : BackOfficeWebAppl
                                                    name: Eve Gone
                                                    groups: [staff]
                                                    active: false
+                                                 - id: rita.refused
+                                                   email: {RefusedDomainEmail}
+                                                   name: Rita Refused
+                                                   groups: [staff]
                                                {string.Join('\n', SignInTestEmails.Select((email, index) => $"  - id: staff.member{index + 1}\n    email: {email}\n    name: Staff Member {index + 1}\n    groups: [staff]"))}
                                                clients:
                                                  - clientId: {ClientId}
@@ -58,7 +64,7 @@ public sealed partial class StaffSignInWebApplicationFactory : BackOfficeWebAppl
         );
     }
 
-    public IEmailClient EmailClient { get; } = Substitute.For<IEmailClient>();
+    public IEmailClient EmailClient { get; } = EmailClientSubstitute.Create();
 
     public TelemetryEventsCollectorSpy TelemetryEventsCollectorSpy { get; } = new(new TelemetryEventsCollector());
 
