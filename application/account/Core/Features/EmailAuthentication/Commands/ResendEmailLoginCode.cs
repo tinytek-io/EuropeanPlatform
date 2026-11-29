@@ -55,9 +55,6 @@ public sealed class ResendEmailLoginCodeHandler(
         emailLogin.UpdateVerificationCode(oneTimePasswordHash, timeProvider.GetUtcNow());
         emailLoginRepository.Update(emailLogin);
 
-        var secondsSinceStarted = (timeProvider.GetUtcNow() - emailLogin.CreatedAt).TotalSeconds;
-        events.CollectEvent(new EmailLoginCodeResend((int)secondsSinceStarted));
-
         var user = await userRepository.GetUserByEmailUnfilteredAsync(emailLogin.Email, cancellationToken);
         var locale = user is { Locale.Length: > 0 } ? user.Locale : "en-US";
         var template = new ResendEmailLoginEmailTemplate(
@@ -69,7 +66,11 @@ public sealed class ResendEmailLoginCodeHandler(
             new EmailMessage(emailLogin.Email, rendered.Subject, rendered.HtmlBody, rendered.PlainTextBody),
             cancellationToken
         );
+        // Returning the failure keeps the unit of work from committing the new code and resend count.
         if (!sendResult.IsSuccess) return Result<ResendEmailLoginCodeResponse>.From(sendResult);
+
+        var secondsSinceStarted = (timeProvider.GetUtcNow() - emailLogin.CreatedAt).TotalSeconds;
+        events.CollectEvent(new EmailLoginCodeResend((int)secondsSinceStarted));
 
         return new ResendEmailLoginCodeResponse(EmailLogin.ValidForSeconds);
     }

@@ -8,10 +8,10 @@ namespace SharedKernel.Integrations.Email;
 ///     stopped delivering to Microsoft-hosted domains (Outlook, Hotmail and custom domains on Microsoft 365).
 /// </summary>
 /// <remarks>
-///     The HTTP API answers <c>400 invalid_arguments</c> with the detail
-///     <c>{ argument_name: "to.email", reason: "constraint", help_message: "Recipient domain \"example.com\" is temporarily
-///     not supported. For more information: https://status.scaleway.com/incidents/&lt;id&gt;" }</c> (SMTP answers
-///     <c>550 5.7.1</c> with the same phrase). Detection keys on the argument, the reason and the stable phrase only:
+///     The HTTP API answers <c>400 invalid_arguments</c> with a detail whose argument is <c>to.email</c>, whose reason
+///     is <c>constraint</c>, and whose help message reads "Recipient domain "example.com" is temporarily not supported.
+///     For more information: https://status.scaleway.com/incidents/&lt;id&gt;" (SMTP answers <c>550 5.7.1</c> with the
+///     same phrase). Detection keys on the argument, the reason and the stable phrase only:
 ///     Scaleway's own notice quotes the message without the domain, so the domain and the incident link are read when
 ///     present but never required. A <c>to.email</c> constraint without the phrase is a malformed address, not an
 ///     incident. If Scaleway rephrases the message, detection stops matching and the send fails as before.

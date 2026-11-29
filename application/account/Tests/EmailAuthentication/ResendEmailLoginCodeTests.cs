@@ -9,6 +9,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using NSubstitute;
 using SharedKernel.Authentication;
+using SharedKernel.Cqrs;
 using SharedKernel.Domain;
 using SharedKernel.Integrations.Email;
 using SharedKernel.Tests;
@@ -172,6 +173,53 @@ public sealed class ResendEmailLoginCodeTests(AccountWebApplicationFactory facto
             HttpStatusCode.BadRequest, $"The email login with id '{emailLoginId}' has already been completed."
         );
         await EmailClient.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("login", EmailLoginType.Login)]
+    [InlineData("signup", EmailLoginType.Signup)]
+    public async Task ResendEmailLoginCode_WhenEmailProviderRefusesTheRecipientDomain_ShouldReturnServiceUnavailableAndKeepTheResendAllowance(string flow, EmailLoginType type)
+    {
+        // Arrange
+        var oneTimePasswordHash = new PasswordHasher<object>().HashPassword(this, OneTimePasswordHelper.GenerateOneTimePassword(6));
+        var emailLoginId = EmailLoginId.NewId();
+        Connection.Insert("email_logins", [
+                ("id", emailLoginId.ToString()),
+                ("created_at", TimeProvider.GetUtcNow()),
+                ("modified_at", null),
+                ("email", Faker.Internet.UniqueEmail().ToLowerInvariant()),
+                ("type", type.ToString()),
+                ("one_time_password_hash", oneTimePasswordHash),
+                ("retry_count", 0),
+                ("resend_count", 0),
+                ("completed", false)
+            ]
+        );
+        EmailClient.SendAsync(null!, CancellationToken.None).ReturnsForAnyArgs(Result.ServiceUnavailable(
+                "Email to 'example.com' cannot be delivered right now.", TimeSpan.FromMinutes(15),
+                new Dictionary<string, object?> { ["reason"] = "email-recipient-domain-unavailable", ["recipientDomain"] = "example.com" }
+            )
+        );
+        var resendPath = $"/api/account/authentication/email/{flow}/{emailLoginId}/resend-code";
+
+        // Act
+        var response = await AnonymousHttpClient.PostAsJsonAsync(resendPath, new { });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        response.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromMinutes(15));
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("reason").GetString().Should().Be("email-recipient-domain-unavailable");
+        problem.GetProperty("recipientDomain").GetString().Should().Be("example.com");
+
+        Connection.ExecuteScalar<string>("SELECT one_time_password_hash FROM email_logins WHERE id = @id", [new { id = emailLoginId.ToString() }]).Should().Be(oneTimePasswordHash);
+        Connection.ExecuteScalar<long>("SELECT resend_count FROM email_logins WHERE id = @id", [new { id = emailLoginId.ToString() }]).Should().Be(0);
+        TelemetryEventsCollectorSpy.CollectedEvents.Should().BeEmpty();
+
+        // Once the provider recovers, the refused attempt has not used up the resend allowance.
+        EmailClient.SendAsync(null!, CancellationToken.None).ReturnsForAnyArgs(Result.Success());
+        var retryResponse = await AnonymousHttpClient.PostAsJsonAsync(resendPath, new { });
+        retryResponse.EnsureSuccessStatusCode();
     }
 
     private async Task<EmailLoginId> StartEmailLogin(string email)
