@@ -1187,19 +1187,25 @@ public sealed class UpdatePackagesCommand : Command
     // AppHost SDK does, because the CLI and the SDK are released together.
     private static void UpdateMiseAspireVersion(bool dryRun)
     {
-        var miseConfigurationPath = Path.Combine(Configuration.SourceCodeFolder, "mise.toml");
-        if (!File.Exists(miseConfigurationPath)) return;
-
-        var miseConfiguration = File.ReadAllText(miseConfigurationPath);
-        var aspireMatch = Regex.Match(miseConfiguration, @"^aspire = ""([^""]+)""", RegexOptions.Multiline);
-        if (!aspireMatch.Success) return;
-        var currentVersion = aspireMatch.Groups[1].Value;
-
         var packagesXml = XDocument.Load(Path.Combine(Configuration.ApplicationFolder, "Directory.Packages.props"));
         var targetVersion = packagesXml.Descendants("PackageVersion")
             .FirstOrDefault(e => e.Attribute("Include")?.Value == "Aspire.Hosting")?
             .Attribute("Version")?.Value;
-        if (targetVersion is null || targetVersion == currentVersion) return;
+        if (targetVersion is null) return;
+
+        UpdateMiseToolVersion("aspire", "aspire-cli", "the Aspire CLI", targetVersion, dryRun);
+    }
+
+    private static void UpdateMiseToolVersion(string tool, string packageName, string displayName, string targetVersion, bool dryRun)
+    {
+        var miseConfigurationPath = Path.Combine(Configuration.SourceCodeFolder, "mise.toml");
+        if (!File.Exists(miseConfigurationPath)) return;
+
+        var miseConfiguration = File.ReadAllText(miseConfigurationPath);
+        var toolMatch = Regex.Match(miseConfiguration, $@"^{Regex.Escape(tool)} = ""([^""]+)""", RegexOptions.Multiline);
+        if (!toolMatch.Success) return;
+        var currentVersion = toolMatch.Groups[1].Value;
+        if (targetVersion == currentVersion) return;
 
         if (_quietMode)
         {
@@ -1208,14 +1214,14 @@ public sealed class UpdatePackagesCommand : Command
         else
         {
             AnsiConsole.MarkupLine(dryRun
-                ? $"[blue]Would update the Aspire CLI in mise.toml from {currentVersion} to {targetVersion} (dry-run mode)[/]"
-                : $"[green]Updated the Aspire CLI in mise.toml from {currentVersion} to {targetVersion}; run mise install[/]"
+                ? $"[blue]Would update {displayName} in mise.toml from {currentVersion} to {targetVersion} (dry-run mode)[/]"
+                : $"[green]Updated {displayName} in mise.toml from {currentVersion} to {targetVersion}; run mise install[/]"
             );
         }
 
         if (dryRun) return;
 
-        File.WriteAllText(miseConfigurationPath, miseConfiguration.Replace(aspireMatch.Value, $@"aspire = ""{targetVersion}"""));
+        File.WriteAllText(miseConfigurationPath, miseConfiguration.Replace(toolMatch.Value, $@"{tool} = ""{targetVersion}"""));
     }
 
     private static async Task UpdateDotnetToolsAsync(bool dryRun)
@@ -1424,7 +1430,7 @@ public sealed class UpdatePackagesCommand : Command
 
             AnsiConsole.MarkupLine($"""
                                     [red]❌ Cannot update .NET SDK: version {latestVersion} is not installed locally![/]
-                                    [yellow]   Install it first: brew upgrade dotnet-sdk (macOS) or winget upgrade Microsoft.DotNet.SDK.{targetMajor} (Windows)[/]
+                                    [yellow]   Install it first: mise install dotnet@{latestVersion}[/]
                                     """
             );
             Environment.Exit(1);
@@ -1445,7 +1451,7 @@ public sealed class UpdatePackagesCommand : Command
             AnsiConsole.MarkupLine(
                 $"""
                  [red]   ⚠️  .NET SDK {latestVersion} is NOT installed on your machine![/]
-                 [yellow]   Update .NET: brew upgrade dotnet-sdk (macOS) or winget upgrade Microsoft.DotNet.SDK.{targetMajor} (Windows)[/]
+                 [yellow]   Install it: mise install dotnet@{latestVersion}[/]
                  """
             );
         }
@@ -1453,8 +1459,9 @@ public sealed class UpdatePackagesCommand : Command
         // Actually update .NET SDK if not in dry-run mode and SDK is installed
         if (!dryRun && isInstalledLocally)
         {
-            // Update all global.json files
+            // Update all global.json files, and the mise.toml pin that installs the same SDK
             await UpdateAllGlobalJsonFiles(latestVersion);
+            UpdateMiseToolVersion("dotnet", "dotnet-sdk", "the .NET SDK", latestVersion, dryRun);
 
             // Also update Prerequisite.cs
             await UpdatePrerequisiteDotnetVersion(latestVersion);
@@ -1472,27 +1479,29 @@ public sealed class UpdatePackagesCommand : Command
         var newMajor = GetMajorVersion(newSdkVersion);
         var newTargetFramework = $"net{newMajor}.0";
 
-        var pattern = @"<TargetFramework>net\d+\.0(-\w+)?</TargetFramework>";
-        var replacement = $"<TargetFramework>{newTargetFramework}$1</TargetFramework>";
+        // The JavaScript projects (.esproj) carry the framework as TargetFrameworkMoniker instead of TargetFramework.
+        var pattern = @"<(TargetFramework|TargetFrameworkMoniker)>net\d+\.0(-\w+)?</\1>";
+        var replacement = $"<$1>{newTargetFramework}$2</$1>";
 
         var updatedFiles = new List<string>();
-        var csprojFiles = Directory.GetFiles(Configuration.SourceCodeFolder, "*.csproj", SearchOption.AllDirectories);
+        var projectFiles = Directory.GetFiles(Configuration.SourceCodeFolder, "*.csproj", SearchOption.AllDirectories)
+            .Concat(Directory.GetFiles(Configuration.SourceCodeFolder, "*.esproj", SearchOption.AllDirectories));
 
-        foreach (var csprojPath in csprojFiles)
+        foreach (var projectPath in projectFiles)
         {
-            var content = await File.ReadAllTextAsync(csprojPath);
+            var content = await File.ReadAllTextAsync(projectPath);
             var updatedContent = Regex.Replace(content, pattern, replacement);
 
             if (updatedContent != content)
             {
-                await File.WriteAllTextAsync(csprojPath, updatedContent);
-                updatedFiles.Add(Path.GetRelativePath(Configuration.SourceCodeFolder, csprojPath));
+                await File.WriteAllTextAsync(projectPath, updatedContent);
+                updatedFiles.Add(Path.GetRelativePath(Configuration.SourceCodeFolder, projectPath));
             }
         }
 
         if (updatedFiles.Count > 0)
         {
-            AnsiConsole.MarkupLine($"[green]✓ Updated TargetFramework to {newTargetFramework} in {updatedFiles.Count} csproj file(s)[/]");
+            AnsiConsole.MarkupLine($"[green]✓ Updated the target framework to {newTargetFramework} in {updatedFiles.Count} project file(s)[/]");
         }
     }
 
