@@ -112,7 +112,7 @@ For development, you need .NET, Docker, and Node. And Terraform and the Aspire C
     winget install OpenJS.NodeJS
     ```
 
-4.	(Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the version in `application/AppHost/AppHost.csproj`):
+4.	(Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the `Aspire.Hosting.AppHost` version in `application/Directory.Packages.props`):
 
     ```powershell
     irm https://aspire.dev/install.ps1 | iex
@@ -157,7 +157,7 @@ Open a terminal and run the following commands (if not installed):
    brew install node
    ```
 
-4. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the version in `application/AppHost/AppHost.csproj`):
+4. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the `Aspire.Hosting.AppHost` version in `application/Directory.Packages.props`):
 
    ```bash
    curl -sSL https://aspire.dev/install.sh | bash
@@ -217,7 +217,7 @@ Open a terminal and run the following commands (if not installed):
    sudo apt-get install -y nodejs
    ```
 
-5. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the version in `application/AppHost/AppHost.csproj`)
+5. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the `Aspire.Hosting.AppHost` version in `application/Directory.Packages.props`)
 
    ```bash
    curl -sSL https://aspire.dev/install.sh | bash

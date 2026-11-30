@@ -152,13 +152,13 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
     // email and name identifier claims.
     private static ClaimsPrincipal BuildStaffPrincipal(TestStaffIdentity identity)
     {
-        var claims = new List<Claim>
-        {
+        Claim[] claims =
+        [
             new(BackOfficeDelegationDefaults.NameClaimType, identity.Name),
             new(ClaimTypes.Email, identity.Email),
-            new(ClaimTypes.NameIdentifier, identity.SubjectId)
-        };
-        claims.AddRange(identity.Groups.Select(group => new Claim(BackOfficeDelegationDefaults.GroupsClaimType, group)));
+            new(ClaimTypes.NameIdentifier, identity.SubjectId),
+            .. identity.Groups.Select(group => new Claim(BackOfficeDelegationDefaults.GroupsClaimType, group))
+        ];
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestStaffIdentity"));
     }

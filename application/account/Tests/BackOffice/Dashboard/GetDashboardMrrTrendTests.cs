@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Account.Features.BackOffice.Dashboard.Queries;
 using Account.Features.Subscriptions.Domain;

@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using Account.Database;
 using Account.Features.Subscriptions.Domain;
 using Account.Features.Subscriptions.Queries;

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Account.Database;
 using Account.Features.Authentication.Commands;
 using FluentAssertions;

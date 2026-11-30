@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Account.Features.BackOffice.BillingDrift.Queries;
 using Account.Features.Subscriptions.Domain;
 using Account.Features.Tenants.Domain;

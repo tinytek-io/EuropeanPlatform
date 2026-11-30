@@ -108,7 +108,6 @@ public sealed class UpdatePackagesCommand : Command
                 await UpdateNuGetPackagesAsync(csprojFile, "PackageReference", dryRun, excludedPackagesArray, true);
             }
 
-            UpdateAspireSdkVersion(dryRun);
             UpdateMiseAspireVersion(dryRun);
             Prerequisite.WarnIfAspireCliDoesNotMatchSdk();
             await UpdateDotnetToolsAsync(dryRun);
@@ -1123,68 +1122,8 @@ public sealed class UpdatePackagesCommand : Command
         return new Version(version).Major;
     }
 
-    private static void UpdateAspireSdkVersion(bool dryRun)
-    {
-        var appHostPath = Path.Combine(Configuration.ApplicationFolder, "AppHost", "AppHost.csproj");
-        if (!File.Exists(appHostPath)) return;
-
-        // Read file content to check for SDK
-        var fileContent = File.ReadAllText(appHostPath);
-
-        // Use regex to find the Aspire SDK version in Project attribute
-        var projectSdkMatch = Regex.Match(fileContent, @"<Project\s+Sdk=""Aspire\.AppHost\.Sdk/([^""]+)"">");
-        if (!projectSdkMatch.Success) return;
-
-        var currentSdkVersion = projectSdkMatch.Groups[1].Value;
-
-        // Get the Aspire.Hosting version from Directory.Packages.props
-        var directoryPackagesPath = Path.Combine(Configuration.ApplicationFolder, "Directory.Packages.props");
-        var packagesXml = XDocument.Load(directoryPackagesPath);
-        var appHostPackageElement = packagesXml.Descendants("PackageVersion")
-            .FirstOrDefault(e => e.Attribute("Include")?.Value == "Aspire.Hosting");
-
-        var targetSdkVersion = appHostPackageElement?.Attribute("Version")?.Value;
-        if (targetSdkVersion is null || targetSdkVersion == currentSdkVersion) return;
-
-        if (_quietMode)
-        {
-            Console.WriteLine($"backend {GetUpdateType(currentSdkVersion, targetSdkVersion).ToString().ToLowerInvariant()} Aspire.AppHost.Sdk {currentSdkVersion} -> {targetSdkVersion} (sdk)");
-        }
-        else
-        {
-            // Display SDK update information
-            AnsiConsole.MarkupLine("\nAnalyzing Aspire SDK version...");
-            var table = new Table();
-            table.AddColumn("SDK");
-            table.AddColumn("Current Version");
-            table.AddColumn("Target Version");
-            table.AddColumn("Status");
-
-            var statusColor = dryRun ? "[yellow]Will update[/]" : "[green]Updated[/]";
-            table.AddRow("Aspire.AppHost.Sdk", currentSdkVersion, targetSdkVersion, statusColor);
-            AnsiConsole.Write(table);
-        }
-
-        if (!dryRun)
-        {
-            // Replace Project element SDK attribute version
-            var updatedContent = fileContent.Replace(
-                $@"<Project Sdk=""Aspire.AppHost.Sdk/{currentSdkVersion}"">",
-                $@"<Project Sdk=""Aspire.AppHost.Sdk/{targetSdkVersion}"">"
-            );
-
-            // Write back preserving original formatting
-            File.WriteAllText(appHostPath, updatedContent);
-            if (!_quietMode) AnsiConsole.MarkupLine($"[green]Updated Aspire.AppHost.Sdk from {currentSdkVersion} to {targetSdkVersion}[/]");
-        }
-        else if (!_quietMode)
-        {
-            AnsiConsole.MarkupLine("[blue]Would update Aspire SDK version (dry-run mode)[/]");
-        }
-    }
-
-    // mise.toml pins the Aspire CLI that the deploy and the Aspire MCP server run; it follows Aspire.Hosting like the
-    // AppHost SDK does, because the CLI and the SDK are released together.
+    // mise.toml pins the Aspire CLI that the deploy and the Aspire MCP server run; it follows Aspire.Hosting, because the
+    // CLI and the hosting packages are released together.
     private static void UpdateMiseAspireVersion(bool dryRun)
     {
         var packagesXml = XDocument.Load(Path.Combine(Configuration.ApplicationFolder, "Directory.Packages.props"));
