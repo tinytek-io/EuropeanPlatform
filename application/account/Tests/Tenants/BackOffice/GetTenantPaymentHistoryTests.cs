@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -21,9 +22,9 @@ public sealed class GetTenantPaymentHistoryTests(BackOfficeWebApplicationFactory
         // Arrange — three transactions, none with credit notes, so each projects to a single Invoice row.
         var tenant = DatabaseSeeder.Tenant1;
         var transactions = ImmutableArray.Create(
-            new PaymentTransaction(PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-01-01T00:00:00Z"), null, "https://stripe.test/inv1", null, SubscriptionPlan.Standard),
-            new PaymentTransaction(PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-02-01T00:00:00Z"), null, "https://stripe.test/inv2", null, SubscriptionPlan.Standard),
-            new PaymentTransaction(PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Failed, DateTimeOffset.Parse("2025-03-01T00:00:00Z"), "Card declined.", null, null, SubscriptionPlan.Standard)
+            new PaymentTransaction(PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-01-01T00:00:00Z", CultureInfo.InvariantCulture), null, "https://stripe.test/inv1", null, SubscriptionPlan.Standard),
+            new PaymentTransaction(PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-02-01T00:00:00Z", CultureInfo.InvariantCulture), null, "https://stripe.test/inv2", null, SubscriptionPlan.Standard),
+            new PaymentTransaction(PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Failed, DateTimeOffset.Parse("2025-03-01T00:00:00Z", CultureInfo.InvariantCulture), "Card declined.", null, null, SubscriptionPlan.Standard)
         );
         Connection.Update("subscriptions", "tenant_id", tenant.Id.Value, [
                 ("payment_transactions", JsonSerializer.Serialize(transactions.ToArray()))
@@ -53,8 +54,8 @@ public sealed class GetTenantPaymentHistoryTests(BackOfficeWebApplicationFactory
     {
         // Arrange — a refunded transaction with a credit note issued three days after the original invoice.
         var tenant = DatabaseSeeder.Tenant1;
-        var invoiceDate = DateTimeOffset.Parse("2025-01-01T00:00:00Z");
-        var creditNoteDate = DateTimeOffset.Parse("2025-01-04T10:30:00Z");
+        var invoiceDate = DateTimeOffset.Parse("2025-01-01T00:00:00Z", CultureInfo.InvariantCulture);
+        var creditNoteDate = DateTimeOffset.Parse("2025-01-04T10:30:00Z", CultureInfo.InvariantCulture);
         var transactions = ImmutableArray.Create(
             new PaymentTransaction(
                 PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Refunded,
@@ -94,8 +95,8 @@ public sealed class GetTenantPaymentHistoryTests(BackOfficeWebApplicationFactory
     {
         // Arrange — Stripe pro-rated refund edge case (Symphonic-style): refund without a credit note.
         var tenant = DatabaseSeeder.Tenant1;
-        var invoiceDate = DateTimeOffset.Parse("2025-04-01T00:00:00Z");
-        var refundDate = DateTimeOffset.Parse("2025-04-05T00:00:00Z");
+        var invoiceDate = DateTimeOffset.Parse("2025-04-01T00:00:00Z", CultureInfo.InvariantCulture);
+        var refundDate = DateTimeOffset.Parse("2025-04-05T00:00:00Z", CultureInfo.InvariantCulture);
         var transactions = ImmutableArray.Create(
             new PaymentTransaction(
                 PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD", PaymentTransactionStatus.Refunded,

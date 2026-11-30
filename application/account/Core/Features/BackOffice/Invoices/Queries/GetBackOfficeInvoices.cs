@@ -18,7 +18,7 @@ public sealed record GetBackOfficeInvoicesQuery(
     int PageSize = 25
 ) : IRequest<Result<BackOfficeInvoicesResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public BackOfficeInvoiceStatusFilter[] Statuses { get; } = Statuses ?? [];
 }
@@ -123,7 +123,7 @@ public sealed class GetBackOfficeInvoicesHandler(ISubscriptionRepository subscri
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            summaries = [.. summaries.Where(s => s.TenantName.ToLower().Contains(query.Search))];
+            summaries = [.. summaries.Where(s => s.TenantName.ToLowerInvariant().Contains(query.Search))];
         }
 
         if (query.Statuses.Length > 0)
@@ -133,8 +133,8 @@ public sealed class GetBackOfficeInvoicesHandler(ISubscriptionRepository subscri
 
         var ordered = (query.OrderBy, query.SortOrder) switch
         {
-            (SortableBackOfficeInvoiceProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName).ThenByDescending(s => s.Date),
-            (SortableBackOfficeInvoiceProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName).ThenByDescending(s => s.Date),
+            (SortableBackOfficeInvoiceProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.Date),
+            (SortableBackOfficeInvoiceProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.Date),
             (SortableBackOfficeInvoiceProperties.Total, SortOrder.Ascending) => summaries.OrderBy(s => s.Amount).ThenByDescending(s => s.Date),
             (SortableBackOfficeInvoiceProperties.Total, _) => summaries.OrderByDescending(s => s.Amount).ThenByDescending(s => s.Date),
             (SortableBackOfficeInvoiceProperties.Status, SortOrder.Ascending) => summaries.OrderBy(s => s.Status).ThenByDescending(s => s.Date),

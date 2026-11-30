@@ -57,7 +57,7 @@ public sealed record CreateUserCommand(string Email, string Name)
     public TenantId TenantId { get; init; } = null!;
 
     // ✅ DO: Normalize input in property initializers
-    public string Email { get; } = Email.Trim().ToLower();
+    public string Email { get; } = Email.Trim().ToLowerInvariant();
 }
 
 public sealed class CreateUserValidator : AbstractValidator<CreateUserCommand>

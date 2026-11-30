@@ -35,6 +35,6 @@ public sealed class AvatarUpdater(IUserRepository userRepository, [FromKeyedServ
         var hashBytes = await sha1.ComputeHashAsync(fileStream, cancellationToken);
         fileStream.Position = 0;
         // This just needs to be unique for one user, who likely will ever only have one avatar, so 16 chars should be enough
-        return BitConverter.ToString(hashBytes).Replace("-", "")[..16].ToUpper();
+        return BitConverter.ToString(hashBytes).Replace("-", "")[..16].ToUpperInvariant();
     }
 }

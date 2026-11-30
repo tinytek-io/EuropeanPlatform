@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Globalization;
 
 namespace DeveloperCli.Commands.ClaudeCommand;
 
@@ -20,7 +21,7 @@ internal sealed class SendInterruptSignalCommand : Command
         var signalsDirectory = Path.Combine(homeDirectory, ".claude", "teams", team, "signals");
         Directory.CreateDirectory(signalsDirectory);
 
-        var interruptId = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd:HH:mm.ss");
+        var interruptId = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd:HH:mm.ss", CultureInfo.InvariantCulture);
         var signalFilePath = Path.Combine(signalsDirectory, $"{agent}.signal");
         File.WriteAllText(signalFilePath, $"Stop working until you see message #{interruptId}");
 

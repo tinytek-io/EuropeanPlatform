@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -266,7 +267,7 @@ internal static class ClusterPreparationSteps
         var staleChallenges = JsonNode.Parse(challenges)!["items"]!.AsArray()
             .OfType<JsonNode>()
             .Where(challenge => !listedChallengeUrls.Contains(challenge["spec"]?["url"]?.GetValue<string>() ?? ""))
-            .Where(challenge => DateTimeOffset.Parse(challenge["metadata"]!["creationTimestamp"]!.GetValue<string>()) < staleBefore)
+            .Where(challenge => DateTimeOffset.Parse(challenge["metadata"]!["creationTimestamp"]!.GetValue<string>(), CultureInfo.InvariantCulture) < staleBefore)
             .Select(challenge => (Namespace: challenge["metadata"]!["namespace"]!.GetValue<string>(), Name: challenge["metadata"]!["name"]!.GetValue<string>(), Hostname: challenge["spec"]?["dnsName"]?.GetValue<string>()))
             .ToArray();
 

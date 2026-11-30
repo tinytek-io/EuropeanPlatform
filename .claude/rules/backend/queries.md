@@ -16,7 +16,7 @@ Guidelines for implementing CQRS queries, including structure, validation, respo
    - Create a public sealed record marked with `[PublicAPI]` that implements `IRequest<Result<TResponse>>`
    - Name with `Query` suffix (e.g., `GetUsersQuery`)
    - Define properties in the primary constructor
-   - Use property initializers for input normalization: `public string Email { get; } = Email?.Trim().ToLower();`
+   - Use property initializers for input normalization: `public string Email { get; } = Email?.Trim().ToLowerInvariant();`
    - For route parameters, use `[JsonIgnore] // Removes from API contract` on properties
    - Use default values for optional parameters (e.g., `int PageSize = 25`)
    - Use nullable reference types for optional parameters (e.g., `UserRole? UserRole = null`)
@@ -51,7 +51,7 @@ Note: Queries run through MediatR pipeline behaviors in this order: Validation �
 public sealed record GetUsersQuery(string? Search = null, UserRole? UserRole = null, int PageOffset = 0, int PageSize = 25) 
     : IRequest<Result<UsersResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower(); // ✅ DO: Sanitize input
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant(); // ✅ DO: Sanitize input
 }
 
 [PublicAPI]  // ✅ DO: Mark public API with [PublicAPI] and suffix with Response

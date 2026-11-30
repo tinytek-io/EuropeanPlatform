@@ -36,7 +36,7 @@ public sealed record GetTenantUsersQuery(
     [JsonIgnore] // Removes from API contract
     public TenantId Id { get; init; } = null!;
 
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public UserRole[] Roles { get; } = Roles ?? [];
 }

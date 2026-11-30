@@ -194,7 +194,7 @@ public sealed class CompleteEmailLoginTests(AccountWebApplicationFactory factory
         await response.ShouldBeSuccessfulPostRequest(hasLocation: false);
         Connection.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM users WHERE tenant_id = @tenantId AND email = @email AND email_confirmed = 1",
-            [new { tenantId = DatabaseSeeder.Tenant1.Id.ToString(), email = email.ToLower() }]
+            [new { tenantId = DatabaseSeeder.Tenant1.Id.ToString(), email = email.ToLowerInvariant() }]
         ).Should().Be(1);
 
         TelemetryEventsCollectorSpy.CollectedEvents.Count.Should().Be(4);

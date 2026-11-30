@@ -28,7 +28,7 @@ public sealed record GetFeatureFlagUsersQuery(
     [JsonIgnore] // Removes from API contract
     public string FlagKey { get; init; } = null!;
 
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public UserRole[] Roles { get; } = Roles ?? [];
 }
@@ -187,20 +187,20 @@ public sealed class GetFeatureFlagUsersHandler(IFeatureFlagRepository featureFla
         // Stable tie-break by Id keeps paginated results deterministic. Name is composed from FirstName + LastName + Email so callers see a single column.
         return (orderBy, sortOrder) switch
         {
-            (SortableFeatureFlagUserProperties.TenantName, SortOrder.Ascending) => items.OrderBy(u => u.TenantName).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.TenantName, _) => items.OrderByDescending(u => u.TenantName).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.Role, SortOrder.Ascending) => items.OrderBy(u => u.Role).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.Role, _) => items.OrderByDescending(u => u.Role).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.LastSeenAt, SortOrder.Ascending) => items.OrderBy(u => u.LastSeenAt ?? DateTimeOffset.MaxValue).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.LastSeenAt, _) => items.OrderByDescending(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.IsEnabled, SortOrder.Ascending) => items.OrderBy(u => u.IsEnabled).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.IsEnabled, _) => items.OrderByDescending(u => u.IsEnabled).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.OverrideUpdatedAt, SortOrder.Ascending) => items.OrderBy(u => u.OverrideDisabledAt ?? u.OverrideEnabledAt ?? DateTimeOffset.MaxValue).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.OverrideUpdatedAt, _) => items.OrderByDescending(u => u.OverrideDisabledAt ?? u.OverrideEnabledAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.InclusionThresholdPercentage, SortOrder.Ascending) => items.OrderBy(u => u.InclusionThresholdPercentage ?? int.MaxValue).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.InclusionThresholdPercentage, _) => items.OrderByDescending(u => u.InclusionThresholdPercentage ?? int.MinValue).ThenBy(u => u.Id.Value),
-            (SortableFeatureFlagUserProperties.Name, SortOrder.Descending) => items.OrderByDescending(NameSortKey).ThenBy(u => u.Id.Value),
-            _ => items.OrderBy(NameSortKey).ThenBy(u => u.Id.Value)
+            (SortableFeatureFlagUserProperties.TenantName, SortOrder.Ascending) => items.OrderBy(u => u.TenantName, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.TenantName, _) => items.OrderByDescending(u => u.TenantName, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.Role, SortOrder.Ascending) => items.OrderBy(u => u.Role).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.Role, _) => items.OrderByDescending(u => u.Role).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.LastSeenAt, SortOrder.Ascending) => items.OrderBy(u => u.LastSeenAt ?? DateTimeOffset.MaxValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.LastSeenAt, _) => items.OrderByDescending(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.IsEnabled, SortOrder.Ascending) => items.OrderBy(u => u.IsEnabled).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.IsEnabled, _) => items.OrderByDescending(u => u.IsEnabled).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.OverrideUpdatedAt, SortOrder.Ascending) => items.OrderBy(u => u.OverrideDisabledAt ?? u.OverrideEnabledAt ?? DateTimeOffset.MaxValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.OverrideUpdatedAt, _) => items.OrderByDescending(u => u.OverrideDisabledAt ?? u.OverrideEnabledAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.InclusionThresholdPercentage, SortOrder.Ascending) => items.OrderBy(u => u.InclusionThresholdPercentage ?? int.MaxValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.InclusionThresholdPercentage, _) => items.OrderByDescending(u => u.InclusionThresholdPercentage ?? int.MinValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.Name, SortOrder.Descending) => items.OrderByDescending(NameSortKey, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            _ => items.OrderBy(NameSortKey, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal)
         };
     }
 

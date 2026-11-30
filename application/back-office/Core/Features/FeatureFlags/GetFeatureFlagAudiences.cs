@@ -27,7 +27,7 @@ public sealed record GetFeatureFlagTenantsQuery(
     [JsonIgnore] // Removes from API contract
     public string FlagKey { get; init; } = null!;
 
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public SubscriptionPlan[] Plans { get; } = Plans ?? [];
 }
@@ -127,7 +127,7 @@ public sealed record GetFeatureFlagUsersQuery(
     [JsonIgnore] // Removes from API contract
     public string FlagKey { get; init; } = null!;
 
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public UserRole[] Roles { get; } = Roles ?? [];
 }

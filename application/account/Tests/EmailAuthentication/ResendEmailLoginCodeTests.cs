@@ -46,7 +46,7 @@ public sealed class ResendEmailLoginCodeTests(AccountWebApplicationFactory facto
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == "Your verification code (resend)" &&
                 m.HtmlBody.Contains("your new verification code") &&
                 m.PlainTextBody.Contains("Here's your new verification code") &&
@@ -154,7 +154,7 @@ public sealed class ResendEmailLoginCodeTests(AccountWebApplicationFactory facto
                 ("id", emailLoginId.ToString()),
                 ("created_at", TimeProvider.GetUtcNow()),
                 ("modified_at", null),
-                ("email", email.ToLower()),
+                ("email", email.ToLowerInvariant()),
                 ("type", nameof(EmailLoginType.Login)),
                 ("one_time_password_hash", oneTimePasswordHash),
                 ("retry_count", 0),

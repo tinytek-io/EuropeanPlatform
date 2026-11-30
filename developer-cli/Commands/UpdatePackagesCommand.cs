@@ -334,7 +334,7 @@ public sealed class UpdatePackagesCommand : Command
         }
 
         // Add all updates to the table and updates list
-        foreach (var update in candidatePackageUpdates.Values.OrderBy(u => u.PackageName))
+        foreach (var update in candidatePackageUpdates.Values.OrderBy(u => u.PackageName, StringComparer.Ordinal))
         {
             var updateType = GetUpdateType(update.CurrentVersion, update.NewVersion);
             BackendSummary.IncrementUpdateType(updateType);
@@ -516,7 +516,7 @@ public sealed class UpdatePackagesCommand : Command
             return cachedVersion;
         }
 
-        var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLower()}/index.json");
+        var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLowerInvariant()}/index.json");
         var json = JsonDocument.Parse(response);
         var versions = json.RootElement.GetProperty("versions");
 
@@ -540,7 +540,7 @@ public sealed class UpdatePackagesCommand : Command
             return cachedVersion;
         }
 
-        var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLower()}/index.json");
+        var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLowerInvariant()}/index.json");
         var json = JsonDocument.Parse(response);
         var versions = json.RootElement.GetProperty("versions");
 
@@ -600,7 +600,7 @@ public sealed class UpdatePackagesCommand : Command
 
         try
         {
-            var catalogUrl = $"https://api.nuget.org/v3-flatcontainer/{packageName.ToLower()}/{version.ToLower()}/{packageName.ToLower()}.nuspec";
+            var catalogUrl = $"https://api.nuget.org/v3-flatcontainer/{packageName.ToLowerInvariant()}/{version.ToLowerInvariant()}/{packageName.ToLowerInvariant()}.nuspec";
             var nuspecXml = await HttpClient.GetStringAsync(catalogUrl);
 
             var doc = XDocument.Parse(nuspecXml);
@@ -708,7 +708,7 @@ public sealed class UpdatePackagesCommand : Command
     {
         try
         {
-            var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLower()}/index.json");
+            var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLowerInvariant()}/index.json");
             var json = JsonDocument.Parse(response);
             var versions = json.RootElement.GetProperty("versions");
 
@@ -777,7 +777,7 @@ public sealed class UpdatePackagesCommand : Command
     {
         try
         {
-            var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLower()}/index.json");
+            var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLowerInvariant()}/index.json");
             var json = JsonDocument.Parse(response);
             var versions = json.RootElement.GetProperty("versions");
 
@@ -1101,7 +1101,7 @@ public sealed class UpdatePackagesCommand : Command
 
     private static async Task<string?> FindLatestVersionInMajor(string packageName, int majorVersion)
     {
-        var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLower()}/index.json");
+        var response = await HttpClient.GetStringAsync($"https://api.nuget.org/v3-flatcontainer/{packageName.ToLowerInvariant()}/index.json");
         var json = JsonDocument.Parse(response);
         var versions = json.RootElement.GetProperty("versions");
 
@@ -1203,7 +1203,7 @@ public sealed class UpdatePackagesCommand : Command
 
         if (_quietMode)
         {
-            Console.WriteLine($"backend {GetUpdateType(currentVersion, targetVersion).ToString().ToLowerInvariant()} aspire-cli {currentVersion} -> {targetVersion} (mise.toml)");
+            Console.WriteLine($"backend {GetUpdateType(currentVersion, targetVersion).ToString().ToLowerInvariant()} {packageName} {currentVersion} -> {targetVersion} (mise.toml)");
         }
         else
         {

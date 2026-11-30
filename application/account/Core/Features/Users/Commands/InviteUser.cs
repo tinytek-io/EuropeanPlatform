@@ -17,7 +17,7 @@ namespace Account.Features.Users.Commands;
 [PublicAPI]
 public sealed record InviteUserCommand(string Email) : ICommand, IRequest<Result>
 {
-    public string Email { get; init; } = Email.Trim().ToLower();
+    public string Email { get; init; } = Email.Trim().ToLowerInvariant();
 }
 
 public sealed class InviteUserValidator : AbstractValidator<InviteUserCommand>
@@ -82,11 +82,11 @@ public sealed class InviteUserHandler(
 
         var template = new InviteUserEmailTemplate(
             inviterLocale,
-            new InviteUserEmailModel(inviter, tenant.Name, command.Email.ToLower(), loginPath)
+            new InviteUserEmailModel(inviter, tenant.Name, command.Email.ToLowerInvariant(), loginPath)
         );
         var rendered = emailRenderer.RenderEmail(template);
         var sendResult = await emailClient.SendAsync(
-            new EmailMessage(command.Email.ToLower(), rendered.Subject, rendered.HtmlBody, rendered.PlainTextBody),
+            new EmailMessage(command.Email.ToLowerInvariant(), rendered.Subject, rendered.HtmlBody, rendered.PlainTextBody),
             cancellationToken
         );
         // Returning the failure keeps the unit of work from committing, so the invited user is not created either.

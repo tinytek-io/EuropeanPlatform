@@ -45,7 +45,7 @@ public sealed class StartEmailLoginTests(AccountWebApplicationFactory factory) :
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == $"{Settings.Current.Branding.ProductName} login verification code" &&
                 m.HtmlBody.Contains("Your confirmation code is below") &&
                 m.HtmlBody.Contains("Enter it in your open browser window. It is only valid for a few minutes.") &&
@@ -165,12 +165,12 @@ public sealed class StartEmailLoginTests(AccountWebApplicationFactory factory) :
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == "No account found" &&
                 m.HtmlBody.Contains("Is this the right email address?") &&
                 m.HtmlBody.Contains($"{Settings.Current.Branding.ProductName} account tied to") &&
                 m.PlainTextBody.Contains("Is this the right email address?") &&
-                m.PlainTextBody.Contains(email.ToLower())
+                m.PlainTextBody.Contains(email.ToLowerInvariant())
             ),
             Arg.Any<CancellationToken>()
         );
@@ -189,7 +189,7 @@ public sealed class StartEmailLoginTests(AccountWebApplicationFactory factory) :
                     ("id", EmailLoginId.NewId().ToString()),
                     ("created_at", TimeProvider.GetUtcNow().AddMinutes(-10)),
                     ("modified_at", null),
-                    ("email", email.ToLower()),
+                    ("email", email.ToLowerInvariant()),
                     ("type", nameof(EmailLoginType.Login)),
                     ("one_time_password_hash", oneTimePasswordHash),
                     ("retry_count", 0),
@@ -222,7 +222,7 @@ public sealed class StartEmailLoginTests(AccountWebApplicationFactory factory) :
                 ("created_at", TimeProvider.GetUtcNow().AddDays(-30)),
                 ("modified_at", TimeProvider.GetUtcNow().AddDays(-1)),
                 ("deleted_at", TimeProvider.GetUtcNow().AddDays(-1)),
-                ("email", email.ToLower()),
+                ("email", email.ToLowerInvariant()),
                 ("first_name", Faker.Person.FirstName),
                 ("last_name", Faker.Person.LastName),
                 ("title", "Former Employee"),
@@ -250,12 +250,12 @@ public sealed class StartEmailLoginTests(AccountWebApplicationFactory factory) :
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == "No account found" &&
                 m.HtmlBody.Contains("Is this the right email address?") &&
                 m.HtmlBody.Contains($"{Settings.Current.Branding.ProductName} account tied to") &&
                 m.PlainTextBody.Contains("Is this the right email address?") &&
-                m.PlainTextBody.Contains(email.ToLower())
+                m.PlainTextBody.Contains(email.ToLowerInvariant())
             ),
             Arg.Any<CancellationToken>()
         );
@@ -283,7 +283,7 @@ public sealed class StartEmailLoginTests(AccountWebApplicationFactory factory) :
         problem.GetProperty("reason").GetString().Should().Be("email-recipient-domain-unavailable");
         problem.GetProperty("recipientDomain").GetString().Should().Be("example.com");
 
-        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM email_logins WHERE email = @email", [new { email = email.ToLower() }]).Should().Be(0);
+        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM email_logins WHERE email = @email", [new { email = email.ToLowerInvariant() }]).Should().Be(0);
         TelemetryEventsCollectorSpy.AreAllEventsDispatched.Should().BeFalse();
     }
 }

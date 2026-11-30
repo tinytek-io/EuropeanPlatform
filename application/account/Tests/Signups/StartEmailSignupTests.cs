@@ -40,7 +40,7 @@ public sealed class StartEmailSignupTests(AccountWebApplicationFactory factory) 
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == "Confirm your email address" &&
                 m.HtmlBody.Contains("Your confirmation code is below") &&
                 m.HtmlBody.Contains("Enter it in your open browser window. It is only valid for a few minutes.") &&
@@ -73,7 +73,7 @@ public sealed class StartEmailSignupTests(AccountWebApplicationFactory factory) 
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == "Bekræft din e-mailadresse" &&
                 m.HtmlBody.Contains("Din bekræftelseskode står herunder") &&
                 m.PlainTextBody.Contains("Din bekræftelseskode står herunder") &&

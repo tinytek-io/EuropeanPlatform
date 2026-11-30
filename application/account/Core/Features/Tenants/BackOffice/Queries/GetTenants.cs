@@ -22,7 +22,7 @@ public sealed record GetTenantsQuery(
     int PageSize = 25
 ) : IRequest<Result<TenantsResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public SubscriptionPlan[] Plans { get; } = Plans ?? [];
 
@@ -185,24 +185,24 @@ public sealed class GetTenantsHandler(ITenantRepository tenantRepository, ISubsc
 
         var ordered = (query.OrderBy, query.SortOrder) switch
         {
-            (SortableTenantProperties.Plan, SortOrder.Ascending) => summaries.OrderBy(s => s.Plan).ThenBy(s => s.Name),
-            (SortableTenantProperties.Plan, _) => summaries.OrderByDescending(s => s.Plan).ThenBy(s => s.Name),
-            (SortableTenantProperties.MonthlyRecurringRevenue, SortOrder.Ascending) => summaries.OrderBy(s => s.MonthlyRecurringRevenue ?? 0).ThenBy(s => s.Name),
-            (SortableTenantProperties.MonthlyRecurringRevenue, _) => summaries.OrderByDescending(s => s.MonthlyRecurringRevenue ?? 0).ThenBy(s => s.Name),
-            (SortableTenantProperties.RenewalDate, SortOrder.Ascending) => summaries.OrderBy(s => s.RenewalDate ?? DateTimeOffset.MaxValue).ThenBy(s => s.Name),
-            (SortableTenantProperties.RenewalDate, _) => summaries.OrderByDescending(s => s.RenewalDate ?? DateTimeOffset.MinValue).ThenBy(s => s.Name),
-            (SortableTenantProperties.Status, SortOrder.Ascending) => summaries.OrderBy(StatusSortKey).ThenBy(s => s.Name),
-            (SortableTenantProperties.Status, _) => summaries.OrderByDescending(StatusSortKey).ThenBy(s => s.Name),
-            (SortableTenantProperties.Country, SortOrder.Ascending) => summaries.OrderBy(s => s.Country ?? string.Empty).ThenBy(s => s.Name),
-            (SortableTenantProperties.Country, _) => summaries.OrderByDescending(s => s.Country ?? string.Empty).ThenBy(s => s.Name),
+            (SortableTenantProperties.Plan, SortOrder.Ascending) => summaries.OrderBy(s => s.Plan).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.Plan, _) => summaries.OrderByDescending(s => s.Plan).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.MonthlyRecurringRevenue, SortOrder.Ascending) => summaries.OrderBy(s => s.MonthlyRecurringRevenue ?? 0).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.MonthlyRecurringRevenue, _) => summaries.OrderByDescending(s => s.MonthlyRecurringRevenue ?? 0).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.RenewalDate, SortOrder.Ascending) => summaries.OrderBy(s => s.RenewalDate ?? DateTimeOffset.MaxValue).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.RenewalDate, _) => summaries.OrderByDescending(s => s.RenewalDate ?? DateTimeOffset.MinValue).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.Status, SortOrder.Ascending) => summaries.OrderBy(StatusSortKey).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.Status, _) => summaries.OrderByDescending(StatusSortKey).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.Country, SortOrder.Ascending) => summaries.OrderBy(s => s.Country ?? string.Empty, StringComparer.Ordinal).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.Country, _) => summaries.OrderByDescending(s => s.Country ?? string.Empty, StringComparer.Ordinal).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
             (SortableTenantProperties.CreatedAt, SortOrder.Ascending) => summaries.OrderBy(s => s.CreatedAt),
             (SortableTenantProperties.CreatedAt, _) => summaries.OrderByDescending(s => s.CreatedAt),
             // ModifiedAt is null until the tenant is touched; treat that as "latest activity = creation"
             // so the default view shows recently-changed and brand-new tenants together at the top.
-            (SortableTenantProperties.ModifiedAt, SortOrder.Ascending) => summaries.OrderBy(s => s.ModifiedAt ?? s.CreatedAt).ThenBy(s => s.Name),
-            (SortableTenantProperties.ModifiedAt, _) => summaries.OrderByDescending(s => s.ModifiedAt ?? s.CreatedAt).ThenBy(s => s.Name),
-            (SortableTenantProperties.Name, SortOrder.Descending) => summaries.OrderByDescending(s => s.Name),
-            _ => summaries.OrderBy(s => s.Name)
+            (SortableTenantProperties.ModifiedAt, SortOrder.Ascending) => summaries.OrderBy(s => s.ModifiedAt ?? s.CreatedAt).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.ModifiedAt, _) => summaries.OrderByDescending(s => s.ModifiedAt ?? s.CreatedAt).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            (SortableTenantProperties.Name, SortOrder.Descending) => summaries.OrderByDescending(s => s.Name, StringComparer.OrdinalIgnoreCase),
+            _ => summaries.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
         };
 
         var totalCount = summaries.Length;

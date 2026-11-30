@@ -42,7 +42,7 @@ public sealed class DataMigrationRunner<TContext>(TContext dbContext, IServicePr
 
             var pendingDataMigrations = dataMigrations
                 .Where(dm => !executedDataMigrations.Contains(dm.Id))
-                .OrderBy(dm => dm.Id)
+                .OrderBy(dm => dm.Id, StringComparer.Ordinal)
                 .ToList();
 
             if (pendingDataMigrations.Count == 0)
