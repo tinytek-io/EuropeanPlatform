@@ -20,6 +20,9 @@
 
 </h4>
 
+> [!NOTE]
+> **Production deployment on Scaleway is on hold while a few Kapsule features mature.** Local development and CI work fully, and the Kapsule deployment runs, but it depends on workarounds that Scaleway's own upgrades and maintenance reset, so it isn't production-ready yet. Scaleway has the missing pieces on its roadmap. Follow [#31](https://github.com/tinytek-io/EuropeanPlatform/issues/31) for what we're waiting for.
+
 # 👋 Welcome to EuropeanPlatform
 
 Kick-start building top-tier B2B & B2C cloud SaaS products with sleek design, fully localized and accessible, vertical slice architecture, automated and fast DevOps, and top-notch security.
