@@ -13,7 +13,7 @@ namespace Account.Features.EmailAuthentication.Commands;
 [PublicAPI]
 public sealed record StartEmailSignupCommand(string Email) : ICommand, IRequest<Result<StartEmailSignupResponse>>
 {
-    public string Email { get; } = Email.Trim().ToLower();
+    public string Email { get; } = Email.Trim().ToLowerInvariant();
 }
 
 [PublicAPI]

@@ -12,7 +12,7 @@ public static class SelfContainedSystemHelper
             .Select(Path.GetFileName)
             .Where(name => name is not null)
             .Select(name => name!)
-            .OrderBy(name => name)
+            .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
     }
 

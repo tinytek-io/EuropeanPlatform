@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Sockets;
 using AppHost;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.EuropeanPlatform;
 using Aspire.Hosting.EuropeanPlatform.Profiles;
 using Aspire.Hosting.EuropeanPlatform.SelfContainedSystems;
 using BackOffice.Authentication.MockSignIn;
 using BackOffice.StaffIdentity;
 using Microsoft.Extensions.Configuration;
-using Projects;
 using SharedKernel.Configuration;
 
 // Docker volume name prefix, derived from branding.productName in platform-settings.jsonc so the
@@ -123,8 +123,9 @@ frontendBuild.ExcludeFromManifest();
 
 // account's API needs more memory than the others: under Server GC it used about 200Mi on staging, the other APIs
 // about 150Mi.
-var account = platform.AddSelfContainedSystem<Account_Api, Account_Workers, Account_Migrator>(
+var account = platform.AddSelfContainedSystem(
     "account",
+    "../account",
     new SelfContainedSystemPorts(ports.AccountApi, ports.AccountWorkers),
     new SelfContainedSystemOptions { UsesBlobStorage = true, ApiClass = WorkloadClass.MemoryIntensive }
 );
@@ -158,8 +159,9 @@ WithStripeConfiguration(account.Api);
 
 // main's API owns the Data Protection keyring: it mints the antiforgery tokens in the module-federated shell that
 // account's API validates.
-var main = platform.AddSelfContainedSystem<Main_Api, Main_Workers, Main_Migrator>(
+var main = platform.AddSelfContainedSystem(
     "main",
+    "../main",
     new SelfContainedSystemPorts(ports.MainApi, ports.MainWorkers),
     new SelfContainedSystemOptions { UsesBlobStorage = true, OwnsDataProtectionKeyRing = true }
 );
@@ -173,8 +175,9 @@ main.Api
 // outright; the gateway routes the back-office hostname here. Its BFF calls account's internal API
 // (/internal-api/back-office/*) carrying the signed-in staff member's delegation token. Its workers migrate the
 // back-office database in local development and sync the staff identity file's OIDC clients into the provider's store.
-var backOffice = platform.AddSelfContainedSystem<BackOffice_Api, BackOffice_Workers, BackOffice_Migrator>(
+var backOffice = platform.AddSelfContainedSystem(
         "back-office",
+        "../back-office",
         new SelfContainedSystemPorts(ports.BackOfficeSystemApi, ports.BackOfficeWorkers)
     )
     .UsesInternalApiOf(account);
@@ -209,7 +212,7 @@ else
 // Both public hostnames flow through the app gateway: the YARP back-office route targets the back-office API, and the
 // gateway's wildcard avatar/logo storage routes serve blobs for both hostnames (the back-office system itself holds no
 // blob proxy).
-platform.AddAppGateway<AppGateway>(ports.AppGateway, [account, main, backOffice], [appPublicHostname, backOfficePublicHostname])
+platform.AddAppGateway("../AppGateway", ports.AppGateway, [account, main, backOffice], [appPublicHostname, backOfficePublicHostname])
     .WithReference(frontendBuild)
     .WaitFor(frontendBuild)
     .WithEnvironment("Hostnames__App", appPublicHostname)
@@ -219,11 +222,9 @@ platform.AddAppGateway<AppGateway>(ports.AppGateway, [account, main, backOffice]
             // Replace the auto-published "https" endpoint URL with three explicit dashboard URLs.
             // DisplayOrder: higher values sort higher in the list (Web App > Back Office > Open API).
             context.Urls.Clear();
-#pragma warning disable CS0618 // DisplayOrder is a field until a future Aspire version re-adds it as a property
             context.Urls.Add(new ResourceUrlAnnotation { Url = appBaseUrl, DisplayText = "Web App", DisplayOrder = 300 });
             context.Urls.Add(new ResourceUrlAnnotation { Url = backOfficeBaseUrl, DisplayText = "Back Office", DisplayOrder = 200 });
             context.Urls.Add(new ResourceUrlAnnotation { Url = $"{appBaseUrl}/openapi", DisplayText = "Open API", DisplayOrder = 100 });
-#pragma warning restore CS0618
         }
     );
 
@@ -233,7 +234,7 @@ await builder.Build().RunAsync();
 
 // The Stripe settings every Stripe-consuming workload needs. The mock provider is a
 // developer-machine convenience and throws when enabled in deployed environments.
-void WithStripeConfiguration(IResourceBuilder<ProjectResource> workload)
+void WithStripeConfiguration(IResourceBuilder<DotnetProjectResource> workload)
 {
     workload
         .WithEnvironment("Stripe__SubscriptionEnabled", stripeFullyConfigured ? "true" : "false")

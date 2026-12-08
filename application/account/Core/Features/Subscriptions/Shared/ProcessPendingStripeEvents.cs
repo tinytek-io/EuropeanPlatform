@@ -517,7 +517,7 @@ public sealed class ProcessPendingStripeEvents(
         var persistedRowsForSeed = await billingEventRepository.GetBySubscriptionIdUnfilteredAsync(subscription.Id, cancellationToken);
         var latestPersistedBillingEvent = persistedRowsForSeed
             .OrderByDescending(r => r.OccurredAt)
-            .ThenByDescending(r => r.Id.Value)
+            .ThenByDescending(r => r.Id.Value, StringComparer.Ordinal)
             .FirstOrDefault();
         var state = StripeEventReplayer.SeedReplayStateFromHistory(latestPersistedBillingEvent, subscription);
 

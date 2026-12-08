@@ -2,14 +2,14 @@ using Microsoft.Extensions.Configuration;
 
 namespace SharedKernel.FeatureFlags;
 
-// Abstract base. Each valid combination of Scope, AdminLevel, and capability flags lives in its own
-// sealed subtype, so illegal combinations are compile-time errors rather than runtime throws in
-// FeatureFlags.ValidateFlags(). The flat virtual property API is preserved so the ~20 consumer files
+// Closed base. Each valid combination of Scope, AdminLevel, and capability flags lives in its own
+// sealed subtype below, so illegal combinations are compile-time errors rather than runtime throws in
+// FeatureFlags.ValidateFlags(), and being closed, no other subtype can be declared outside this assembly. The flat virtual property API is preserved so the ~20 consumer files
 // (evaluator, queries, command handlers, telemetry, manifest emitter, reconciler) keep reading
 // `flag.Scope`, `flag.IsAbTestEligible`, etc. unchanged. Subtypes override only the properties
 // relevant to their flavor and leave the rest at the safe defaults below.
 [PublicAPI]
-public abstract class FeatureFlagDefinition(string key, string label, string description)
+public closed class FeatureFlagDefinition(string key, string label, string description)
 {
     /// <summary>
     ///     Stable identifier used in URLs, telemetry property names, JWT claims, and the feature_flags DB column.

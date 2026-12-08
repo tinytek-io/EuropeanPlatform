@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Account.Features.Authentication.Domain;
 using Account.Features.EmailAuthentication.Domain;
 using Account.Features.ExternalAuthentication.Domain;
@@ -97,7 +96,7 @@ public sealed class GetBackOfficeUserLoginHistoryTests(BackOfficeWebApplicationF
                 ("created_at", DateTimeOffset.UtcNow.AddMinutes(-createdMinutesAgo)),
                 ("modified_at", null),
                 ("type", nameof(EmailLoginType.Login)),
-                ("email", email.ToLower()),
+                ("email", email.ToLowerInvariant()),
                 ("one_time_password_hash", "hash"),
                 ("retry_count", retryCount),
                 ("resend_count", 0),
@@ -114,7 +113,7 @@ public sealed class GetBackOfficeUserLoginHistoryTests(BackOfficeWebApplicationF
                 ("modified_at", null),
                 ("type", nameof(ExternalLoginType.Login)),
                 ("provider_type", nameof(ExternalProviderType.Google)),
-                ("email", email.ToLower()),
+                ("email", email.ToLowerInvariant()),
                 ("code_verifier", "code-verifier"),
                 ("nonce", "nonce"),
                 ("browser_fingerprint", "fingerprint"),

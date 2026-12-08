@@ -120,13 +120,13 @@ public static class StaffSessionExtensions
 
     public static ClaimsPrincipal CreatePrincipal(StaffMember member)
     {
-        var claims = new List<Claim>
-        {
+        Claim[] claims =
+        [
             new(ClaimTypes.NameIdentifier, member.Id),
             new(ClaimTypes.Name, member.Name),
-            new(ClaimTypes.Email, member.Email)
-        };
-        claims.AddRange(member.Groups.Select(group => new Claim(BackOfficeIdentityDefaults.GroupsClaimType, group)));
+            new(ClaimTypes.Email, member.Email),
+            .. member.Groups.Select(group => new Claim(BackOfficeIdentityDefaults.GroupsClaimType, group))
+        ];
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, StaffSessionDefaults.Scheme, ClaimTypes.Name, ClaimTypes.Role));
     }

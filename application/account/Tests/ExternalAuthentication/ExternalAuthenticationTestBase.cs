@@ -205,7 +205,7 @@ public abstract class ExternalAuthenticationTestBase : IDisposable
                 ("id", userId.ToString()),
                 ("created_at", TimeProvider.GetUtcNow()),
                 ("modified_at", null),
-                ("email", email.ToLower()),
+                ("email", email.ToLowerInvariant()),
                 ("email_confirmed", true),
                 ("first_name", Faker.Name.FirstName()),
                 ("last_name", Faker.Name.LastName()),

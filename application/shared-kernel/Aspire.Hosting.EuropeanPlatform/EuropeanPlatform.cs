@@ -19,6 +19,8 @@ public sealed class EuropeanPlatform
     // generated plain-HTTP contract to it.
     private const int InternalTlsPort = 8443;
 
+    private const string LetsEncryptProductionDirectory = "https://acme-v02.api.letsencrypt.org/directory";
+
     private static readonly string[] CockpitSignals = ["Metrics", "Logs", "Traces"];
 
     private readonly List<string> _internalTlsWorkloads = [];
@@ -70,21 +72,22 @@ public sealed class EuropeanPlatform
     ///     The system's name, e.g. <c>back-office</c>; the database is named with underscores (
     ///     <c>back_office</c>).
     /// </param>
+    /// <param name="systemDirectory">
+    ///     The system's folder relative to the AppHost, e.g. <c>../back-office</c>, holding one project each in its
+    ///     <c>Api</c>, <c>Workers</c> and <c>Migrator</c> folders.
+    /// </param>
     /// <param name="ports">The development ports of the API and the workers.</param>
     /// <param name="options">How the system differs from the platform's defaults.</param>
-    public SelfContainedSystem AddSelfContainedSystem<TApi, TWorkers, TMigrator>(string name, SelfContainedSystemPorts ports, SelfContainedSystemOptions? options = null)
-        where TApi : IProjectMetadata, new()
-        where TWorkers : IProjectMetadata, new()
-        where TMigrator : IProjectMetadata, new()
+    public SelfContainedSystem AddSelfContainedSystem(string name, string systemDirectory, SelfContainedSystemPorts ports, SelfContainedSystemOptions? options = null)
     {
         options ??= new SelfContainedSystemOptions();
         var database = AddDatabase($"{name}-database", name.Replace('-', '_'));
 
-        var workers = Builder.AddProject<TWorkers>($"{name}-workers")
+        var workers = Builder.AddDotnetProject($"{name}-workers", Path.Combine(systemDirectory, "Workers"))
             .WithReference(database)
             .WaitFor(database);
 
-        var api = Builder.AddProject<TApi>($"{name}-api")
+        var api = Builder.AddDotnetProject($"{name}-api", Path.Combine(systemDirectory, "Api"))
             .WithReference(database)
             .WaitFor(workers);
 
@@ -119,7 +122,7 @@ public sealed class EuropeanPlatform
 
         // A run-once console app applying the schema and data migrations with the structure-owner role; the chart
         // patch turns its generated Deployment into a pre-upgrade Job.
-        var migrator = Builder.AddProject<TMigrator>($"{name}-migrator");
+        var migrator = Builder.AddDotnetProject($"{name}-migrator", Path.Combine(systemDirectory, "Migrator"));
         Size($"{name}-migrator", migrator, WorkloadRole.Migrator, WorkloadClass.Standard);
 
         AddDeploymentIdentity($"{name}-workers", workers);
@@ -135,13 +138,13 @@ public sealed class EuropeanPlatform
     ///     each system's API through <c>&lt;SYSTEM&gt;_API_URL</c> and proxies the blob-storing systems' avatars and logos
     ///     from Object Storage.
     /// </summary>
+    /// <param name="projectDirectory">The gateway's project folder relative to the AppHost, e.g. <c>../AppGateway</c>.</param>
     /// <param name="port">The development port the gateway serves HTTPS on.</param>
     /// <param name="systems">The systems the gateway routes to.</param>
     /// <param name="publicHostnames">The public hostnames the deployed Gateway serves; all of them route to this gateway.</param>
-    public IResourceBuilder<ProjectResource> AddAppGateway<TGateway>(int port, SelfContainedSystem[] systems, string[] publicHostnames)
-        where TGateway : IProjectMetadata, new()
+    public IResourceBuilder<DotnetProjectResource> AddAppGateway(string projectDirectory, int port, SelfContainedSystem[] systems, string[] publicHostnames)
     {
-        var gateway = Builder.AddProject<TGateway>("app-gateway");
+        var gateway = Builder.AddDotnetProject("app-gateway", projectDirectory);
         foreach (var system in systems)
         {
             gateway.WithReference(system.Api).WaitFor(system.Api);
@@ -182,7 +185,7 @@ public sealed class EuropeanPlatform
     // A deployed workload's sizing comes from the profile its environment type selects, for its role and class: the
     // memory applies to the generated workload here, and the chart patches apply the replicas (and a migrator's memory,
     // which lives in its Job).
-    private void Size(string name, IResourceBuilder<ProjectResource> workload, WorkloadRole role, WorkloadClass workloadClass)
+    private void Size(string name, IResourceBuilder<DotnetProjectResource> workload, WorkloadRole role, WorkloadClass workloadClass)
     {
         var sizing = _profiles!.For(role, workloadClass, Deployment!.EnvironmentType);
         _workloadSizing[name] = sizing;
@@ -258,12 +261,12 @@ public sealed class EuropeanPlatform
     // One Cilium (Envoy) Gateway serving every public hostname, all terminating at the app gateway, which routes them on.
     // cert-manager is installed by the chart and owns the Let's Encrypt production issuer; ACME challenges route through
     // the Gateway (an HTTPRoute on /.well-known/acme-challenge).
-    private void AddPublicGateway(IResourceBuilder<ProjectResource> gateway, string[] publicHostnames)
+    private void AddPublicGateway(IResourceBuilder<DotnetProjectResource> gateway, string[] publicHostnames)
     {
         var kubernetes = Kubernetes!;
         var issuer = kubernetes.AddCertManager("cert-manager")
             .AddIssuer("letsencrypt")
-            .WithLetsEncryptProduction(Deployment!.AcmeEmail)
+            .WithAcmeServer(LetsEncryptProductionDirectory, Deployment!.AcmeEmail)
             .WithHttp01Solver();
 
         var publicGateway = kubernetes.AddGateway("public-gateway").WithGatewayClass("cilium");

@@ -507,26 +507,26 @@ public sealed class UserRepository(AccountDbContext accountDbContext, IExecution
 
         IEnumerable<User> ordered = (orderBy, sortOrder) switch
         {
-            (SortableBackOfficeUserProperties.Email, SortOrder.Ascending) => candidates.OrderBy(u => u.Email),
-            (SortableBackOfficeUserProperties.Email, _) => candidates.OrderByDescending(u => u.Email),
-            (SortableBackOfficeUserProperties.Role, SortOrder.Ascending) => candidates.OrderBy(u => u.Role).ThenBy(u => u.Email),
-            (SortableBackOfficeUserProperties.Role, _) => candidates.OrderByDescending(u => u.Role).ThenBy(u => u.Email),
-            (SortableBackOfficeUserProperties.LastSeenAt, SortOrder.Ascending) => candidates.OrderBy(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email),
-            (SortableBackOfficeUserProperties.LastSeenAt, _) => candidates.OrderByDescending(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email),
+            (SortableBackOfficeUserProperties.Email, SortOrder.Ascending) => candidates.OrderBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
+            (SortableBackOfficeUserProperties.Email, _) => candidates.OrderByDescending(u => u.Email, StringComparer.OrdinalIgnoreCase),
+            (SortableBackOfficeUserProperties.Role, SortOrder.Ascending) => candidates.OrderBy(u => u.Role).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
+            (SortableBackOfficeUserProperties.Role, _) => candidates.OrderByDescending(u => u.Role).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
+            (SortableBackOfficeUserProperties.LastSeenAt, SortOrder.Ascending) => candidates.OrderBy(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
+            (SortableBackOfficeUserProperties.LastSeenAt, _) => candidates.OrderByDescending(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
             (SortableBackOfficeUserProperties.CreatedAt, SortOrder.Ascending) => candidates.OrderBy(u => u.CreatedAt),
             (SortableBackOfficeUserProperties.CreatedAt, _) => candidates.OrderByDescending(u => u.CreatedAt),
             (_, SortOrder.Descending) => candidates
                 .OrderBy(u => u.FirstName is null ? 0 : 1)
-                .ThenByDescending(u => u.FirstName)
+                .ThenByDescending(u => u.FirstName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(u => u.LastName is null ? 0 : 1)
-                .ThenByDescending(u => u.LastName)
-                .ThenBy(u => u.Email),
+                .ThenByDescending(u => u.LastName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
             _ => candidates
                 .OrderBy(u => u.FirstName is null ? 1 : 0)
-                .ThenBy(u => u.FirstName)
+                .ThenBy(u => u.FirstName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(u => u.LastName is null ? 1 : 0)
-                .ThenBy(u => u.LastName)
-                .ThenBy(u => u.Email)
+                .ThenBy(u => u.LastName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase)
         };
 
         var totalItems = candidates.Length;
@@ -603,7 +603,7 @@ public sealed class UserRepository(AccountDbContext accountDbContext, IExecution
 
         return owners
             .GroupBy(u => u.TenantId)
-            .ToDictionary(g => g.Key, g => g.OrderBy(u => u.CreatedAt).ThenBy(u => u.Id.Value).First());
+            .ToDictionary(g => g.Key, g => g.OrderBy(u => u.CreatedAt).ThenBy(u => u.Id.Value, StringComparer.Ordinal).First());
     }
 
     [UsedImplicitly]

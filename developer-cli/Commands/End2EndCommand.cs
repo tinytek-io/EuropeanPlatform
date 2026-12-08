@@ -187,7 +187,7 @@ public partial class End2EndCommand : Command
         }
 
         // Validate browser option
-        if (!ValidBrowsers.Contains(browser.ToLower()))
+        if (!ValidBrowsers.Contains(browser.ToLowerInvariant()))
         {
             Console.WriteLine($"Invalid browser '{browser}'. Valid options are: {string.Join(", ", ValidBrowsers)}");
             Environment.Exit(1);
@@ -652,7 +652,7 @@ public partial class End2EndCommand : Command
         // Handle browser project first as it affects test selection
         if (!browser.Equals("all", StringComparison.CurrentCultureIgnoreCase))
         {
-            var playwrightBrowser = browser.ToLower() == "safari" ? "webkit" : browser.ToLower();
+            var playwrightBrowser = browser.ToLowerInvariant() == "safari" ? "webkit" : browser.ToLowerInvariant();
             args.Add($"--project={playwrightBrowser}");
         }
 

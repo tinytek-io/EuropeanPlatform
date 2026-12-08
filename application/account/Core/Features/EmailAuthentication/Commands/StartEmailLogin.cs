@@ -17,7 +17,7 @@ namespace Account.Features.EmailAuthentication.Commands;
 [PublicAPI]
 public sealed record StartEmailLoginCommand(string Email) : ICommand, IRequest<Result<StartEmailLoginResponse>>
 {
-    public string Email { get; init; } = Email.Trim().ToLower();
+    public string Email { get; init; } = Email.Trim().ToLowerInvariant();
 }
 
 [PublicAPI]
@@ -55,7 +55,7 @@ public sealed class StartEmailLoginHandler(
             );
             var unknownRendered = emailRenderer.RenderEmail(unknownTemplate);
             var sendResult = await emailClient.SendAsync(
-                new EmailMessage(command.Email.ToLower(), unknownRendered.Subject, unknownRendered.HtmlBody, unknownRendered.PlainTextBody),
+                new EmailMessage(command.Email.ToLowerInvariant(), unknownRendered.Subject, unknownRendered.HtmlBody, unknownRendered.PlainTextBody),
                 cancellationToken
             );
             if (!sendResult.IsSuccess) return Result<StartEmailLoginResponse>.From(sendResult);

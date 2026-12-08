@@ -131,7 +131,7 @@ public sealed class ScalewaySecretManagerConfigurationProvider : ConfigurationPr
     private sealed record SecretSummary(string Id, string Name);
 }
 
-public sealed class ScalewaySecretManagerOptions
+public static class ScalewaySecretManagerOptions
 {
     public const string PathConfigurationKey = "SecretManager:Path";
     public const string ProjectIdConfigurationKey = "SecretManager:ProjectId";

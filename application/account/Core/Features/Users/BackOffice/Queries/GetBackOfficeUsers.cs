@@ -21,7 +21,7 @@ public sealed record GetBackOfficeUsersQuery(
     int PageSize = 25
 ) : IRequest<Result<BackOfficeUsersResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public UserRole[] Roles { get; } = Roles ?? [];
 }

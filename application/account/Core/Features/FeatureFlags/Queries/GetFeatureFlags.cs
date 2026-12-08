@@ -89,7 +89,7 @@ public sealed class GetFeatureFlagsHandler(IFeatureFlagRepository featureFlagRep
                 )
             );
 
-        return new GetFeatureFlagsResponse(activeFlags.Concat(historicalFlags).ToArray());
+        return new GetFeatureFlagsResponse([.. activeFlags, .. historicalFlags]);
     }
 
     private static int? ComputeRolloutPercentage(int? rolloutBucketStart, int? rolloutBucketEnd)

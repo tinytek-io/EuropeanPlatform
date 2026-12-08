@@ -112,7 +112,7 @@ For development, you need .NET, Docker, and Node. And Terraform and the Aspire C
     winget install OpenJS.NodeJS
     ```
 
-4.	(Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the version in `application/AppHost/AppHost.csproj`):
+4.	(Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the `Aspire.Hosting.AppHost` version in `application/Directory.Packages.props`):
 
     ```powershell
     irm https://aspire.dev/install.ps1 | iex
@@ -145,7 +145,7 @@ Open a terminal and run the following commands (if not installed):
    brew install git gh scaleway/tap/scw terraform
    ```
 
-   Alternatively, with [mise](https://mise.jdx.dev) activated in your shell, run `mise install` in the repository: it installs Node.js, the Aspire CLI, Terraform, kubectl, Helm and the Scaleway CLI at the versions pinned in [`mise.toml`](./mise.toml), which covers steps 3 and 4 as well. The .NET SDK and Docker are still installed as above.
+   Alternatively, with [mise](https://mise.jdx.dev) activated in your shell, run `mise install` in the repository: it installs the .NET SDK, Node.js, the Aspire CLI, Terraform, kubectl, Helm and the Scaleway CLI at the versions pinned in [`mise.toml`](./mise.toml), which covers steps 3 and 4 as well. Docker is still installed as above.
 
 3. Install Node.js — the version must match [`.node-version`](./application/.node-version). We recommend [fnm](https://github.com/Schniz/fnm) which auto-installs the exact version via the Developer CLI. When using an IDE like Rider, ensure the active fnm version matches [`.node-version`](./application/.node-version).
 
@@ -157,7 +157,7 @@ Open a terminal and run the following commands (if not installed):
    brew install node
    ```
 
-4. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the version in `application/AppHost/AppHost.csproj`):
+4. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the `Aspire.Hosting.AppHost` version in `application/Directory.Packages.props`):
 
    ```bash
    curl -sSL https://aspire.dev/install.sh | bash
@@ -217,7 +217,7 @@ Open a terminal and run the following commands (if not installed):
    sudo apt-get install -y nodejs
    ```
 
-5. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the version in `application/AppHost/AppHost.csproj`)
+5. (Recommended) Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) — provides the [Aspire MCP server](https://aspire.dev/get-started/aspire-mcp-server/) so Claude Code can inspect AppHost resources, logs, and traces, and runs the deploy pipeline (deploying requires the `Aspire.Hosting.AppHost` version in `application/Directory.Packages.props`)
 
    ```bash
    curl -sSL https://aspire.dev/install.sh | bash

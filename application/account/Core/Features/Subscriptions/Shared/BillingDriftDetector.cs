@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Account.Features.Subscriptions.Domain;
 
 namespace Account.Features.Subscriptions.Shared;
@@ -68,8 +69,8 @@ public static class BillingDriftDetector
                     DriftDiscrepancyKind.SubscriptionStateMismatch,
                     "Current price amount differs between local subscription and Stripe.",
                     DriftSeverity.Critical,
-                    ExpectedValue: stripeSnapshot.CurrentPriceAmount?.ToString(),
-                    ActualValue: localSnapshot.CurrentPriceAmount?.ToString()
+                    ExpectedValue: stripeSnapshot.CurrentPriceAmount?.ToString(CultureInfo.InvariantCulture),
+                    ActualValue: localSnapshot.CurrentPriceAmount?.ToString(CultureInfo.InvariantCulture)
                 )
             );
         }

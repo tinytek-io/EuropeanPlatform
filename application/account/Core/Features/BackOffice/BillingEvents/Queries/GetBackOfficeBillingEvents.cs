@@ -21,7 +21,7 @@ public sealed record GetBackOfficeBillingEventsQuery(
     int PageSize = 25
 ) : IRequest<Result<BillingEventsResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public BillingEventType[] EventTypes { get; } = EventTypes ?? [];
 }
@@ -121,15 +121,15 @@ public sealed class GetBackOfficeBillingEventsHandler(
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            summaries = summaries.Where(s => s.TenantName.ToLower().Contains(query.Search)).ToArray();
+            summaries = summaries.Where(s => s.TenantName.ToLowerInvariant().Contains(query.Search)).ToArray();
         }
 
         var ordered = (query.OrderBy, query.SortOrder) switch
         {
             (SortableBillingEventProperties.EventType, SortOrder.Ascending) => summaries.OrderBy(s => s.EventType).ThenByDescending(s => s.OccurredAt),
             (SortableBillingEventProperties.EventType, _) => summaries.OrderByDescending(s => s.EventType).ThenByDescending(s => s.OccurredAt),
-            (SortableBillingEventProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName).ThenByDescending(s => s.OccurredAt),
-            (SortableBillingEventProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName).ThenByDescending(s => s.OccurredAt),
+            (SortableBillingEventProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.OccurredAt),
+            (SortableBillingEventProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.OccurredAt),
             (SortableBillingEventProperties.OccurredAt, SortOrder.Ascending) => summaries.OrderBy(s => s.OccurredAt),
             _ => summaries.OrderByDescending(s => s.OccurredAt)
         };

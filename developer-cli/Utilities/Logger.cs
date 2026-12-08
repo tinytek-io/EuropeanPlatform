@@ -1,3 +1,4 @@
+using System.Globalization;
 using DeveloperCli.Installation;
 
 namespace DeveloperCli.Utilities;
@@ -61,10 +62,10 @@ public static class Logger
 
     private static void WriteLog(string level, string message)
     {
-        var timestamp = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:sszzz");
+        var timestamp = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:sszzz", CultureInfo.InvariantCulture);
         var context = CurrentContext.Value != null ? $"[{CurrentContext.Value}] " : "";
         var logEntry = $"[{timestamp}] [{level}] {context}{message}";
-        var logFileName = string.Format(LogFileNameFormat, DateTime.Today);
+        var logFileName = string.Format(CultureInfo.InvariantCulture, LogFileNameFormat, DateTime.Today);
         var logDirectory = GetLogDirectory();
         var logFilePath = Path.Combine(logDirectory, logFileName);
 

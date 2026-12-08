@@ -20,7 +20,7 @@ public sealed record GetBackOfficeInvoicesQuery(
     int PageSize = 25
 ) : IRequest<Result<BackOfficeInvoicesResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public BackOfficeInvoiceStatusFilter[] Statuses { get; } = Statuses ?? [];
 }

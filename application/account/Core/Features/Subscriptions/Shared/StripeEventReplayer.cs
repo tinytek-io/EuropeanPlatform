@@ -40,7 +40,7 @@ public static class StripeEventReplayer
         var emitted = new List<BillingEvent>();
         state ??= new ReplayState();
 
-        foreach (var stripeEvent in stripeEvents.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId))
+        foreach (var stripeEvent in stripeEvents.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId, StringComparer.Ordinal))
         {
             var payload = ParsePayload(stripeEvent.Payload);
 

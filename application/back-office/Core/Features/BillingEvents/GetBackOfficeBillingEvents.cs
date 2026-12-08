@@ -24,7 +24,7 @@ public sealed record GetBackOfficeBillingEventsQuery(
     int PageSize = 25
 ) : IRequest<Result<BillingEventsResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public BillingEventType[] EventTypes { get; } = EventTypes ?? [];
 }

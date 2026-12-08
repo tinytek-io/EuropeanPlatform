@@ -28,7 +28,7 @@ public sealed record GetFeatureFlagTenantsQuery(
     [JsonIgnore] // Removes from API contract
     public string FlagKey { get; init; } = null!;
 
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public SubscriptionPlan[] Plans { get; } = Plans ?? [];
 }
@@ -226,8 +226,8 @@ public sealed class GetFeatureFlagTenantsHandler(
             (SortableFeatureFlagTenantProperties.OverrideUpdatedAt, _) => items.OrderByDescending(t => t.OverrideDisabledAt ?? t.OverrideEnabledAt ?? DateTimeOffset.MinValue).ThenBy(t => t.Id.Value),
             (SortableFeatureFlagTenantProperties.InclusionThresholdPercentage, SortOrder.Ascending) => items.OrderBy(t => t.InclusionThresholdPercentage ?? int.MaxValue).ThenBy(t => t.Id.Value),
             (SortableFeatureFlagTenantProperties.InclusionThresholdPercentage, _) => items.OrderByDescending(t => t.InclusionThresholdPercentage ?? int.MinValue).ThenBy(t => t.Id.Value),
-            (SortableFeatureFlagTenantProperties.Name, SortOrder.Descending) => items.OrderByDescending(t => t.Name).ThenBy(t => t.Id.Value),
-            _ => items.OrderBy(t => t.Name).ThenBy(t => t.Id.Value)
+            (SortableFeatureFlagTenantProperties.Name, SortOrder.Descending) => items.OrderByDescending(t => t.Name, StringComparer.OrdinalIgnoreCase).ThenBy(t => t.Id.Value),
+            _ => items.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ThenBy(t => t.Id.Value)
         };
     }
 
