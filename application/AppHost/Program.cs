@@ -125,7 +125,6 @@ frontendBuild.ExcludeFromManifest();
 // about 150Mi.
 var account = platform.AddSelfContainedSystem(
     "account",
-    "../account",
     new SelfContainedSystemPorts(ports.AccountApi, ports.AccountWorkers),
     new SelfContainedSystemOptions { UsesBlobStorage = true, ApiClass = WorkloadClass.MemoryIntensive }
 );
@@ -161,7 +160,6 @@ WithStripeConfiguration(account.Api);
 // account's API validates.
 var main = platform.AddSelfContainedSystem(
     "main",
-    "../main",
     new SelfContainedSystemPorts(ports.MainApi, ports.MainWorkers),
     new SelfContainedSystemOptions { UsesBlobStorage = true, OwnsDataProtectionKeyRing = true }
 );
@@ -177,7 +175,6 @@ main.Api
 // back-office database in local development and sync the staff identity file's OIDC clients into the provider's store.
 var backOffice = platform.AddSelfContainedSystem(
         "back-office",
-        "../back-office",
         new SelfContainedSystemPorts(ports.BackOfficeSystemApi, ports.BackOfficeWorkers)
     )
     .UsesInternalApiOf(account);
@@ -212,7 +209,7 @@ else
 // Both public hostnames flow through the app gateway: the YARP back-office route targets the back-office API, and the
 // gateway's wildcard avatar/logo storage routes serve blobs for both hostnames (the back-office system itself holds no
 // blob proxy).
-platform.AddAppGateway("../AppGateway", ports.AppGateway, [account, main, backOffice], [appPublicHostname, backOfficePublicHostname])
+platform.AddAppGateway(ports.AppGateway, [account, main, backOffice], [appPublicHostname, backOfficePublicHostname])
     .WithReference(frontendBuild)
     .WaitFor(frontendBuild)
     .WithEnvironment("Hostnames__App", appPublicHostname)

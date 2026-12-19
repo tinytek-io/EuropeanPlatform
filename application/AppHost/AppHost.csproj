@@ -7,8 +7,6 @@
         <Nullable>enable</Nullable>
         <UserSecretsId>platformplatform-f817f2a1-ac57-4756-aef2-a57ca864bbd3</UserSecretsId>
         <AspireUseCliBundle>true</AspireUseCliBundle>
-        <!-- Opt in to Aspire's evaluation-only container registry APIs (ASPIRECOMPUTE003). -->
-        <NoWarn>$(NoWarn);ASPIRECOMPUTE003</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

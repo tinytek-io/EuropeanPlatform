@@ -19,6 +19,10 @@ public sealed class EuropeanPlatform
     // generated plain-HTTP contract to it.
     private const int InternalTlsPort = 8443;
 
+    // The folder holding the AppHost, the app gateway and one folder per self-contained system, relative to the
+    // AppHost: project paths resolve against the AppHost's directory.
+    private const string ApplicationDirectory = "..";
+
     private const string LetsEncryptProductionDirectory = "https://acme-v02.api.letsencrypt.org/directory";
 
     private static readonly string[] CockpitSignals = ["Metrics", "Logs", "Traces"];
@@ -69,18 +73,16 @@ public sealed class EuropeanPlatform
     ///     probes, and every workload gets its memory and its Secret Manager identity.
     /// </summary>
     /// <param name="name">
-    ///     The system's name, e.g. <c>back-office</c>; the database is named with underscores (
-    ///     <c>back_office</c>).
-    /// </param>
-    /// <param name="systemDirectory">
-    ///     The system's folder relative to the AppHost, e.g. <c>../back-office</c>, holding one project each in its
-    ///     <c>Api</c>, <c>Workers</c> and <c>Migrator</c> folders.
+    ///     The system's name, e.g. <c>back-office</c>. By convention it is also the name of the system's folder next to
+    ///     the AppHost, holding one project each in its <c>Api</c>, <c>Workers</c> and <c>Migrator</c> folders; the
+    ///     database is named with underscores (<c>back_office</c>).
     /// </param>
     /// <param name="ports">The development ports of the API and the workers.</param>
     /// <param name="options">How the system differs from the platform's defaults.</param>
-    public SelfContainedSystem AddSelfContainedSystem(string name, string systemDirectory, SelfContainedSystemPorts ports, SelfContainedSystemOptions? options = null)
+    public SelfContainedSystem AddSelfContainedSystem(string name, SelfContainedSystemPorts ports, SelfContainedSystemOptions? options = null)
     {
         options ??= new SelfContainedSystemOptions();
+        var systemDirectory = Path.Combine(ApplicationDirectory, name);
         var database = AddDatabase($"{name}-database", name.Replace('-', '_'));
 
         var workers = Builder.AddDotnetProject($"{name}-workers", Path.Combine(systemDirectory, "Workers"))
@@ -136,15 +138,14 @@ public sealed class EuropeanPlatform
     ///     Adds the YARP app gateway in front of the systems, and deployed, the public Gateway that routes every public
     ///     hostname to it with a Let's Encrypt certificate. It starts once every system's API is up. Deployed, it reaches
     ///     each system's API through <c>&lt;SYSTEM&gt;_API_URL</c> and proxies the blob-storing systems' avatars and logos
-    ///     from Object Storage.
+    ///     from Object Storage. By convention its project is the <c>AppGateway</c> folder next to the AppHost.
     /// </summary>
-    /// <param name="projectDirectory">The gateway's project folder relative to the AppHost, e.g. <c>../AppGateway</c>.</param>
     /// <param name="port">The development port the gateway serves HTTPS on.</param>
     /// <param name="systems">The systems the gateway routes to.</param>
     /// <param name="publicHostnames">The public hostnames the deployed Gateway serves; all of them route to this gateway.</param>
-    public IResourceBuilder<DotnetProjectResource> AddAppGateway(string projectDirectory, int port, SelfContainedSystem[] systems, string[] publicHostnames)
+    public IResourceBuilder<DotnetProjectResource> AddAppGateway(int port, SelfContainedSystem[] systems, string[] publicHostnames)
     {
-        var gateway = Builder.AddDotnetProject("app-gateway", projectDirectory);
+        var gateway = Builder.AddDotnetProject("app-gateway", Path.Combine(ApplicationDirectory, "AppGateway"));
         foreach (var system in systems)
         {
             gateway.WithReference(system.Api).WaitFor(system.Api);
