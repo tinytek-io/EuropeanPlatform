@@ -1122,13 +1122,13 @@ public sealed class UpdatePackagesCommand : Command
         return new Version(version).Major;
     }
 
-    // mise.toml pins the Aspire CLI that the deploy and the Aspire MCP server run; it follows Aspire.Hosting, because the
-    // CLI and the hosting packages are released together.
+    // mise.toml pins the Aspire CLI that the deploy and the Aspire MCP server run; it follows Aspire.Hosting.AppHost, the
+    // package the deploy prerequisite checks the CLI against, because the CLI and the hosting packages are released together.
     private static void UpdateMiseAspireVersion(bool dryRun)
     {
         var packagesXml = XDocument.Load(Path.Combine(Configuration.ApplicationFolder, "Directory.Packages.props"));
         var targetVersion = packagesXml.Descendants("PackageVersion")
-            .FirstOrDefault(e => e.Attribute("Include")?.Value == "Aspire.Hosting")?
+            .FirstOrDefault(e => e.Attribute("Include")?.Value == "Aspire.Hosting.AppHost")?
             .Attribute("Version")?.Value;
         if (targetVersion is null) return;
 
