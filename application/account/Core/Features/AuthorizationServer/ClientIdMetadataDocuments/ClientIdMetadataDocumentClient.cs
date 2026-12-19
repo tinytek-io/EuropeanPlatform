@@ -109,9 +109,13 @@ public sealed class ClientIdMetadataDocumentClient(HttpClient httpClient, IMemor
     }
 
     private sealed record DocumentContent(
-        [property: JsonPropertyName("client_id")] string? ClientId,
-        [property: JsonPropertyName("client_name")] string? ClientName,
-        [property: JsonPropertyName("redirect_uris")] string?[]? RedirectUris,
-        [property: JsonPropertyName("token_endpoint_auth_method")] string? TokenEndpointAuthMethod
+        [property: JsonPropertyName("client_id")]
+        string? ClientId,
+        [property: JsonPropertyName("client_name")]
+        string? ClientName,
+        [property: JsonPropertyName("redirect_uris")]
+        string?[]? RedirectUris,
+        [property: JsonPropertyName("token_endpoint_auth_method")]
+        string? TokenEndpointAuthMethod
     );
 }

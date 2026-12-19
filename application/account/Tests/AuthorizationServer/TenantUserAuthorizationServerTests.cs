@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -57,6 +58,36 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         var location = response.Headers.Location!.ToString();
         location.Should().StartWith("/login?returnPath=");
         Uri.UnescapeDataString(location["/login?returnPath=".Length..]).Should().Be(authorizeUrl);
+    }
+
+    [Fact]
+    public async Task Authorize_WhenNotSignedIn_ShouldNotFetchTheClientMetadataDocument()
+    {
+        // Arrange
+        var authorizeUrl = AuthorizeUrl("https://client.example.com/never-published.json");
+
+        // Act
+        var response = await CreateClient().GetAsync(authorizeUrl);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().Should().StartWith("/login?returnPath=");
+    }
+
+    [Fact]
+    public async Task CodeFlow_WhenClientDoesNotAskForOfflineAccess_ShouldStillIssueARefreshToken()
+    {
+        // Arrange
+        var clientId = PublishClient("no-offline-access");
+
+        // Act
+        var redirect = await Authorize(AuthorizeUrl(clientId, scope: "mcp"));
+        var response = await ExchangeCode(clientId, redirect["code"]!);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var tokens = await response.Content.ReadFromJsonAsync<JsonElement>();
+        tokens.GetProperty("refresh_token").GetString().Should().NotBeNullOrEmpty();
     }
 
     [Fact]
@@ -295,17 +326,17 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         return JsonSerializer.Serialize(new { client_id = clientId, client_name = "Example AI Client", redirect_uris = redirectUris, token_endpoint_auth_method = "none" });
     }
 
-    private static string AuthorizeUrl(string clientId, string redirectUri = RedirectUri, string? resource = McpResource, string? codeChallenge = "")
+    private static string AuthorizeUrl(string clientId, string redirectUri = RedirectUri, string? resource = McpResource, string? codeChallenge = "", string scope = "mcp offline_access")
     {
         var challenge = codeChallenge == "" ? Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(CodeVerifier))) : codeChallenge;
         var url = $"/oauth/authorize?response_type=code&client_id={Uri.EscapeDataString(clientId)}&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
-                  $"&scope={Uri.EscapeDataString("mcp offline_access")}&state=state-1";
+                  $"&scope={Uri.EscapeDataString(scope)}&state=state-1";
         if (challenge is not null) url += $"&code_challenge={challenge}&code_challenge_method=S256";
         if (resource is not null) url += $"&resource={Uri.EscapeDataString(resource)}";
         return url;
     }
 
-    private async Task<System.Collections.Specialized.NameValueCollection> Authorize(string authorizeUrl)
+    private async Task<NameValueCollection> Authorize(string authorizeUrl)
     {
         var response = await CreateSignedInClient().GetAsync(authorizeUrl);
         response.StatusCode.Should().Be(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync());

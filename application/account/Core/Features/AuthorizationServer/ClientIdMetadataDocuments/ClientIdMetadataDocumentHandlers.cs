@@ -34,7 +34,7 @@ public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentC
             return;
         }
 
-        var descriptor = CreateDescriptor(document, context.Options.Resources);
+        var descriptor = CreateDescriptor(document);
         var application = await applicationManager.FindByClientIdAsync(document.ClientId, context.CancellationToken);
         if (application is null)
         {
@@ -46,7 +46,7 @@ public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentC
         }
     }
 
-    private static OpenIddictApplicationDescriptor CreateDescriptor(ClientIdMetadataDocument document, IEnumerable<Uri> resources)
+    private static OpenIddictApplicationDescriptor CreateDescriptor(ClientIdMetadataDocument document)
     {
         var descriptor = new OpenIddictApplicationDescriptor
         {
@@ -70,7 +70,6 @@ public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentC
                 Permissions.Prefixes.Scope + TenantUserAuthorizationServer.McpScope
             ]
         );
-        descriptor.Permissions.UnionWith(resources.Select(resource => Permissions.Prefixes.Resource + resource.AbsoluteUri));
 
         return descriptor;
     }

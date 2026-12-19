@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using Account.Database;
 using Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
 using Account.Features.Users.Domain;
-using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +15,6 @@ using OpenIddict.Server;
 using OpenIddict.Server.AspNetCore;
 using SharedKernel.Configuration;
 using SharedKernel.Domain;
-using SharedKernel.ExecutionContext;
 using SharedKernel.SinglePageApp;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -71,6 +69,9 @@ public static class TenantUserAuthorizationServer
 
                     options.RegisterScopes(McpScope, Scopes.OfflineAccess);
 
+                    // There is one resource, checked against every request, so clients need no permission for it.
+                    options.IgnoreResourcePermissions();
+
                     // A refresh token works once; using an old one again revokes the whole grant. No leeway for a
                     // client that retries, since a stolen token would get the same leeway.
                     options.SetAccessTokenLifetime(AccessTokenLifetime).SetRefreshTokenLifetime(RefreshTokenLifetime);
@@ -82,6 +83,7 @@ public static class TenantUserAuthorizationServer
                     options.DisableAccessTokenEncryption();
                     options.AddEphemeralEncryptionKey();
 
+                    options.AddEventHandler(RequireSignedInUser.Descriptor);
                     options.AddEventHandler(RegisterClientFromMetadataDocument.Descriptor);
                     options.AddEventHandler(AdvertiseClientIdMetadataDocumentSupport.Descriptor);
 
@@ -121,19 +123,12 @@ public static class TenantUserAuthorizationServer
         return publicUrl.TrimEnd('/');
     }
 
-    private static async Task<IResult> AuthorizeAsync(HttpContext context, IExecutionContext executionContext, IUserRepository userRepository, IConfiguration configuration, CancellationToken cancellationToken)
+    // Only a signed-in user gets here: RequireSignedInUser sends everyone else to the sign-in page first.
+    private static async Task<IResult> AuthorizeAsync(IUserRepository userRepository, IConfiguration configuration, CancellationToken cancellationToken)
     {
-        // Not signed in: the sign-in page, which returns here (with the same request) once the user has a session.
-        if (!executionContext.UserInfo.IsAuthenticated)
-        {
-            var returnPath = $"{context.Request.Path}{context.Request.QueryString}";
-            return Results.Redirect($"/login?returnPath={Uri.EscapeDataString(returnPath)}");
-        }
-
-        var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OAuth request cannot be retrieved.");
         var user = await userRepository.GetLoggedInUserAsync(cancellationToken);
 
-        return Results.SignIn(CreatePrincipal(user, request.GetScopes(), configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        return Results.SignIn(CreatePrincipal(user, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
     private static async Task<IResult> ExchangeAsync(HttpContext context, IUserRepository userRepository, IConfiguration configuration, CancellationToken cancellationToken)
@@ -157,21 +152,22 @@ public static class TenantUserAuthorizationServer
             );
         }
 
-        return Results.SignIn(CreatePrincipal(user, grant.GetScopes(), configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        return Results.SignIn(CreatePrincipal(user, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
     /// <summary>
     ///     What a token says: the user, the tenant they act in, and their role there. Every token is for the MCP
-    ///     endpoint, whether or not the client named it, so none is ever issued without an audience.
+    ///     endpoint, whether or not the client named it, so none is ever issued without an audience. A refresh token
+    ///     is always granted too: clients rarely ask for one, and without it the user signs in again every five minutes.
     /// </summary>
-    private static ClaimsPrincipal CreatePrincipal(User user, IEnumerable<string> requestedScopes, IConfiguration configuration)
+    private static ClaimsPrincipal CreatePrincipal(User user, IConfiguration configuration)
     {
         var identity = new ClaimsIdentity(TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
         identity.SetClaim(Claims.Subject, user.Id.ToString())
             .SetClaim(TenantIdClaim, user.TenantId.ToString())
             .SetClaim(Claims.Role, user.Role.ToString());
 
-        identity.SetScopes(requestedScopes.Intersect([McpScope, Scopes.OfflineAccess]));
+        identity.SetScopes(McpScope, Scopes.OfflineAccess);
         identity.SetResources(GetMcpResource(configuration).AbsoluteUri);
         identity.SetDestinations(_ => [Destinations.AccessToken]);
         return new ClaimsPrincipal(identity);
