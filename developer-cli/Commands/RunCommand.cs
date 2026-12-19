@@ -11,9 +11,9 @@ namespace DeveloperCli.Commands;
 /// </summary>
 public class RunCommand : Command
 {
-    public RunCommand() : base("run", "Runs Aspire AppHost (use --watch for hot reload)")
+    public RunCommand() : base("run", "Runs Aspire AppHost (use --watch to reload the AppHost on changes)")
     {
-        var watchOption = new Option<bool>("--watch", "-w") { Description = "Enable watch mode for hot reload" };
+        var watchOption = new Option<bool>("--watch", "-w") { Description = "Watch the AppHost for changes (services do not hot reload on Aspire 17; rebuild them from the dashboard)" };
         var attachOption = new Option<bool>("--attach", "-a") { Description = "Keep the CLI process attached to the Aspire process (detached is the default)" };
         var publicUrlOption = new Option<string?>("--public-url") { Description = "Set the PUBLIC_URL environment variable for the app (e.g., https://example.ngrok-free.app)" };
 
@@ -263,6 +263,12 @@ public class RunCommand : Command
     {
         var mode = watch ? "watch" : "run";
         AnsiConsole.MarkupLine($"[blue]Starting Aspire AppHost in {mode} mode ({(attach ? "attached" : "detached")})...[/]");
+        if (watch)
+        {
+            // Aspire 17 has no watch support for services registered with AddDotnetProject, and the AppHost no longer
+            // references the service projects, so dotnet watch only sees the AppHost's own project graph.
+            AnsiConsole.MarkupLine("[yellow]Watch mode reloads the AppHost only. After changing a service, use its Rebuild command in the Aspire dashboard.[/]");
+        }
 
         if (publicUrl is not null)
         {
