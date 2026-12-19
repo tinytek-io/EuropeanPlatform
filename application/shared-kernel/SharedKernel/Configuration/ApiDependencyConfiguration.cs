@@ -237,7 +237,7 @@ public static class ApiDependencyConfiguration
         {
             return services
                 .Scan(scan => scan
-                    .FromAssemblies(assemblies.Concat([Assembly.GetExecutingAssembly()]).ToArray())
+                    .FromAssemblies([.. assemblies, Assembly.GetExecutingAssembly()])
                     .AddClasses(classes => classes.AssignableTo<IEndpoints>(), false)
                     .AsImplementedInterfaces()
                     .WithScopedLifetime()

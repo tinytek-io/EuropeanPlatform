@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using DeveloperCli.Utilities;
 using Spectre.Console;
 
@@ -7,7 +8,7 @@ namespace DeveloperCli.Installation;
 
 public abstract record Prerequisite
 {
-    public static readonly Prerequisite Dotnet = new CommandLineToolPrerequisite("dotnet", "dotnet", new Version(10, 0, 404));
+    public static readonly Prerequisite Dotnet = new CommandLineToolPrerequisite("dotnet", "dotnet", new Version(11, 0, 100));
     public static readonly Prerequisite Docker = new CommandLineToolPrerequisite("docker", "Docker", new Version(27, 0, 0));
     public static readonly Prerequisite Node = new NodePrerequisite();
     public static readonly Prerequisite GithubCli = new CommandLineToolPrerequisite("gh", "GitHub CLI", new Version(2, 83));
@@ -59,7 +60,7 @@ public abstract record Prerequisite
         AnsiConsole.WriteLine();
     }
 
-    // Warns if the Aspire CLI is missing or its version does not match Aspire.AppHost.Sdk in AppHost.csproj. Soft
+    // Warns if the Aspire CLI is missing or its version does not match the AppHost's Aspire.Hosting.AppHost package. Soft
     // warning: running the AppHost locally does not need the CLI, only the Aspire MCP server and the deploy do.
     public static void WarnIfAspireCliDoesNotMatchSdk()
     {
@@ -71,8 +72,8 @@ public abstract record Prerequisite
         AnsiConsole.WriteLine();
     }
 
-    // The deploy runs the Aspire CLI on PATH against the AppHost, so it must be the SDK's version: the CLI and the SDK
-    // are released together, and the AppHost.csproj SDK line is the one version the repository deploys with.
+    // The deploy runs the Aspire CLI on PATH against the AppHost, so it must be the AppHost's Aspire version: the CLI and
+    // the hosting packages are released together, and Aspire.Hosting.AppHost is the one version the repository deploys with.
     public static void EnsureAspireCliMatchesSdk()
     {
         var mismatch = FindAspireCliMismatch();
@@ -85,12 +86,13 @@ public abstract record Prerequisite
 
     private static string? FindAspireCliMismatch()
     {
-        var appHostCsproj = Path.Combine(Configuration.ApplicationFolder, "AppHost", "AppHost.csproj");
-        if (!File.Exists(appHostCsproj)) return null;
+        var packagesPath = Path.Combine(Configuration.ApplicationFolder, "Directory.Packages.props");
+        if (!File.Exists(packagesPath)) return null;
 
-        var sdkMatch = Regex.Match(File.ReadAllText(appHostCsproj), @"<Project\s+Sdk=""Aspire\.AppHost\.Sdk/(\d+\.\d+\.\d+)""");
-        if (!sdkMatch.Success) return null;
-        var requiredVersion = sdkMatch.Groups[1].Value;
+        var requiredVersion = XDocument.Load(packagesPath).Descendants("PackageVersion")
+            .FirstOrDefault(package => package.Attribute("Include")?.Value == "Aspire.Hosting.AppHost")?
+            .Attribute("Version")?.Value;
+        if (requiredVersion is null) return null;
 
         var versionOutput = ProcessHelper.StartProcess("aspire --version", Configuration.ApplicationFolder, true, exitOnError: false, throwOnError: false);
         var installedMatch = Regex.Match(versionOutput, @"\d+\.\d+\.\d+");
@@ -98,7 +100,7 @@ public abstract record Prerequisite
         if (installedVersion == requiredVersion) return null;
 
         var current = installedVersion is null ? "not installed" : $"installed {installedVersion}";
-        return $"Aspire CLI {requiredVersion} (matches AppHost.csproj), {current}";
+        return $"Aspire CLI {requiredVersion} (matches Aspire.Hosting.AppHost), {current}";
     }
 
     protected abstract bool CheckExists();

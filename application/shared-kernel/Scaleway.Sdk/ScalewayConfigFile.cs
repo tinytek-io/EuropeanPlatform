@@ -255,8 +255,7 @@ public static partial class ScalewayConfigFile
 
     private static void AppendProfile(List<string> lines, int position, string profileName, (string Key, string Value)[] values, int indent)
     {
-        var block = new List<string> { $"{new string(' ', indent)}{profileName}:" };
-        block.AddRange(values.Select(entry => $"{new string(' ', indent + 2)}{entry.Key}: {entry.Value}"));
+        string[] block = [$"{new string(' ', indent)}{profileName}:", .. values.Select(entry => $"{new string(' ', indent + 2)}{entry.Key}: {entry.Value}")];
         lines.InsertRange(position, block);
     }
 

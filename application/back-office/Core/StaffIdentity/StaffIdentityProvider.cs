@@ -221,7 +221,7 @@ public static class StaffIdentityProvider
 
         if (scopes.Contains(GroupsScope))
         {
-            identity.SetClaims(GroupsScope, [..member.Groups]);
+            identity.SetClaims(GroupsScope, [.. member.Groups]);
         }
 
         identity.SetScopes(scopes);

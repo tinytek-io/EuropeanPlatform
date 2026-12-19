@@ -14,7 +14,7 @@ namespace Account.Features.Users.Commands;
 internal sealed record CreateUserCommand(TenantId TenantId, string Email, UserRole UserRole, bool EmailConfirmed, string? PreferredLocale)
     : ICommand, IRequest<Result<UserId>>
 {
-    public string Email { get; } = Email.Trim().ToLower();
+    public string Email { get; } = Email.Trim().ToLowerInvariant();
 }
 
 internal sealed class CreateUserValidator : AbstractValidator<CreateUserCommand>

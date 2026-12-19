@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Account.Features.Subscriptions.Domain;
 using Account.Features.Tenants.BackOffice.Queries;
@@ -151,6 +150,26 @@ public sealed class GetTenantsTests(BackOfficeWebApplicationFactory factory) : B
         var payload = await response.Content.ReadFromJsonAsync<TenantsResponse>();
         payload.Should().NotBeNull();
         payload.Tenants.Select(t => t.Id).Should().ContainInOrder(tenantB, tenantA, tenantC);
+    }
+
+    [Fact]
+    public async Task GetTenants_WhenSortingByNameWithNonAsciiLetters_ShouldSortThemAmongTheOtherLetters()
+    {
+        // Arrange
+        var tenantZ = SeedTenant("Zebra ApS", SubscriptionPlan.Standard, 49.99m, MockStripeClient.MockStandardCurrency, "DK", false, null, 30);
+        var tenantAe = SeedTenant("Ærø Byg", SubscriptionPlan.Premium, 199.00m, "EUR", "DK", true, null, 20);
+        var tenantE = SeedTenant("Émile SARL", SubscriptionPlan.Basis, null, null, null, false, SubscriptionPlan.Standard, 10);
+        var identity = TestStaffIdentities.User;
+        using var client = CreateBackOfficeClientForIdentity(identity);
+
+        // Act
+        var response = await client.GetAsync("/internal-api/back-office/tenants?orderBy=Name&sortOrder=Ascending");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var payload = await response.Content.ReadFromJsonAsync<TenantsResponse>();
+        payload.Should().NotBeNull();
+        payload.Tenants.Select(t => t.Id).Should().ContainInOrder(tenantAe, tenantE, tenantZ);
     }
 
     [Fact]

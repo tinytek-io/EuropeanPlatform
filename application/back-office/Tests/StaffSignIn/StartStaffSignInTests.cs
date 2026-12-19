@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using BackOffice.Features.StaffSignIn.Commands;
 using BackOffice.Tests.System;
 using FluentAssertions;

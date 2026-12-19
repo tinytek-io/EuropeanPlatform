@@ -11,7 +11,7 @@ public class RestartCommand : Command
 {
     public RestartCommand() : base("restart", "Stops any running Aspire AppHost and starts a fresh instance")
     {
-        var watchOption = new Option<bool>("--watch", "-w") { Description = "Enable watch mode for hot reload" };
+        var watchOption = new Option<bool>("--watch", "-w") { Description = "Watch the AppHost for changes (services do not hot reload on Aspire 17; rebuild them from the dashboard)" };
         var attachOption = new Option<bool>("--attach", "-a") { Description = "Keep the CLI process attached to the Aspire process (detached is the default)" };
         var publicUrlOption = new Option<string?>("--public-url") { Description = "Set the PUBLIC_URL environment variable for the app (e.g., https://example.ngrok-free.app)" };
 

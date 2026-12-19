@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Account.Database;
 using Account.Features.EmailAuthentication.Commands;
 using Account.Features.EmailAuthentication.Domain;
@@ -43,7 +42,7 @@ public sealed class CompleteEmailSignupTests : EndpointBaseTest<AccountDbContext
 
         // Assert
         await response.ShouldBeSuccessfulPostRequest(hasLocation: false);
-        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM users WHERE email = @email", [new { email = email.ToLower() }]).Should().Be(1);
+        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM users WHERE email = @email", [new { email = email.ToLowerInvariant() }]).Should().Be(1);
 
         TelemetryEventsCollectorSpy.CollectedEvents.Count.Should().Be(5);
         TelemetryEventsCollectorSpy.CollectedEvents[0].GetType().Name.Should().Be("SignupStarted");

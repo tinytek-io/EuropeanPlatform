@@ -107,7 +107,7 @@ public sealed class SubscriptionRepository(AccountDbContext accountDbContext, IE
         }
 
         return await DbSet
-            .FromSqlInterpolated($"SELECT * FROM subscriptions WHERE stripe_customer_id = {stripeCustomerId.Value} FOR UPDATE")
+            .FromSql($"SELECT * FROM subscriptions WHERE stripe_customer_id = {stripeCustomerId.Value} FOR UPDATE")
             .IgnoreQueryFilters([QueryFilterNames.Tenant])
             .SingleOrDefaultAsync(cancellationToken);
     }

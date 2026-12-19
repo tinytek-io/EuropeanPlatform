@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Account.Features.Tenants.BackOffice.Queries;
 using Account.Tests.BackOffice;
 using FluentAssertions;

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Account.Features.BackOffice.Dashboard.Queries;
 using Account.Features.EmailAuthentication.Domain;
@@ -209,7 +208,7 @@ public sealed class GetDashboardTrendsTests(BackOfficeWebApplicationFactory fact
                 ("created_at", createdAt),
                 ("modified_at", null),
                 ("type", nameof(EmailLoginType.Login)),
-                ("email", email.ToLower()),
+                ("email", email.ToLowerInvariant()),
                 ("one_time_password_hash", "hash"),
                 ("retry_count", 0),
                 ("resend_count", 0),
@@ -226,7 +225,7 @@ public sealed class GetDashboardTrendsTests(BackOfficeWebApplicationFactory fact
                 ("modified_at", null),
                 ("type", nameof(ExternalLoginType.Login)),
                 ("provider_type", nameof(ExternalProviderType.Google)),
-                ("email", email.ToLower()),
+                ("email", email.ToLowerInvariant()),
                 ("code_verifier", "code-verifier"),
                 ("nonce", "nonce"),
                 ("browser_fingerprint", "fingerprint"),

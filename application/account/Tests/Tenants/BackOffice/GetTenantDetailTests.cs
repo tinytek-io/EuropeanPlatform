@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Account.Features.Subscriptions.Domain;
 using Account.Features.Tenants.BackOffice.Queries;
@@ -35,9 +35,9 @@ public sealed class GetTenantDetailTests(BackOfficeWebApplicationFactory factory
 
         var billingInfoJson = JsonSerializer.Serialize(new BillingInfo("Acme Corp", new BillingAddress("123 Main St", null, "12345", "Springfield", "IL", "US"), null, null));
         var transactions = ImmutableArray.Create(
-            new PaymentTransaction(PaymentTransactionId.NewId(), 199.00m, 199.00m, 0m, "USD", PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-01-01T00:00:00Z"), null, null, null, SubscriptionPlan.Premium, null, 199.00m)
+            new PaymentTransaction(PaymentTransactionId.NewId(), 199.00m, 199.00m, 0m, "USD", PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-01-01T00:00:00Z", CultureInfo.InvariantCulture), null, null, null, SubscriptionPlan.Premium, null, 199.00m)
         );
-        var subscribedSince = DateTimeOffset.Parse("2025-02-01T00:00:00Z");
+        var subscribedSince = DateTimeOffset.Parse("2025-02-01T00:00:00Z", CultureInfo.InvariantCulture);
         Connection.Insert("subscriptions", [
                 ("tenant_id", tenantId.Value),
                 ("id", SubscriptionId.NewId().ToString()),
@@ -138,15 +138,15 @@ public sealed class GetTenantDetailTests(BackOfficeWebApplicationFactory factory
 
         var transactions = ImmutableArray.Create(
             // Plain paid → counts
-            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-01-01T00:00:00Z"), null, null, null, SubscriptionPlan.Premium, null, 100.00m),
+            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-01-01T00:00:00Z", CultureInfo.InvariantCulture), null, null, null, SubscriptionPlan.Premium, null, 100.00m),
             // Refunded status → excluded
-            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Refunded, DateTimeOffset.Parse("2025-02-01T00:00:00Z"), null, null, null, SubscriptionPlan.Premium, null, 100.00m),
+            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Refunded, DateTimeOffset.Parse("2025-02-01T00:00:00Z", CultureInfo.InvariantCulture), null, null, null, SubscriptionPlan.Premium, null, 100.00m),
             // Plain paid → counts
-            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-03-01T00:00:00Z"), null, null, null, SubscriptionPlan.Premium, null, 100.00m),
+            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-03-01T00:00:00Z", CultureInfo.InvariantCulture), null, null, null, SubscriptionPlan.Premium, null, 100.00m),
             // Paid+credit-noted (Succeeded but later reversed by credit note) → excluded
-            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-04-01T00:00:00Z"), null, null, "https://stripe.com/credit_note/test", SubscriptionPlan.Premium, null, 100.00m),
+            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-04-01T00:00:00Z", CultureInfo.InvariantCulture), null, null, "https://stripe.com/credit_note/test", SubscriptionPlan.Premium, null, 100.00m),
             // Paid+refunded-via-flag (Succeeded but RefundedAt set, no credit note) → excluded
-            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-05-01T00:00:00Z"), null, null, null, SubscriptionPlan.Premium, DateTimeOffset.Parse("2025-05-15T00:00:00Z"), 100.00m)
+            new PaymentTransaction(PaymentTransactionId.NewId(), 100.00m, 80.00m, 20.00m, MockStripeClient.MockStandardCurrency, PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse("2025-05-01T00:00:00Z", CultureInfo.InvariantCulture), null, null, null, SubscriptionPlan.Premium, DateTimeOffset.Parse("2025-05-15T00:00:00Z", CultureInfo.InvariantCulture), 100.00m)
         );
         Connection.Insert("subscriptions", [
                 ("tenant_id", tenantId.Value),
@@ -167,7 +167,7 @@ public sealed class GetTenantDetailTests(BackOfficeWebApplicationFactory factory
                 ("payment_transactions", JsonSerializer.Serialize(transactions.ToArray())),
                 ("payment_method", null),
                 ("billing_info", null),
-                ("subscribed_since", DateTimeOffset.Parse("2025-01-01T00:00:00Z")),
+                ("subscribed_since", DateTimeOffset.Parse("2025-01-01T00:00:00Z", CultureInfo.InvariantCulture)),
                 ("has_drift_detected", false),
                 ("drift_checked_at", null),
                 ("drift_discrepancies", "[]")

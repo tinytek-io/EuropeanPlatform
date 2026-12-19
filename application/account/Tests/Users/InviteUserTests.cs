@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Account.Database;
 using Account.Features.Users.Commands;
@@ -56,7 +55,7 @@ public sealed class InviteUserTests(AccountWebApplicationFactory factory) : Endp
         // Verify user was created
         Connection.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM users WHERE tenant_id = @tenantId AND email = @email AND email_confirmed = 0",
-            [new { tenantId = DatabaseSeeder.Tenant1.Id.ToString(), email = email.ToLower() }]
+            [new { tenantId = DatabaseSeeder.Tenant1.Id.ToString(), email = email.ToLowerInvariant() }]
         ).Should().Be(1);
 
         TelemetryEventsCollectorSpy.CollectedEvents.Count.Should().Be(2);
@@ -66,13 +65,13 @@ public sealed class InviteUserTests(AccountWebApplicationFactory factory) : Endp
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == $"You have been invited to join {tenantName} on {Settings.Current.Branding.ProductName}" &&
                 m.HtmlBody.Contains($"invited you to join {Settings.Current.Branding.ProductName}.") &&
                 m.HtmlBody.Contains("To gain access") &&
                 m.HtmlBody.Contains("go to this page in your open browser") &&
                 m.PlainTextBody.Contains($"invited you to join {Settings.Current.Branding.ProductName}.") &&
-                m.PlainTextBody.Contains(email.ToLower())
+                m.PlainTextBody.Contains(email.ToLowerInvariant())
             ),
             Arg.Any<CancellationToken>()
         );
@@ -109,11 +108,11 @@ public sealed class InviteUserTests(AccountWebApplicationFactory factory) : Endp
 
         await EmailClient.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
-                m.Recipient == email.ToLower() &&
+                m.Recipient == email.ToLowerInvariant() &&
                 m.Subject == $"Du er inviteret til at deltage i {tenantName} på {Settings.Current.Branding.ProductName}" &&
                 m.HtmlBody.Contains($"har inviteret dig til at deltage i {Settings.Current.Branding.ProductName}.") &&
                 m.PlainTextBody.Contains($"har inviteret dig til at deltage i {Settings.Current.Branding.ProductName}.") &&
-                m.PlainTextBody.Contains(email.ToLower())
+                m.PlainTextBody.Contains(email.ToLowerInvariant())
             ),
             Arg.Any<CancellationToken>()
         );
@@ -163,7 +162,7 @@ public sealed class InviteUserTests(AccountWebApplicationFactory factory) : Endp
         // Arrange
         Connection.Update("tenants", "id", DatabaseSeeder.Tenant1.Id.ToString(), [("name", "Test Company")]);
 
-        var deletedUserEmail = Faker.Internet.UniqueEmail().ToLower();
+        var deletedUserEmail = Faker.Internet.UniqueEmail().ToLowerInvariant();
         var deletedUserId = UserId.NewId();
         Connection.Insert("users", [
                 ("tenant_id", DatabaseSeeder.Tenant1.Id.ToString()),
@@ -209,7 +208,7 @@ public sealed class InviteUserTests(AccountWebApplicationFactory factory) : Endp
 
         // Assert
         await response.ShouldHaveErrorStatusCode(HttpStatusCode.ServiceUnavailable, "Email to 'example.com' cannot be delivered right now.");
-        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM users WHERE email = @email", [new { email = email.ToLower() }]).Should().Be(0);
+        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM users WHERE email = @email", [new { email = email.ToLowerInvariant() }]).Should().Be(0);
         TelemetryEventsCollectorSpy.AreAllEventsDispatched.Should().BeFalse();
     }
 }

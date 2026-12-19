@@ -15,9 +15,9 @@ public sealed class SelfContainedSystem
         bool isPublishMode,
         bool usesBlobStorage,
         IResourceBuilder<IResourceWithConnectionString> database,
-        IResourceBuilder<ProjectResource> workers,
-        IResourceBuilder<ProjectResource> api,
-        IResourceBuilder<ProjectResource>? migrator
+        IResourceBuilder<DotnetProjectResource> workers,
+        IResourceBuilder<DotnetProjectResource> api,
+        IResourceBuilder<DotnetProjectResource>? migrator
     )
     {
         Name = name;
@@ -34,12 +34,12 @@ public sealed class SelfContainedSystem
 
     public IResourceBuilder<IResourceWithConnectionString> Database { get; }
 
-    public IResourceBuilder<ProjectResource> Workers { get; }
+    public IResourceBuilder<DotnetProjectResource> Workers { get; }
 
-    public IResourceBuilder<ProjectResource> Api { get; }
+    public IResourceBuilder<DotnetProjectResource> Api { get; }
 
     /// <summary>The migrator, in deployed environments only: locally the workers apply the migrations at startup.</summary>
-    public IResourceBuilder<ProjectResource>? Migrator { get; }
+    public IResourceBuilder<DotnetProjectResource>? Migrator { get; }
 
     internal bool UsesBlobStorage { get; }
 

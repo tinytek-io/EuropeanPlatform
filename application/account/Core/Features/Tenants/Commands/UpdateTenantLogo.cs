@@ -80,7 +80,7 @@ public sealed class UpdateTenantLogoHandler(
         var hashBytes = await sha1.ComputeHashAsync(fileStream, cancellationToken);
         fileStream.Position = 0;
         // This just needs to be unique for one tenant, who likely will ever only have one logo, so 16 chars should be enough
-        return BitConverter.ToString(hashBytes).Replace("-", "")[..16].ToUpper();
+        return BitConverter.ToString(hashBytes).Replace("-", "")[..16].ToUpperInvariant();
     }
 
     private static string GetFileExtension(string contentType)

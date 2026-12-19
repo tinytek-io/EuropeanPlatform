@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -21,8 +22,8 @@ internal static class AwsSignatureV4
     /// </summary>
     public static void Sign(HttpRequestMessage request, string payloadHash, string accessKey, string secretKey, string region, string service, DateTimeOffset timestamp)
     {
-        var amzDate = timestamp.UtcDateTime.ToString("yyyyMMddTHHmmssZ");
-        var dateStamp = timestamp.UtcDateTime.ToString("yyyyMMdd");
+        var amzDate = timestamp.UtcDateTime.ToString("yyyyMMddTHHmmssZ", CultureInfo.InvariantCulture);
+        var dateStamp = timestamp.UtcDateTime.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var uri = request.RequestUri!;
 
         request.Headers.Remove("x-amz-date");

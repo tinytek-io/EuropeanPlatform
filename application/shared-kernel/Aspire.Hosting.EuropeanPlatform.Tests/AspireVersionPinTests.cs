@@ -7,37 +7,32 @@ using Xunit;
 namespace Aspire.Hosting.EuropeanPlatform.Tests;
 
 /// <summary>
-///     Aspire's version is pinned where each tool reads it: the AppHost SDK line, the Aspire packages and mise.toml's
-///     CLI. They are released together, so they must agree; update-packages bumps all of them, and this catches a pin
-///     edited by hand.
+///     Aspire's version is pinned where each tool reads it: the Aspire packages and mise.toml's CLI. They are released
+///     together, so they must agree; update-packages bumps all of them, and this catches a pin edited by hand.
 /// </summary>
 public sealed class AspireVersionPinTests
 {
-    private static readonly string SdkVersion = Regex.Match(
-        File.ReadAllText(RepositoryFiles.PathOf("application", "AppHost", "AppHost.csproj")), @"<Project\s+Sdk=""Aspire\.AppHost\.Sdk/([^""]+)"""
-    ).Groups[1].Value;
+    private static readonly Dictionary<string, string> AspirePackages = XDocument.Load(RepositoryFiles.PathOf("application", "Directory.Packages.props"))
+        .Descendants("PackageVersion")
+        .Where(package => package.Attribute("Include")!.Value.StartsWith("Aspire.", StringComparison.Ordinal))
+        .ToDictionary(package => package.Attribute("Include")!.Value, package => package.Attribute("Version")!.Value);
+
+    private static readonly string AppHostVersion = AspirePackages.GetValueOrDefault("Aspire.Hosting.AppHost", "");
 
     [Fact]
-    public void AspirePackages_WhenComparedWithTheAppHostSdk_ShouldShareItsVersion()
+    public void AspirePackages_WhenComparedWithTheAppHostPackage_ShouldShareItsVersion()
     {
-        // Arrange
-        var packages = XDocument.Load(RepositoryFiles.PathOf("application", "Directory.Packages.props"))
-            .Descendants("PackageVersion")
-            .Where(package => package.Attribute("Include")!.Value.StartsWith("Aspire.", StringComparison.Ordinal))
-            .ToDictionary(package => package.Attribute("Include")!.Value, package => package.Attribute("Version")!.Value);
-
         // Act
-        // A package Aspire ships only as a preview (Aspire.Hosting.Kubernetes) carries the release's version plus a suffix.
-        var mismatched = packages.Where(package => package.Value.Split('-')[0] != SdkVersion).ToArray();
+        // A package Aspire ships only as a preview carries the release's version plus a suffix.
+        var mismatched = AspirePackages.Where(package => package.Value.Split('-')[0] != AppHostVersion).ToArray();
 
         // Assert
-        SdkVersion.Should().NotBeEmpty();
-        packages.Should().ContainKey("Aspire.Hosting");
-        mismatched.Should().BeEmpty($"every Aspire package belongs to the AppHost SDK's release ({SdkVersion})");
+        AppHostVersion.Should().NotBeEmpty();
+        mismatched.Should().BeEmpty($"every Aspire package belongs to the AppHost's release ({AppHostVersion})");
     }
 
     [Fact]
-    public void MiseAspireCli_WhenComparedWithTheAppHostSdk_ShouldShareItsVersion()
+    public void MiseAspireCli_WhenComparedWithTheAppHostPackage_ShouldShareItsVersion()
     {
         // Arrange
         var miseConfiguration = File.ReadAllText(RepositoryFiles.PathOf("mise.toml"));
@@ -46,7 +41,7 @@ public sealed class AspireVersionPinTests
         var cliVersion = Regex.Match(miseConfiguration, @"^aspire = ""([^""]+)""", RegexOptions.Multiline).Groups[1].Value;
 
         // Assert
-        cliVersion.Should().Be(SdkVersion, "the deploy refuses an Aspire CLI that differs from the AppHost SDK");
+        cliVersion.Should().Be(AppHostVersion, "the deploy refuses an Aspire CLI that differs from the AppHost");
     }
 
     [Fact]

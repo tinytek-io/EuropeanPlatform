@@ -23,7 +23,7 @@ public sealed record GetTenantsQuery(
     int PageSize = 25
 ) : IRequest<Result<TenantsResponse>>
 {
-    public string? Search { get; } = Search?.Trim().ToLower();
+    public string? Search { get; } = Search?.Trim().ToLowerInvariant();
 
     public SubscriptionPlan[] Plans { get; } = Plans ?? [];
 

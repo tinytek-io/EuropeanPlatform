@@ -123,9 +123,7 @@ public sealed class EnvironmentProfilesTests
     // A complete, valid matrix: every role's standard class in every environment type, with optional defects.
     private static string Matrix(string? omitApiEnvironment = null, string? extraApiClass = null, string apiProductionMemoryRequest = "96Mi", bool migratorReplicas = false)
     {
-        var lines = new List<string> { "infrastructure:" };
-        lines.AddRange(EnvironmentTypes.Select(environmentType => $"  {environmentType}: {{}}"));
-        lines.Add("workloads:");
+        List<string> lines = ["infrastructure:", .. EnvironmentTypes.Select(environmentType => $"  {environmentType}: {{}}"), "workloads:"];
         foreach (var role in new[] { "api", "workers", "gateway", "migrator" })
         {
             lines.Add($"  {role}:");

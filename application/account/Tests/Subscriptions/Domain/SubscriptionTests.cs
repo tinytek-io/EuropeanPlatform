@@ -1,3 +1,4 @@
+using System.Globalization;
 using Account.Features.Subscriptions.Domain;
 using Account.Integrations.Stripe;
 using FluentAssertions;
@@ -13,7 +14,7 @@ public sealed class SubscriptionTests
     {
         // Arrange
         var subscription = Subscription.Create(TenantId.NewId());
-        var firstSubscriptionCreatedAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var firstSubscriptionCreatedAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
 
         // Act
         subscription.AdvanceSubscribedSinceBackwardFromBillingEvent(firstSubscriptionCreatedAt);
@@ -29,9 +30,9 @@ public sealed class SubscriptionTests
         // recovers an older SubscriptionCreated event at T0 < T1.
         // Arrange
         var subscription = Subscription.Create(TenantId.NewId());
-        var t1 = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var t1 = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         subscription.AdvanceSubscribedSinceBackwardFromBillingEvent(t1);
-        var t0 = DateTimeOffset.Parse("2025-08-01T00:00:00Z");
+        var t0 = DateTimeOffset.Parse("2025-08-01T00:00:00Z", CultureInfo.InvariantCulture);
 
         // Act
         subscription.AdvanceSubscribedSinceBackwardFromBillingEvent(t0);
@@ -47,10 +48,10 @@ public sealed class SubscriptionTests
         // same tenant. The new SubscriptionCreated event at T2 > T0 must not move SubscribedSince forward.
         // Arrange
         var subscription = Subscription.Create(TenantId.NewId());
-        var t0 = DateTimeOffset.Parse("2025-08-01T00:00:00Z");
+        var t0 = DateTimeOffset.Parse("2025-08-01T00:00:00Z", CultureInfo.InvariantCulture);
         subscription.AdvanceSubscribedSinceBackwardFromBillingEvent(t0);
         subscription.ResetToFreePlan();
-        var t2 = DateTimeOffset.Parse("2026-04-01T10:00:00Z");
+        var t2 = DateTimeOffset.Parse("2026-04-01T10:00:00Z", CultureInfo.InvariantCulture);
 
         // Act
         subscription.AdvanceSubscribedSinceBackwardFromBillingEvent(t2);
@@ -64,7 +65,7 @@ public sealed class SubscriptionTests
     {
         // Arrange
         var subscription = Subscription.Create(TenantId.NewId());
-        var t0 = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var t0 = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         subscription.AdvanceSubscribedSinceBackwardFromBillingEvent(t0);
 
         // Act
@@ -81,7 +82,7 @@ public sealed class SubscriptionTests
     {
         // Arrange
         var subscription = Subscription.Create(TenantId.NewId());
-        var now = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var now = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
 
         // Act
         subscription.SetStripeSubscription(new StripeSubscriptionId("sub_test"), SubscriptionPlan.Standard, 149.00m, MockStripeClient.MockStandardCurrency, now.AddDays(30), null);

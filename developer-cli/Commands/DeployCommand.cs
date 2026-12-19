@@ -266,8 +266,8 @@ public sealed partial class DeployCommand : Command
         // The deploy runs with a fresh environment: the kubeconfig points at this cluster,
         // OpenAPI document generation is skipped for speed, and Docker builds target the
         // cluster's architecture regardless of the machine running the deploy.
-        var environmentVariables = new List<(string Name, string Value)>
-        {
+        List<(string Name, string Value)> environmentVariables =
+        [
             ("KUBECONFIG", kubeconfigPath),
             ("SKIP_OPENAPI_DOCUMENTS", "true"),
             ("DOCKER_DEFAULT_PLATFORM", "linux/amd64"),
@@ -286,20 +286,20 @@ public sealed partial class DeployCommand : Command
             ("Database__EndpointIp", databaseEndpointIp),
             ("Database__EndpointPort", databaseEndpointPort),
             // The gateway Service adopts the Terraform-owned Load Balancer (zone/lb-id).
-            ("Gateway__LoadBalancerId", await TerraformHelper.OutputAsync(environmentModuleFolder, "gateway_lb_ref"))
-        };
-        environmentVariables.AddRange(workloadKeys.Select(key => ($"Parameters__{key.Key}-secret-manager-key", key.Value["secret_key"])));
-        environmentVariables.AddRange(cockpitEndpoints.Select(endpoint => ($"Cockpit__{endpoint.Key}OtlpEndpoint", endpoint.Value)));
-        environmentVariables.Add(("InternalTls__CaPem", internalCaPem));
-        environmentVariables.Add(("Hostnames__App", appHostname));
-        environmentVariables.Add(("Hostnames__BackOffice", backOfficeHostname));
-        environmentVariables.Add(("Email__Sender", $"noreply@{domainName}"));
-        // The back-office signs staff in from the environment's committed staff identity file
-        // (cloud-infrastructure/staff-identity/<environment>.yaml), which ships with it.
-        environmentVariables.Add(("StaffIdentity__Environment", terraformEnvironment));
-        // The AppHost sizes every workload from the environment type's profile, the same one Terraform sized the
-        // cluster and database from.
-        environmentVariables.Add(("Environment__Type", await RecordedEnvironmentTypeAsync()));
+            ("Gateway__LoadBalancerId", await TerraformHelper.OutputAsync(environmentModuleFolder, "gateway_lb_ref")),
+            .. workloadKeys.Select(key => ($"Parameters__{key.Key}-secret-manager-key", key.Value["secret_key"])),
+            .. cockpitEndpoints.Select(endpoint => ($"Cockpit__{endpoint.Key}OtlpEndpoint", endpoint.Value)),
+            ("InternalTls__CaPem", internalCaPem),
+            ("Hostnames__App", appHostname),
+            ("Hostnames__BackOffice", backOfficeHostname),
+            ("Email__Sender", $"noreply@{domainName}"),
+            // The back-office signs staff in from the environment's committed staff identity file
+            // (cloud-infrastructure/staff-identity/<environment>.yaml), which ships with it.
+            ("StaffIdentity__Environment", terraformEnvironment),
+            // The AppHost sizes every workload from the environment type's profile, the same one Terraform sized the
+            // cluster and database from.
+            ("Environment__Type", await RecordedEnvironmentTypeAsync())
+        ];
 
         int exitCode;
         try

@@ -16,7 +16,7 @@ namespace BackOffice.Features.StaffSignIn.Commands;
 [PublicAPI]
 public sealed record StartStaffSignInCommand(string Email) : ICommand, IRequest<Result<StartStaffSignInResponse>>
 {
-    public string Email { get; init; } = Email.Trim().ToLower();
+    public string Email { get; init; } = Email.Trim().ToLowerInvariant();
 }
 
 [PublicAPI]

@@ -68,9 +68,9 @@ public sealed class GetBackOfficeUserLoginHistoryHandler(
         var emailLogins = await emailLoginRepository.GetByEmailSinceAsync(user.Email, since, cancellationToken);
         var externalLogins = await externalLoginRepository.GetByEmailSinceAsync(user.Email, since, cancellationToken);
 
-        var entries = new List<BackOfficeUserLoginEntry>(emailLogins.Length + externalLogins.Length);
-
-        entries.AddRange(emailLogins.Select(e => new BackOfficeUserLoginEntry(
+        BackOfficeUserLoginEntry[] entries =
+        [
+            .. emailLogins.Select(e => new BackOfficeUserLoginEntry(
                     LoginEventKind.Email,
                     LoginMethod.OneTimePassword,
                     MapEmailOutcome(e),
@@ -78,10 +78,8 @@ public sealed class GetBackOfficeUserLoginHistoryHandler(
                     MapEmailFailureReason(e),
                     null
                 )
-            )
-        );
-
-        entries.AddRange(externalLogins.Select(e => new BackOfficeUserLoginEntry(
+            ),
+            .. externalLogins.Select(e => new BackOfficeUserLoginEntry(
                     LoginEventKind.External,
                     MapExternalMethod(e.ProviderType),
                     MapExternalOutcome(e.LoginResult),
@@ -90,7 +88,7 @@ public sealed class GetBackOfficeUserLoginHistoryHandler(
                     e.ProviderType
                 )
             )
-        );
+        ];
 
         var ordered = entries.OrderByDescending(e => e.OccurredAt).ToArray();
         return new BackOfficeUserLoginHistoryResponse(ordered);

@@ -79,13 +79,13 @@ public sealed class BackOfficeIdentityHandler(
 
     private static ClaimsPrincipal BuildMockPrincipal(MockStaffIdentity identity)
     {
-        var claims = new List<Claim>
-        {
+        Claim[] claims =
+        [
             new(ClaimTypes.Name, identity.Name),
             new(ClaimTypes.NameIdentifier, identity.SubjectId),
-            new(ClaimTypes.Email, identity.Email)
-        };
-        claims.AddRange(identity.Groups.Select(group => new Claim(BackOfficeIdentityDefaults.GroupsClaimType, group)));
+            new(ClaimTypes.Email, identity.Email),
+            .. identity.Groups.Select(group => new Claim(BackOfficeIdentityDefaults.GroupsClaimType, group))
+        ];
 
         var claimsIdentity = new ClaimsIdentity(claims, BackOfficeIdentityDefaults.AuthenticationScheme, ClaimTypes.Name, ClaimTypes.Role);
         return new ClaimsPrincipal(claimsIdentity);

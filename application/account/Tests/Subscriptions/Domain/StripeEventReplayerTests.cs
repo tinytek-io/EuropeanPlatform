@@ -1,3 +1,4 @@
+using System.Globalization;
 using Account.Features.Subscriptions.Domain;
 using Account.Features.Subscriptions.Shared;
 using Account.Features.Tenants.Domain;
@@ -36,7 +37,7 @@ public sealed class StripeEventReplayerTests
     private static Subscription CreateActiveSubscription()
     {
         var subscription = Subscription.Create(TenantId.NewId());
-        var now = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var now = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         subscription.SetStripeSubscription(new StripeSubscriptionId("sub_test"), SubscriptionPlan.Standard, 29m, "USD", now.AddDays(30), null);
         return subscription;
     }
@@ -48,7 +49,7 @@ public sealed class StripeEventReplayerTests
         // recurring billing cycle now emit PaymentFailed (previously they were silently dropped to NoOp).
         // Arrange
         var subscription = CreateActiveSubscription();
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -77,7 +78,7 @@ public sealed class StripeEventReplayerTests
         // SubscriptionRenewed here would double-count a normal recurring renewal.
         // Arrange
         var subscription = CreateActiveSubscription();
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -107,7 +108,7 @@ public sealed class StripeEventReplayerTests
         // when attempt_count > 1).
         // Arrange
         var subscription = CreateActiveSubscription();
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -135,7 +136,7 @@ public sealed class StripeEventReplayerTests
         // timestamp; both rows describe different facets of the same business event.
         // Arrange
         var subscription = CreateActiveSubscription();
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -163,7 +164,7 @@ public sealed class StripeEventReplayerTests
         // both statuses are the same business state, so they share the SubscriptionPastDue event type.
         // Arrange
         var subscription = CreateActiveSubscription();
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -197,7 +198,7 @@ public sealed class StripeEventReplayerTests
         subscription.ResetToFreePlan();
         subscription.CurrentPriceCurrency.Should().BeNull();
 
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -229,7 +230,7 @@ public sealed class StripeEventReplayerTests
         var subscription = Subscription.Create(TenantId.NewId());
         subscription.CurrentPriceCurrency.Should().BeNull();
 
-        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -261,7 +262,7 @@ public sealed class StripeEventReplayerTests
         subscription.ResetToFreePlan();
         subscription.CurrentPriceCurrency.Should().BeNull();
 
-        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -292,8 +293,8 @@ public sealed class StripeEventReplayerTests
         // the deletion payload itself.
         // Arrange
         var subscription = CreateActiveSubscription();
-        var cancelToggledAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
-        var expiredAt = DateTimeOffset.Parse("2026-03-15T10:00:00Z");
+        var cancelToggledAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
+        var expiredAt = DateTimeOffset.Parse("2026-03-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -331,7 +332,7 @@ public sealed class StripeEventReplayerTests
         // attribute this to involuntary churn, not voluntary cancellation.
         // Arrange
         var subscription = CreateActiveSubscription();
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -361,7 +362,7 @@ public sealed class StripeEventReplayerTests
         // through to SubscriptionImmediatelyCancelled.
         // Arrange
         var subscription = CreateActiveSubscription();
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -398,7 +399,7 @@ public sealed class StripeEventReplayerTests
             [SubscriptionPlan.Standard] = 29m,
             [SubscriptionPlan.Premium] = 159m
         };
-        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -433,7 +434,7 @@ public sealed class StripeEventReplayerTests
             [SubscriptionPlan.Standard] = 29.99m,
             [SubscriptionPlan.Premium] = 99m
         };
-        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -468,7 +469,7 @@ public sealed class StripeEventReplayerTests
         subscription.ResetToFreePlan();
         subscription.CurrentPriceCurrency.Should().BeNull();
 
-        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -498,7 +499,7 @@ public sealed class StripeEventReplayerTests
         subscription.ResetToFreePlan();
         subscription.CurrentPriceCurrency.Should().BeNull();
 
-        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z");
+        var occurredAt = DateTimeOffset.Parse("2026-01-15T10:00:00Z", CultureInfo.InvariantCulture);
         var stripeEvents = new[]
         {
             new StripeReplayEvent(
@@ -534,7 +535,7 @@ public sealed class StripeEventReplayerTests
         // emitted row carries the customer's actual current price (299).
         // Arrange
         var subscription = Subscription.Create(TenantId.NewId());
-        var anchor = DateTimeOffset.Parse("2026-02-01T10:00:00Z");
+        var anchor = DateTimeOffset.Parse("2026-02-01T10:00:00Z", CultureInfo.InvariantCulture);
         subscription.SetStripeSubscription(new StripeSubscriptionId("sub_test"), SubscriptionPlan.Premium, 299m, "USD", anchor.AddDays(30), null);
         var latestPersisted = BillingEvent.Create(
             subscription.TenantId, subscription.Id, "evt_downgrade_scheduled",

@@ -40,7 +40,7 @@ Console.WriteLine($"Schemas: {schemasDirectory}");
 Console.WriteLine($"Output:  {sdkOutputDirectory}");
 
 var emitted = 0;
-foreach (var file in Directory.GetFiles(schemasDirectory, "*.yml").OrderBy(path => path))
+foreach (var file in Directory.GetFiles(schemasDirectory, "*.yml").OrderBy(path => path, StringComparer.Ordinal))
 {
     var slug = Path.GetFileNameWithoutExtension(file);
     var service = SchemaSource.ServiceForSlug(slug);

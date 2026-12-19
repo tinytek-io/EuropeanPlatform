@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Account.Features.BackOffice.BillingEvents.Queries;
 using Account.Features.Subscriptions.Domain;
 using Account.Features.Tenants.Domain;

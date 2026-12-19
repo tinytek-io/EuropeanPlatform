@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Account.Features.BackOffice.Invoices.Queries;
 using Account.Features.Subscriptions.Domain;
@@ -182,7 +182,7 @@ public sealed class GetBackOfficeInvoicesTests(BackOfficeWebApplicationFactory f
         payload.TotalCount.Should().Be(2);
         payload.Invoices.Should().Contain(i => i.RowKind == BackOfficeInvoiceRowKind.Invoice && i.Status == PaymentTransactionStatus.Succeeded);
         payload.Invoices.Should().Contain(i => i.RowKind == BackOfficeInvoiceRowKind.CreditNote);
-        payload.Invoices.Should().AllSatisfy(i => i.Date.Should().Be(DateTimeOffset.Parse(paymentDate)));
+        payload.Invoices.Should().AllSatisfy(i => i.Date.Should().Be(DateTimeOffset.Parse(paymentDate, CultureInfo.InvariantCulture)));
     }
 
     [Fact]
@@ -230,9 +230,9 @@ public sealed class GetBackOfficeInvoicesTests(BackOfficeWebApplicationFactory f
         payload.Should().NotBeNull();
         payload.TotalCount.Should().Be(2);
         payload.Invoices[0].RowKind.Should().Be(BackOfficeInvoiceRowKind.CreditNote);
-        payload.Invoices[0].Date.Should().Be(DateTimeOffset.Parse(creditNoteDate));
+        payload.Invoices[0].Date.Should().Be(DateTimeOffset.Parse(creditNoteDate, CultureInfo.InvariantCulture));
         payload.Invoices[1].RowKind.Should().Be(BackOfficeInvoiceRowKind.Invoice);
-        payload.Invoices[1].Date.Should().Be(DateTimeOffset.Parse(invoiceDate));
+        payload.Invoices[1].Date.Should().Be(DateTimeOffset.Parse(invoiceDate, CultureInfo.InvariantCulture));
     }
 
     private void SeedTransactions(params PaymentTransaction[] transactions)
@@ -247,7 +247,7 @@ public sealed class GetBackOfficeInvoicesTests(BackOfficeWebApplicationFactory f
     {
         return new PaymentTransaction(
             PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD",
-            PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse(isoDate),
+            PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse(isoDate, CultureInfo.InvariantCulture),
             null, $"https://stripe.test/{invoiceMarker}", null,
             SubscriptionPlan.Standard
         );
@@ -257,15 +257,15 @@ public sealed class GetBackOfficeInvoicesTests(BackOfficeWebApplicationFactory f
     {
         return new PaymentTransaction(
             PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD",
-            PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse(isoDate),
+            PaymentTransactionStatus.Succeeded, DateTimeOffset.Parse(isoDate, CultureInfo.InvariantCulture),
             null, $"https://stripe.test/{invoiceMarker}", $"https://stripe.test/{invoiceMarker}-cn",
-            SubscriptionPlan.Standard, CreditNotedAt: DateTimeOffset.Parse(creditNoteIsoDate)
+            SubscriptionPlan.Standard, CreditNotedAt: DateTimeOffset.Parse(creditNoteIsoDate, CultureInfo.InvariantCulture)
         );
     }
 
     private static PaymentTransaction Refunded(string invoiceMarker, string isoDate)
     {
-        var date = DateTimeOffset.Parse(isoDate);
+        var date = DateTimeOffset.Parse(isoDate, CultureInfo.InvariantCulture);
         return new PaymentTransaction(
             PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD",
             PaymentTransactionStatus.Refunded, date,
@@ -280,7 +280,7 @@ public sealed class GetBackOfficeInvoicesTests(BackOfficeWebApplicationFactory f
         // CreditNotedAt were populated by the producer. Used to verify the projection's date fallback.
         return new PaymentTransaction(
             PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD",
-            PaymentTransactionStatus.Refunded, DateTimeOffset.Parse(isoDate),
+            PaymentTransactionStatus.Refunded, DateTimeOffset.Parse(isoDate, CultureInfo.InvariantCulture),
             null, $"https://stripe.test/{invoiceMarker}", $"https://stripe.test/{invoiceMarker}-cn",
             SubscriptionPlan.Standard
         );
@@ -292,9 +292,9 @@ public sealed class GetBackOfficeInvoicesTests(BackOfficeWebApplicationFactory f
         // Used to verify the projection emits a standalone Refund row.
         return new PaymentTransaction(
             PaymentTransactionId.NewId(), 29.00m, 29.00m, 0m, "USD",
-            PaymentTransactionStatus.Refunded, DateTimeOffset.Parse(isoDate),
+            PaymentTransactionStatus.Refunded, DateTimeOffset.Parse(isoDate, CultureInfo.InvariantCulture),
             null, $"https://stripe.test/{invoiceMarker}", null,
-            SubscriptionPlan.Standard, DateTimeOffset.Parse(refundIsoDate)
+            SubscriptionPlan.Standard, DateTimeOffset.Parse(refundIsoDate, CultureInfo.InvariantCulture)
         );
     }
 }

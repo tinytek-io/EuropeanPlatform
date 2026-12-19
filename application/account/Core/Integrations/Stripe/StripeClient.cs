@@ -1143,7 +1143,7 @@ public sealed class StripeClient(
 
             // Stripe returns events newest-first; reorder ascending so callers can advance the anchor
             // and emit BillingEvents in the order Stripe observed them.
-            return new StripeEventsListResult([.. collected.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId)], true);
+            return new StripeEventsListResult([.. collected.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId, StringComparer.Ordinal)], true);
         }
         catch (StripeException ex)
         {
@@ -1151,12 +1151,12 @@ public sealed class StripeClient(
             // next sync re-pulls the events that were never observed. Returning whatever pages we did
             // collect is safe because BillingEvent emission is idempotent on stripe_event_id.
             logger.LogError(ex, "Failed to list Stripe events for customer '{StripeCustomerId}'", stripeCustomerId);
-            return new StripeEventsListResult([.. collected.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId)], false);
+            return new StripeEventsListResult([.. collected.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId, StringComparer.Ordinal)], false);
         }
         catch (TaskCanceledException ex)
         {
             logger.LogError(ex, "Timeout listing Stripe events for customer '{StripeCustomerId}'", stripeCustomerId);
-            return new StripeEventsListResult([.. collected.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId)], false);
+            return new StripeEventsListResult([.. collected.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId, StringComparer.Ordinal)], false);
         }
     }
 

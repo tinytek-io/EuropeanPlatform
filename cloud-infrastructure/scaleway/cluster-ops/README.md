@@ -19,8 +19,9 @@ deploy. Bump the pinned Cilium version with Kapsule's.
 ## 4. cert-manager — NO LONGER MANUAL
 
 cert-manager (upstream v1.20.2, CRDs + Gateway API shim enabled) and the production Let's Encrypt
-ClusterIssuer are owned by the Aspire chart (`application/AppHost/Program.cs`: `AddCertManager` +
-`AddIssuer("letsencrypt").WithLetsEncryptProduction`). The deploy installs/updates them; do NOT
+ClusterIssuer are owned by the Aspire chart (`Aspire.Hosting.EuropeanPlatform`'s `EuropeanPlatform.cs`:
+`AddCertManager` + `AddIssuer("letsencrypt").WithAcmeServer` with the Let's Encrypt production directory,
+in every deployed environment). The deploy installs/updates them; do NOT
 apply cert-manager or an issuer here — the chart's Helm step fails if a manual install already
 owns the CRDs (found live: "CustomResourceDefinition ... exists and cannot be imported into the
 current release").

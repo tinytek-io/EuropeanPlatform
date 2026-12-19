@@ -1,3 +1,4 @@
+using System.Globalization;
 using Account.Features.Subscriptions.Domain;
 using Microsoft.Extensions.Configuration;
 using SharedKernel.Configuration;
@@ -359,8 +360,8 @@ public sealed class MockStripeClient(IConfiguration configuration, TimeProvider 
         var currency = state.PlatformCurrency;
         var lineItems = new[]
         {
-            new UpgradePreviewLineItem("Unused time on Standard after " + now.ToString("d MMM yyyy"), -14.50m, currency, true, false),
-            new UpgradePreviewLineItem("Remaining time on Premium after " + now.ToString("d MMM yyyy"), 30.00m, currency, true, false),
+            new UpgradePreviewLineItem("Unused time on Standard after " + now.ToString("d MMM yyyy", CultureInfo.InvariantCulture), -14.50m, currency, true, false),
+            new UpgradePreviewLineItem("Remaining time on Premium after " + now.ToString("d MMM yyyy", CultureInfo.InvariantCulture), 30.00m, currency, true, false),
             new UpgradePreviewLineItem("Tax", 1.55m, currency, false, true)
         };
         return Task.FromResult<UpgradePreviewResult?>(new UpgradePreviewResult(17.05m, currency, lineItems));
@@ -457,7 +458,7 @@ public sealed class MockStripeClient(IConfiguration configuration, TimeProvider 
         events.AddRange(state.EventsListAdditionalEvents);
 
         var filtered = sinceCreated is { } anchor ? events.Where(e => e.CreatedAt >= anchor) : events;
-        var ordered = filtered.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId).ToArray();
+        var ordered = filtered.OrderBy(e => e.CreatedAt).ThenBy(e => e.EventId, StringComparer.Ordinal).ToArray();
         return Task.FromResult(new StripeEventsListResult(ordered, !state.SimulateEventsListFailure));
     }
 
