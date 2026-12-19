@@ -13,6 +13,9 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="OpenIddict.EntityFrameworkCore"/>
+        <PackageReference Include="OpenIddict.Server.AspNetCore"/>
+        <PackageReference Include="OpenIddict.Server.DataProtection"/>
         <PackageReference Include="Stripe.net"/>
     </ItemGroup>
 

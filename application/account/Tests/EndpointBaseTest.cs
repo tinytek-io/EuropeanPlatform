@@ -4,6 +4,7 @@ using Account.Integrations.OAuth;
 using Account.Integrations.Stripe;
 using Bogus;
 using JetBrains.Annotations;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -142,6 +143,11 @@ public abstract class EndpointBaseTest<TContext> : IDisposable where TContext : 
     {
         Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    protected HttpClient CreateHttpClient(WebApplicationFactoryClientOptions options)
+    {
+        return _factory.CreateClient(options);
     }
 
     // SonarLint complains if the virtual keyword is missing, as it is required to correctly implement the dispose pattern.
