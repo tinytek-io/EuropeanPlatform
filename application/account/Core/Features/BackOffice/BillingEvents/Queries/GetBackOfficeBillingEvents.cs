@@ -128,8 +128,8 @@ public sealed class GetBackOfficeBillingEventsHandler(
         {
             (SortableBillingEventProperties.EventType, SortOrder.Ascending) => summaries.OrderBy(s => s.EventType).ThenByDescending(s => s.OccurredAt),
             (SortableBillingEventProperties.EventType, _) => summaries.OrderByDescending(s => s.EventType).ThenByDescending(s => s.OccurredAt),
-            (SortableBillingEventProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.OccurredAt),
-            (SortableBillingEventProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.OccurredAt),
+            (SortableBillingEventProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName, StringComparer.InvariantCultureIgnoreCase).ThenByDescending(s => s.OccurredAt),
+            (SortableBillingEventProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName, StringComparer.InvariantCultureIgnoreCase).ThenByDescending(s => s.OccurredAt),
             (SortableBillingEventProperties.OccurredAt, SortOrder.Ascending) => summaries.OrderBy(s => s.OccurredAt),
             _ => summaries.OrderByDescending(s => s.OccurredAt)
         };

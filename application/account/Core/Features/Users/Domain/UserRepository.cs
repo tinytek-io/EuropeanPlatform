@@ -507,26 +507,26 @@ public sealed class UserRepository(AccountDbContext accountDbContext, IExecution
 
         IEnumerable<User> ordered = (orderBy, sortOrder) switch
         {
-            (SortableBackOfficeUserProperties.Email, SortOrder.Ascending) => candidates.OrderBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
-            (SortableBackOfficeUserProperties.Email, _) => candidates.OrderByDescending(u => u.Email, StringComparer.OrdinalIgnoreCase),
-            (SortableBackOfficeUserProperties.Role, SortOrder.Ascending) => candidates.OrderBy(u => u.Role).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
-            (SortableBackOfficeUserProperties.Role, _) => candidates.OrderByDescending(u => u.Role).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
-            (SortableBackOfficeUserProperties.LastSeenAt, SortOrder.Ascending) => candidates.OrderBy(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
-            (SortableBackOfficeUserProperties.LastSeenAt, _) => candidates.OrderByDescending(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
+            (SortableBackOfficeUserProperties.Email, SortOrder.Ascending) => candidates.OrderBy(u => u.Email, StringComparer.InvariantCultureIgnoreCase),
+            (SortableBackOfficeUserProperties.Email, _) => candidates.OrderByDescending(u => u.Email, StringComparer.InvariantCultureIgnoreCase),
+            (SortableBackOfficeUserProperties.Role, SortOrder.Ascending) => candidates.OrderBy(u => u.Role).ThenBy(u => u.Email, StringComparer.InvariantCultureIgnoreCase),
+            (SortableBackOfficeUserProperties.Role, _) => candidates.OrderByDescending(u => u.Role).ThenBy(u => u.Email, StringComparer.InvariantCultureIgnoreCase),
+            (SortableBackOfficeUserProperties.LastSeenAt, SortOrder.Ascending) => candidates.OrderBy(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email, StringComparer.InvariantCultureIgnoreCase),
+            (SortableBackOfficeUserProperties.LastSeenAt, _) => candidates.OrderByDescending(u => u.LastSeenAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Email, StringComparer.InvariantCultureIgnoreCase),
             (SortableBackOfficeUserProperties.CreatedAt, SortOrder.Ascending) => candidates.OrderBy(u => u.CreatedAt),
             (SortableBackOfficeUserProperties.CreatedAt, _) => candidates.OrderByDescending(u => u.CreatedAt),
             (_, SortOrder.Descending) => candidates
                 .OrderBy(u => u.FirstName is null ? 0 : 1)
-                .ThenByDescending(u => u.FirstName, StringComparer.OrdinalIgnoreCase)
+                .ThenByDescending(u => u.FirstName, StringComparer.InvariantCultureIgnoreCase)
                 .ThenBy(u => u.LastName is null ? 0 : 1)
-                .ThenByDescending(u => u.LastName, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase),
+                .ThenByDescending(u => u.LastName, StringComparer.InvariantCultureIgnoreCase)
+                .ThenBy(u => u.Email, StringComparer.InvariantCultureIgnoreCase),
             _ => candidates
                 .OrderBy(u => u.FirstName is null ? 1 : 0)
-                .ThenBy(u => u.FirstName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(u => u.FirstName, StringComparer.InvariantCultureIgnoreCase)
                 .ThenBy(u => u.LastName is null ? 1 : 0)
-                .ThenBy(u => u.LastName, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(u => u.Email, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(u => u.LastName, StringComparer.InvariantCultureIgnoreCase)
+                .ThenBy(u => u.Email, StringComparer.InvariantCultureIgnoreCase)
         };
 
         var totalItems = candidates.Length;

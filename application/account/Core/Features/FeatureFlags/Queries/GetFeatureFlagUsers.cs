@@ -187,8 +187,8 @@ public sealed class GetFeatureFlagUsersHandler(IFeatureFlagRepository featureFla
         // Stable tie-break by Id keeps paginated results deterministic. Name is composed from FirstName + LastName + Email so callers see a single column.
         return (orderBy, sortOrder) switch
         {
-            (SortableFeatureFlagUserProperties.TenantName, SortOrder.Ascending) => items.OrderBy(u => u.TenantName, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
-            (SortableFeatureFlagUserProperties.TenantName, _) => items.OrderByDescending(u => u.TenantName, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.TenantName, SortOrder.Ascending) => items.OrderBy(u => u.TenantName, StringComparer.InvariantCultureIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            (SortableFeatureFlagUserProperties.TenantName, _) => items.OrderByDescending(u => u.TenantName, StringComparer.InvariantCultureIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
             (SortableFeatureFlagUserProperties.Role, SortOrder.Ascending) => items.OrderBy(u => u.Role).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
             (SortableFeatureFlagUserProperties.Role, _) => items.OrderByDescending(u => u.Role).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
             (SortableFeatureFlagUserProperties.LastSeenAt, SortOrder.Ascending) => items.OrderBy(u => u.LastSeenAt ?? DateTimeOffset.MaxValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
@@ -199,8 +199,8 @@ public sealed class GetFeatureFlagUsersHandler(IFeatureFlagRepository featureFla
             (SortableFeatureFlagUserProperties.OverrideUpdatedAt, _) => items.OrderByDescending(u => u.OverrideDisabledAt ?? u.OverrideEnabledAt ?? DateTimeOffset.MinValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
             (SortableFeatureFlagUserProperties.InclusionThresholdPercentage, SortOrder.Ascending) => items.OrderBy(u => u.InclusionThresholdPercentage ?? int.MaxValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
             (SortableFeatureFlagUserProperties.InclusionThresholdPercentage, _) => items.OrderByDescending(u => u.InclusionThresholdPercentage ?? int.MinValue).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
-            (SortableFeatureFlagUserProperties.Name, SortOrder.Descending) => items.OrderByDescending(NameSortKey, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
-            _ => items.OrderBy(NameSortKey, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal)
+            (SortableFeatureFlagUserProperties.Name, SortOrder.Descending) => items.OrderByDescending(NameSortKey, StringComparer.InvariantCultureIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal),
+            _ => items.OrderBy(NameSortKey, StringComparer.InvariantCultureIgnoreCase).ThenBy(u => u.Id.Value, StringComparer.Ordinal)
         };
     }
 

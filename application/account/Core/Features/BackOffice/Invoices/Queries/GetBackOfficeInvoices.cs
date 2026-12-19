@@ -133,8 +133,8 @@ public sealed class GetBackOfficeInvoicesHandler(ISubscriptionRepository subscri
 
         var ordered = (query.OrderBy, query.SortOrder) switch
         {
-            (SortableBackOfficeInvoiceProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.Date),
-            (SortableBackOfficeInvoiceProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName, StringComparer.OrdinalIgnoreCase).ThenByDescending(s => s.Date),
+            (SortableBackOfficeInvoiceProperties.TenantName, SortOrder.Ascending) => summaries.OrderBy(s => s.TenantName, StringComparer.InvariantCultureIgnoreCase).ThenByDescending(s => s.Date),
+            (SortableBackOfficeInvoiceProperties.TenantName, _) => summaries.OrderByDescending(s => s.TenantName, StringComparer.InvariantCultureIgnoreCase).ThenByDescending(s => s.Date),
             (SortableBackOfficeInvoiceProperties.Total, SortOrder.Ascending) => summaries.OrderBy(s => s.Amount).ThenByDescending(s => s.Date),
             (SortableBackOfficeInvoiceProperties.Total, _) => summaries.OrderByDescending(s => s.Amount).ThenByDescending(s => s.Date),
             (SortableBackOfficeInvoiceProperties.Status, SortOrder.Ascending) => summaries.OrderBy(s => s.Status).ThenByDescending(s => s.Date),
