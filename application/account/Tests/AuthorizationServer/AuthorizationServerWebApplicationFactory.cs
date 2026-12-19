@@ -13,8 +13,9 @@ public sealed class AuthorizationServerWebApplicationFactory : AccountWebApplica
     protected override void ConfigureAdditionalTestServices(IServiceCollection services)
     {
         services.AddSingleton<PublishedClientMetadataDocuments>();
-        services.AddHttpClient<ClientIdMetadataDocumentClient>()
-            .ConfigurePrimaryHttpMessageHandler(provider => new DocumentHandler(provider.GetRequiredService<PublishedClientMetadataDocuments>()));
+        services.AddKeyedSingleton<HttpMessageHandler>(
+            ClientIdMetadataDocumentClient.HttpMessageHandlerKey, (provider, _) => new DocumentHandler(provider.GetRequiredService<PublishedClientMetadataDocuments>())
+        );
     }
 
     private sealed class DocumentHandler(PublishedClientMetadataDocuments documents) : HttpMessageHandler

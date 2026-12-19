@@ -8,6 +8,7 @@ using System.Web;
 using Account.Database;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using SharedKernel.Tests.Persistence;
@@ -115,6 +116,24 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         accessToken.GetProperty("aud").GetString().Should().Be(McpResource);
         accessToken.GetProperty("iss").GetString()!.TrimEnd('/').Should().Be(PublicUrl);
         accessToken.GetProperty("client_id").GetString().Should().Be(clientId);
+    }
+
+    [Fact]
+    public async Task Authorize_WhenClientChangesItsRedirectUris_ShouldFollowTheDocument()
+    {
+        // Arrange
+        var clientId = PublishClient("changing");
+        await Authorize(AuthorizeUrl(clientId));
+        WebApplicationServices.GetRequiredService<IMemoryCache>().Remove($"client-id-metadata-document:{clientId}");
+        PublishClient("changing", "https://client.example.com/new-callback");
+
+        // Act
+        var redirect = await Authorize(AuthorizeUrl(clientId, "https://client.example.com/new-callback"));
+        var response = await CreateSignedInClient().GetAsync(AuthorizeUrl(clientId));
+
+        // Assert
+        redirect["code"].Should().NotBeNullOrEmpty();
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

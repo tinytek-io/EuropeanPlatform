@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -50,13 +51,19 @@ public static class TenantUserAuthorizationServer
 
     public static IServiceCollection AddTenantUserAuthorizationServer(this IServiceCollection services)
     {
-        services.AddHttpClient<ClientIdMetadataDocumentClient>(client =>
+        // An HttpClient of its own instead of one from IHttpClientFactory, whose defaults add the platform's shared
+        // circuit breaker: one client's unreachable host must not stop every other client's document from being
+        // fetched. A failed fetch refuses that one authorization and nothing else.
+        services.AddKeyedSingleton<HttpMessageHandler>(ClientIdMetadataDocumentClient.HttpMessageHandlerKey, (_, _) => PublicInternetConnection.CreateHandler());
+        services.AddSingleton(provider => new ClientIdMetadataDocumentClient(
+                new HttpClient(provider.GetRequiredKeyedService<HttpMessageHandler>(ClientIdMetadataDocumentClient.HttpMessageHandlerKey))
                 {
-                    client.Timeout = TimeSpan.FromSeconds(5);
-                    client.MaxResponseContentBufferSize = ClientIdMetadataDocumentClient.MaxDocumentSizeInBytes;
-                }
+                    Timeout = TimeSpan.FromSeconds(5), MaxResponseContentBufferSize = ClientIdMetadataDocumentClient.MaxDocumentSizeInBytes
+                },
+                provider.GetRequiredService<IMemoryCache>(),
+                provider.GetRequiredService<ILogger<ClientIdMetadataDocumentClient>>()
             )
-            .ConfigurePrimaryHttpMessageHandler(PublicInternetConnection.CreateHandler);
+        );
 
         services.AddOpenIddict()
             .AddCore(options => options.UseEntityFrameworkCore().UseDbContext<AccountDbContext>())

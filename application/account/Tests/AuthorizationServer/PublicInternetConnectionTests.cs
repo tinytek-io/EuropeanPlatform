@@ -25,6 +25,11 @@ public sealed class PublicInternetConnectionTests(AccountWebApplicationFactory f
     [InlineData("fd00::1")]
     [InlineData("::ffff:10.0.0.5")]
     [InlineData("::ffff:127.0.0.1")]
+    [InlineData("64:ff9b::a00:5")]
+    [InlineData("64:ff9b:1::a00:5")]
+    [InlineData("2002:a00:5::1")]
+    [InlineData("2001:0:a00:5::1")]
+    [InlineData("::10.0.0.5")]
     public void IsPublicAddress_WhenAddressIsInternal_ShouldReturnFalse(string address)
     {
         // Act

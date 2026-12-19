@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -9,15 +11,17 @@ namespace Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
 ///     OpenIddict only knows clients in its store. When an authorization request names a metadata document URL as its
 ///     client, the document is fetched and stored as a public client just before OpenIddict looks the client up, so
 ///     everything after (redirect URI, PKCE, permissions, and later the token request) is OpenIddict's own validation.
-///     The stored client is replaced on every authorization request that fetches the document again, so a client that
-///     changes its redirect URIs is followed once the cached document expires.
+///     The stored client follows the document: when a client changes its name or redirect URIs, the stored client is
+///     updated on the first authorization request after the cached document expires.
+///     The client is stored in a service scope of its own, so when two requests store the same new client at once,
+///     the one that loses leaves nothing behind in the request's own database context.
 /// </summary>
-public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentClient metadataDocumentClient, IOpenIddictApplicationManager applicationManager)
+public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentClient metadataDocumentClient, IServiceScopeFactory serviceScopeFactory)
     : IOpenIddictServerHandler<ValidateAuthorizationRequestContext>
 {
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } = OpenIddictServerHandlerDescriptor
         .CreateBuilder<ValidateAuthorizationRequestContext>()
-        .UseScopedHandler<RegisterClientFromMetadataDocument>()
+        .UseSingletonHandler<RegisterClientFromMetadataDocument>()
         .SetOrder(OpenIddictServerHandlers.Authentication.ValidateAuthentication.Descriptor.Order - 500)
         .SetType(OpenIddictServerHandlerType.Custom)
         .Build();
@@ -34,16 +38,37 @@ public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentC
             return;
         }
 
+        await using var serviceScope = serviceScopeFactory.CreateAsyncScope();
+        var applicationManager = serviceScope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
         var descriptor = CreateDescriptor(document);
-        var application = await applicationManager.FindByClientIdAsync(document.ClientId, context.CancellationToken);
-        if (application is null)
+
+        try
         {
-            await applicationManager.CreateAsync(descriptor, context.CancellationToken);
+            var application = await applicationManager.FindByClientIdAsync(document.ClientId, context.CancellationToken);
+            if (application is null)
+            {
+                await applicationManager.CreateAsync(descriptor, context.CancellationToken);
+            }
+            else if (await HasChangedAsync(applicationManager, application, descriptor, context.CancellationToken))
+            {
+                await applicationManager.UpdateAsync(application, descriptor, context.CancellationToken);
+            }
         }
-        else
+        catch (Exception exception) when (exception is DbUpdateException or OpenIddictExceptions.ValidationException or OpenIddictExceptions.ConcurrencyException)
         {
-            await applicationManager.UpdateAsync(application, descriptor, context.CancellationToken);
+            // Another request stored the same client a moment earlier, from the same document: OpenIddict refused a
+            // second client with that id, or the database did. The client lookup that follows finds the stored one.
         }
+    }
+
+    private static async Task<bool> HasChangedAsync(IOpenIddictApplicationManager applicationManager, object application, OpenIddictApplicationDescriptor descriptor, CancellationToken cancellationToken)
+    {
+        var displayName = await applicationManager.GetDisplayNameAsync(application, cancellationToken);
+        var applicationType = await applicationManager.GetApplicationTypeAsync(application, cancellationToken);
+        var redirectUris = await applicationManager.GetRedirectUrisAsync(application, cancellationToken);
+        return displayName != descriptor.DisplayName
+               || applicationType != descriptor.ApplicationType
+               || !redirectUris.ToHashSet().SetEquals(descriptor.RedirectUris.Select(redirectUri => redirectUri.OriginalString));
     }
 
     private static OpenIddictApplicationDescriptor CreateDescriptor(ClientIdMetadataDocument document)

@@ -13,25 +13,24 @@ public static class PublicInternetConnection
 {
     public static SocketsHttpHandler CreateHandler()
     {
-        return new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, ConnectCallback = ConnectAsync };
+        return new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5), ConnectCallback = ConnectAsync };
     }
 
     public static bool IsPublicAddress(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
 
+        var bytes = address.GetAddressBytes();
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            return !(IPAddress.IsLoopback(address)
-                     || address.Equals(IPAddress.IPv6None)
-                     || address.Equals(IPAddress.IPv6Any)
-                     || address.IsIPv6LinkLocal
+            return !(address.IsIPv6LinkLocal
                      || address.IsIPv6SiteLocal
                      || address.IsIPv6UniqueLocal
-                     || address.IsIPv6Multicast);
+                     || address.IsIPv6Multicast
+                     || address.IsIPv6Teredo
+                     || CarriesAnotherAddress(bytes));
         }
 
-        var bytes = address.GetAddressBytes();
         return bytes[0] switch
         {
             0 or 10 or 127 => false, // "This network", private, loopback
@@ -45,6 +44,18 @@ public static class PublicInternetConnection
         };
     }
 
+    /// <summary>
+    ///     IPv6 ranges whose addresses stand for an IPv4 address that a gateway may translate them to, so one of them
+    ///     could reach an internal IPv4 address: NAT64 (64:ff9b::/96 and 64:ff9b:1::/48), 6to4 (2002::/16), and
+    ///     everything under ::/96 (IPv4-compatible addresses, with the unspecified and loopback addresses).
+    /// </summary>
+    private static bool CarriesAnotherAddress(byte[] bytes)
+    {
+        var isNat64 = bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xff && bytes[3] == 0x9b;
+        var is6To4 = bytes[0] == 0x20 && bytes[1] == 0x02;
+        return isNat64 || is6To4 || bytes[..12].All(value => value == 0);
+    }
+
     private static async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
         var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, cancellationToken);
@@ -53,10 +64,12 @@ public static class PublicInternetConnection
             throw new HttpRequestException($"The host '{context.DnsEndPoint.Host}' does not resolve to public internet addresses only.");
         }
 
+        // Every address passed the check, so each is tried in turn: a host with an IPv6 and an IPv4 address is
+        // still reachable from a network that only routes one of them.
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            await socket.ConnectAsync(addresses[0], context.DnsEndPoint.Port, cancellationToken);
+            await socket.ConnectAsync(addresses, context.DnsEndPoint.Port, cancellationToken);
             return new NetworkStream(socket, true);
         }
         catch

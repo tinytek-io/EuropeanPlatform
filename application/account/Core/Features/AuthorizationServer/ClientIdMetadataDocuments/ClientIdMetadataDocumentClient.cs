@@ -18,6 +18,9 @@ public sealed class ClientIdMetadataDocumentClient(HttpClient httpClient, IMemor
 {
     public const int MaxDocumentSizeInBytes = 64 * 1024;
 
+    /// <summary>The service key of the handler documents are fetched through, so a test host can replace the internet.</summary>
+    public const string HttpMessageHandlerKey = "client-id-metadata-document";
+
     private static readonly TimeSpan MinimumCacheDuration = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan DefaultCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan MaximumCacheDuration = TimeSpan.FromHours(24);
