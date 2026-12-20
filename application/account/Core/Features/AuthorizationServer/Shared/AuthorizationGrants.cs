@@ -32,6 +32,12 @@ public sealed class AuthorizationGrants(IOpenIddictApplicationManager applicatio
         return null;
     }
 
+    public async Task<bool> IsValidAsync(string authorizationId, CancellationToken cancellationToken)
+    {
+        var authorization = await authorizationManager.FindByIdAsync(authorizationId, cancellationToken);
+        return authorization is not null && await authorizationManager.HasStatusAsync(authorization, Statuses.Valid, cancellationToken);
+    }
+
     /// <summary>Allowing a client the user already allowed keeps the one grant, so revoking it later revokes everything.</summary>
     public async Task<bool> CreateAsync(UserId userId, string clientId, CancellationToken cancellationToken)
     {

@@ -1,6 +1,7 @@
 using Account;
 using Account.Api;
 using Account.Features.AuthorizationServer;
+using Account.Features.McpServer;
 using SharedKernel.Configuration;
 using SharedKernel.Emails;
 using SharedKernel.ExecutionContext;
@@ -31,7 +32,8 @@ builder
 builder.Services
     .AddApiServices([Assembly.GetExecutingAssembly(), Configuration.Assembly], ApiDocumentLayout.AccountAndBackOffice)
     .AddAccountServices()
-    .AddTenantUserAuthorizationServer();
+    .AddTenantUserAuthorizationServer()
+    .AddTenantUserMcpServer();
 
 var app = builder.Build();
 
@@ -60,6 +62,7 @@ var runtimeEnvironment = new Dictionary<string, string>
 app.UseApiServices(); // Add common configuration for all APIs like Swagger, HSTS, and DeveloperExceptionPage.
 
 app.MapTenantUserAuthorizationServerEndpoints(appHostname);
+app.MapTenantUserMcpServerEndpoints(appHostname);
 
 app.UseHostScopedSinglePageAppFallback(
     new HostScopedSinglePageApp(
