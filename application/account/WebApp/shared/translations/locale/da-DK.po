@@ -37,6 +37,11 @@ msgstr "{0} brugere slettet permanent"
 msgid "{0} users restored successfully"
 msgstr "{0} brugere genoprettet succesfuldt"
 
+#. placeholder {0}: consent.clientName
+#. placeholder {1}: consent.redirectHostname
+msgid "{0} wants access to your account. After you allow it, you are sent to <0>{1}</0>."
+msgstr "{0} ønsker adgang til din konto. Når du har givet tilladelse, bliver du sendt til <0>{1}</0>."
+
 #. placeholder {0}: formatCurrency(currentPriceAmount, currentPriceCurrency)
 msgid "{0}/month"
 msgstr "{0}/måned"
@@ -128,6 +133,9 @@ msgstr "Konto suspenderet"
 msgid "Account switched"
 msgstr "Konto skiftet"
 
+msgid "Act on your behalf in this account, with the same access you have"
+msgstr "Handle på dine vegne i denne konto med den samme adgang, som du har"
+
 msgid "Activating subscription"
 msgstr "Aktiverer abonnement"
 
@@ -176,6 +184,9 @@ msgstr "Al trafik går gennem en administreret webapplikations-firewall, med TLS
 msgid "All users"
 msgstr "Alle brugere"
 
+msgid "Allow access"
+msgstr "Tillad adgang"
+
 msgid "Amount"
 msgstr "Beløb"
 
@@ -202,6 +213,9 @@ msgstr "Der opstod en uventet tilstand. Genindlæs siden."
 
 msgid "Analytics"
 msgstr "Analyse"
+
+msgid "Any program on your computer could be asking. Only allow this if you just started connecting."
+msgstr "Ethvert program på din computer kan stå bag anmodningen. Tillad kun dette, hvis du selv lige har startet forbindelsen."
 
 msgid "Any role"
 msgstr "Enhver rolle"
@@ -396,6 +410,10 @@ msgstr "Compliance-ressourcer"
 
 msgid "Confirm downgrade"
 msgstr "Bekræft nedgradering"
+
+#. placeholder {0}: consent.clientName
+msgid "Connect {0}?"
+msgstr "Forbind {0}?"
 
 msgid "Contact support"
 msgstr "Kontakt support"
@@ -668,6 +686,9 @@ msgstr "Generelle vilkår, Data Processing Agreement og tekniske og organisatori
 msgid "GitHub"
 msgstr "GitHub"
 
+msgid "Go back to your AI client and start connecting again."
+msgstr "Gå tilbage til din AI-klient, og start forbindelsen igen."
+
 msgid "Go to account settings"
 msgstr "Gå til kontoindstillinger"
 
@@ -727,6 +748,9 @@ msgstr "Det kan tage op til 5 minutter, før enheden er logget ud."
 
 msgid "It takes up to 5 minutes for changes to reach all users."
 msgstr "Det tager op til 5 minutter, før ændringer når alle brugere."
+
+msgid "It will be able to"
+msgstr "Den vil kunne"
 
 msgid "Just now"
 msgstr "Lige nu"
@@ -1194,6 +1218,9 @@ msgstr "Status"
 msgid "Stay"
 msgstr "Bliv"
 
+msgid "Stay connected until you disconnect it"
+msgstr "Forblive forbundet, indtil du afbryder forbindelsen"
+
 msgid "Street address"
 msgstr "Vejnavn"
 
@@ -1255,6 +1282,9 @@ msgstr "Aftalen der styrer din brug af vores service, inklusive acceptabel brug 
 msgid "The authentication request was invalid. Please try again."
 msgstr "Godkendelsesanmodningen var ugyldig. Prøv venligst igen."
 
+msgid "The client only gets access to the account you choose here."
+msgstr "Klienten får kun adgang til den konto, du vælger her."
+
 msgid "The European Commission's overview of GDPR rules and how they protect your data"
 msgstr "Europæiske Kommissions oversigt over GDPR-reglerne og hvordan de beskytter dine data"
 
@@ -1285,8 +1315,14 @@ msgstr "Denne handling kan ikke fortrydes."
 msgid "This can happen when email ownership has changed. Contact your account administrator."
 msgstr "Dette kan ske, når e-mailejerskabet er ændret. Kontakt din kontoadministrator."
 
+msgid "This client runs on your own computer"
+msgstr "Denne klient kører på din egen computer"
+
 msgid "This device"
 msgstr "Denne enhed"
+
+msgid "This request has expired"
+msgstr "Denne anmodning er udløbet"
 
 msgid "This will permanently delete <0>{totalDeletedUsersCount} users</0> in the recycle bin."
 msgstr "Dette vil permanent slette <0>{totalDeletedUsersCount} brugere</0> i papirkurven."

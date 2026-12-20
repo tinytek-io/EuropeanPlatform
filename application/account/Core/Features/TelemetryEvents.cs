@@ -18,6 +18,15 @@ namespace Account.Features;
 /// This particular includes the naming of the telemetry events (which should be in past tense) and the properties that
 /// are collected with each telemetry event. Since missing or bad data cannot be fixed, it is important to have a good
 /// data quality from the start.
+public sealed class AuthorizationConsentDeclined
+    : TelemetryEvent;
+
+public sealed class AuthorizationConsentGiven
+    : TelemetryEvent;
+
+public sealed class AuthorizationSignInRequired
+    : TelemetryEvent;
+
 public sealed class BillingDriftSkippedDueToStripeUnavailable(SubscriptionId subscriptionId)
     : TelemetryEvent(("subscription_id", subscriptionId));
 
