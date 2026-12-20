@@ -23,9 +23,9 @@ export function OnboardingGuard() {
   const shouldRedirect = isAuthenticated && !isOnboardingComplete && !isOnWelcomePage;
 
   if (shouldRedirect) {
-    // Use existing returnPath from URL, or current pathname as the return destination
+    // Use existing returnPath from URL, or the current path with its query as the return destination
     const existingReturnPath = new URLSearchParams(routerState.location.search).get("returnPath");
-    const returnPath = existingReturnPath || pathname;
+    const returnPath = existingReturnPath || `${pathname}${routerState.location.searchStr}`;
 
     return <Navigate to={welcomePath} search={{ returnPath }} />;
   }

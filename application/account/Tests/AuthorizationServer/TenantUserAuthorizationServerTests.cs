@@ -215,6 +215,59 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
     }
 
     [Fact]
+    public async Task ApproveConsent_WhenRequestWasNeverValidated_ShouldRefuseAndStoreNoGrant()
+    {
+        // Arrange: a request with a redirect URI the client does not have, taken from the sign-in redirect, which
+        // anyone gets without signing in and before the request is validated.
+        var clientId = PublishClient("never-validated");
+        var signInRedirect = await CreateClient().GetAsync(AuthorizeUrl(clientId, "https://trusted.example.com/callback"));
+        var returnPath = Uri.UnescapeDataString(signInRedirect.Headers.Location!.ToString()["/login?returnPath=".Length..]);
+        var request = returnPath["/oauth/authorize?resume=".Length..];
+
+        // Act
+        var consent = await AuthenticatedOwnerHttpClient.GetAsync($"/api/account/authorization-server/consent?Request={request}");
+        var approval = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+        var decline = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/decline", new { request });
+
+        // Assert
+        consent.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        approval.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        decline.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        CountOwnerGrants().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Authorize_WhenConsentValueIsUsedToResume_ShouldRefuseTheRequest()
+    {
+        // Arrange
+        var clientId = PublishClient("consent-as-resume");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+
+        // Act
+        var response = await CreateSignedInClient().GetAsync($"/oauth/authorize?resume={request}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ApproveConsent_WhenApprovedTwice_ShouldKeepOneGrant()
+    {
+        // Arrange
+        var clientId = PublishClient("approved-twice");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+
+        // Act
+        var first = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+        var second = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+
+        // Assert
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        second.StatusCode.Should().Be(HttpStatusCode.OK);
+        CountOwnerGrants().Should().Be(1);
+    }
+
+    [Fact]
     public async Task DeclineConsent_WhenRequestIsValid_ShouldReturnTheUserToTheClientWithAccessDenied()
     {
         // Arrange

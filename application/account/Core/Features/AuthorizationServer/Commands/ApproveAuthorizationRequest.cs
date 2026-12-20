@@ -22,13 +22,13 @@ public sealed class ApproveAuthorizationRequestHandler(
 {
     public async Task<Result<AuthorizationDecisionResponse>> Handle(ApproveAuthorizationRequestCommand command, CancellationToken cancellationToken)
     {
-        var request = requestProtector.Unprotect(command.Request);
+        var request = requestProtector.UnprotectConsent(command.Request);
         if (request?.ClientId is null || !await authorizationGrants.CreateAsync(executionContext.UserInfo.Id!, request.ClientId, cancellationToken))
         {
             return Result<AuthorizationDecisionResponse>.BadRequest("The authorization request has expired. Start connecting the client again.");
         }
 
         events.CollectEvent(new AuthorizationConsentGiven());
-        return new AuthorizationDecisionResponse($"{TenantUserAuthorizationServer.AuthorizePath}?{AuthorizationRequestProtector.ResumeParameter}={command.Request}");
+        return new AuthorizationDecisionResponse($"{TenantUserAuthorizationServer.AuthorizePath}?{AuthorizationRequestProtector.ResumeParameter}={requestProtector.Protect(request)}");
     }
 }

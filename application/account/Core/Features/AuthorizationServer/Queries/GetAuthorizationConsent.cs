@@ -19,7 +19,7 @@ public sealed class GetAuthorizationConsentHandler(AuthorizationRequestProtector
 {
     public async Task<Result<AuthorizationConsentResponse>> Handle(GetAuthorizationConsentQuery query, CancellationToken cancellationToken)
     {
-        var request = requestProtector.Unprotect(query.Request);
+        var request = requestProtector.UnprotectConsent(query.Request);
         var clientName = request?.ClientId is null ? null : await authorizationGrants.GetClientNameAsync(request.ClientId, cancellationToken);
         if (request is null || clientName is null || !Uri.TryCreate(request.RedirectUri, UriKind.Absolute, out var redirectUri))
         {

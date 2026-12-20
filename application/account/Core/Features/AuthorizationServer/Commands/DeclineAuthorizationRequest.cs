@@ -13,7 +13,7 @@ public sealed class DeclineAuthorizationRequestHandler(AuthorizationRequestProte
 {
     public Task<Result<AuthorizationDecisionResponse>> Handle(DeclineAuthorizationRequestCommand command, CancellationToken cancellationToken)
     {
-        var request = requestProtector.Unprotect(command.Request);
+        var request = requestProtector.UnprotectConsent(command.Request);
         if (request is null)
         {
             return Task.FromResult(Result<AuthorizationDecisionResponse>.BadRequest("The authorization request has expired. Start connecting the client again."));

@@ -160,7 +160,7 @@ public static class TenantUserAuthorizationServer
         var authorizationId = await authorizationGrants.FindIdAsync(user.Id, request.ClientId!, cancellationToken);
         if (authorizationId is null)
         {
-            return Results.Redirect($"{ConsentPagePath}?request={requestProtector.Protect(request)}");
+            return Results.Redirect($"{ConsentPagePath}?request={requestProtector.ProtectForConsent(request)}");
         }
 
         return Results.SignIn(CreatePrincipal(user, authorizationId, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);

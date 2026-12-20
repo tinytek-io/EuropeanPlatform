@@ -53,6 +53,7 @@ test.describe("@smoke", () => {
    * - A signed-out user is sent to login and returns to the same request
    * - The consent page names the client, where it redirects, and warns about a local client
    * - Declining returns to the client with access_denied and no code
+   * - A user whose session ends on the consent page returns to the same request after logging in
    * - Allowing returns to the client with a code
    * - A client the user already allowed is not asked about again
    */
@@ -104,6 +105,21 @@ test.describe("@smoke", () => {
 
       await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
     })();
+
+    await step("Lose the session on the consent page and log in again & verify return to the same request")(
+      async () => {
+        context.monitoring.expectedStatusCodes.push(401);
+        await page.context().clearCookies();
+        await page.reload();
+        await expect(page.getByRole("heading", { name: "Hi! Welcome back" })).toBeVisible();
+        await page.getByRole("textbox", { name: "Email" }).fill(user.email);
+        await page.getByRole("button", { name: "Log in with email" }).click();
+        await expect(page).toHaveURL((url) => url.pathname === "/login/verify");
+        await typeOneTimeCode(page, getVerificationCode());
+
+        await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      }
+    )();
 
     await step("Allow access & verify return to the client with a code")(async () => {
       await page.getByRole("button", { name: "Allow access" }).click();

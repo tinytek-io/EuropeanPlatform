@@ -10,7 +10,12 @@ namespace Account.Features.AuthorizationServer.Shared;
 ///     of the raw request: the request holds URLs that the sign-in page refuses in a return path, and a request sent
 ///     as a form post has no URL to return to at all. The value is signed and expires, so nobody can alter the
 ///     request on the way or replay an old one.
-///     A decline is a value of its own kind, so it can only come from the decline command, never from a link.
+///     There are three kinds of value, and one is never accepted as another:
+///     - a request to resume, which anyone can obtain for any request, since it is made before the request is
+///     validated. It is only good for sending the request to the authorization endpoint again, which validates it;
+///     - a request to consent to, made only after the client and its redirect URI have been validated, so the
+///     consent page never shows, and the user never allows, a request that would have been refused;
+///     - a declined request, which only the decline command makes, never a link.
 /// </summary>
 public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataProtectionProvider)
 {
@@ -19,6 +24,8 @@ public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataPr
     public const string DeclinedParameter = "declined";
 
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
+
+    private readonly ITimeLimitedDataProtector _consentProtector = dataProtectionProvider.CreateProtector("AuthorizationServer.ConsentRequest").ToTimeLimitedDataProtector();
 
     private readonly ITimeLimitedDataProtector _declinedProtector = dataProtectionProvider.CreateProtector("AuthorizationServer.DeclinedRequest").ToTimeLimitedDataProtector();
 
@@ -29,6 +36,11 @@ public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataPr
         return _requestProtector.Protect(Serialize(request), Lifetime);
     }
 
+    public string ProtectForConsent(OpenIddictRequest request)
+    {
+        return _consentProtector.Protect(Serialize(request), Lifetime);
+    }
+
     public string ProtectDeclined(OpenIddictRequest request)
     {
         return _declinedProtector.Protect(Serialize(request), Lifetime);
@@ -37,6 +49,11 @@ public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataPr
     public OpenIddictRequest? Unprotect(string protectedRequest)
     {
         return Unprotect(_requestProtector, protectedRequest);
+    }
+
+    public OpenIddictRequest? UnprotectConsent(string protectedRequest)
+    {
+        return Unprotect(_consentProtector, protectedRequest);
     }
 
     public OpenIddictRequest? UnprotectDeclined(string protectedRequest)

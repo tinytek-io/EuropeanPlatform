@@ -59,7 +59,9 @@ function ConsentForm() {
   const declineMutation = api.useMutation("post", "/api/account/authorization-server/consent/decline", {
     onSuccess: continueToClient
   });
-  const isPending = approveMutation.isPending || declineMutation.isPending;
+  // The buttons stay disabled after a decision, until the browser has left the page.
+  const isDecided = approveMutation.isSuccess || declineMutation.isSuccess;
+  const isPending = approveMutation.isPending || declineMutation.isPending || isDecided;
 
   if (isLoading) {
     return (
