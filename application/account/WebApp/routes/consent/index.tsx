@@ -59,9 +59,18 @@ function ConsentForm() {
   const declineMutation = api.useMutation("post", "/api/account/authorization-server/consent/decline", {
     onSuccess: continueToClient
   });
+  // Nothing can be decided while the account is being switched: an approval sent before the switch has finished
+  // would apply to the account the user is leaving. The page reloads once the switch has succeeded.
+  const {
+    switchTenant,
+    isPending: isSwitchPending,
+    isSuccess: isSwitched
+  } = useSwitchTenant({ onSuccess: () => window.location.reload() });
+  const isSwitchingTenant = isSwitchPending || isSwitched;
+
   // The buttons stay disabled after a decision, until the browser has left the page.
   const isDecided = approveMutation.isSuccess || declineMutation.isSuccess;
-  const isPending = approveMutation.isPending || declineMutation.isPending || isDecided;
+  const isPending = approveMutation.isPending || declineMutation.isPending || isDecided || isSwitchingTenant;
 
   if (isLoading) {
     return (
@@ -113,7 +122,7 @@ function ConsentForm() {
         </Alert>
       )}
 
-      <TenantSelection isDisabled={isPending} />
+      <TenantSelection isDisabled={isPending} onSwitchTenant={switchTenant} />
 
       <div className="flex w-full flex-col gap-2 text-sm">
         <div className="font-medium">
@@ -147,10 +156,14 @@ function ConsentForm() {
   );
 }
 
-function TenantSelection({ isDisabled }: Readonly<{ isDisabled: boolean }>) {
+interface TenantSelectionProps {
+  isDisabled: boolean;
+  onSwitchTenant: ReturnType<typeof useSwitchTenant>["switchTenant"];
+}
+
+function TenantSelection({ isDisabled, onSwitchTenant }: Readonly<TenantSelectionProps>) {
   const { tenantId: currentTenantId, tenantName: currentTenantName } = import.meta.user_info_env;
   const { data } = api.useQuery("get", "/api/account/tenants");
-  const { switchTenant, isPending: isSwitching } = useSwitchTenant({ onSuccess: () => window.location.reload() });
   // An account the user is invited to but has not joined is left out: choosing it here would accept the invitation.
   const tenants = (data?.tenants ?? []).filter((tenant) => !tenant.isNew);
   const getTenantLabel = (tenantId: string) =>
@@ -172,11 +185,11 @@ function TenantSelection({ isDisabled }: Readonly<{ isDisabled: boolean }>) {
       <FieldLabel>{t`Account`}</FieldLabel>
       <Select
         value={currentTenantId ?? ""}
-        disabled={isDisabled || isSwitching}
+        disabled={isDisabled}
         onValueChange={(tenantId) => {
           const tenant = tenants.find((candidate) => candidate.tenantId === tenantId);
           if (tenant && tenant.tenantId !== currentTenantId) {
-            switchTenant(tenant);
+            onSwitchTenant(tenant);
           }
         }}
       >

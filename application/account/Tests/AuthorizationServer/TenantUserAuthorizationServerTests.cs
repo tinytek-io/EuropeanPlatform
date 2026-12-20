@@ -293,6 +293,26 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
     }
 
     [Fact]
+    public async Task DeclineConsent_WhenSessionEndsBeforeTheDeclineArrives_ShouldStayDeclinedThroughSignIn()
+    {
+        // Arrange
+        var clientId = PublishClient("decline-signed-out");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+        var decline = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/decline", new { request });
+        var declinedUrl = (await decline.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
+
+        // Act
+        var signInRedirect = await CreateClient().GetAsync(declinedUrl);
+        var returnPath = Uri.UnescapeDataString(signInRedirect.Headers.Location!.ToString()["/login?returnPath=".Length..]);
+        var response = await CreateSignedInClient().GetAsync(returnPath);
+
+        // Assert
+        returnPath.Should().StartWith("/oauth/authorize?declined=");
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        HttpUtility.ParseQueryString(response.Headers.Location!.Query)["error"].Should().Be("access_denied");
+    }
+
+    [Fact]
     public async Task Authorize_WhenUserAlreadyAllowedTheClient_ShouldNotAskAgain()
     {
         // Arrange

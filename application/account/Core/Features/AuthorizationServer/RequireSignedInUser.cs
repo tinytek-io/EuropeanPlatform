@@ -29,7 +29,12 @@ public sealed class RequireSignedInUser(AuthorizationRequestProtector requestPro
         var httpContext = context.Transaction.GetHttpRequest()?.HttpContext ?? throw new InvalidOperationException("The HTTP request cannot be retrieved.");
         if ((await httpContext.AuthenticateAsync()).Succeeded) return;
 
-        var returnPath = $"{TenantUserAuthorizationServer.AuthorizePath}?{AuthorizationRequestProtector.ResumeParameter}={requestProtector.Protect(context.Request)}";
+        // A request the user declined stays declined through sign-in, when the session ended before the decline arrived.
+        var isDeclined = httpContext.Items.ContainsKey(ResumeAuthorizationRequest.DeclinedItemKey);
+        var carriedRequest = isDeclined
+            ? $"{AuthorizationRequestProtector.DeclinedParameter}={requestProtector.ProtectDeclined(context.Request)}"
+            : $"{AuthorizationRequestProtector.ResumeParameter}={requestProtector.Protect(context.Request)}";
+        var returnPath = $"{TenantUserAuthorizationServer.AuthorizePath}?{carriedRequest}";
         httpContext.Response.Redirect($"/login?returnPath={Uri.EscapeDataString(returnPath)}");
 
         var signInRequired = new AuthorizationSignInRequired();
