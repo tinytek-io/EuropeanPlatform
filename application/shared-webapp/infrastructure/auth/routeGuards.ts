@@ -66,7 +66,7 @@ export function requireSubscriptionEnabled(): void {
 export function requireAuthentication(): void {
   const { isAuthenticated } = import.meta.user_info_env;
   if (!isAuthenticated) {
-    const returnPath = encodeURIComponent(window.location.pathname);
+    const returnPath = encodeURIComponent(window.location.pathname + window.location.search);
     window.location.href = `${loginPath}?returnPath=${returnPath}`;
   }
 }

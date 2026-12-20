@@ -2,7 +2,9 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using Account.Database;
 using Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
+using Account.Features.AuthorizationServer.Shared;
 using Account.Features.Users.Domain;
+using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -36,6 +38,9 @@ public static class TenantUserAuthorizationServer
     public const string AuthorizePath = "/oauth/authorize";
 
     public const string TokenPath = "/oauth/token";
+
+    /// <summary>The page in the account app where the user allows or declines a client.</summary>
+    public const string ConsentPagePath = "/consent";
 
     /// <summary>The path of the MCP endpoint: with the public URL in front, the only audience tokens are issued for.</summary>
     public const string McpResourcePath = "/mcp";
@@ -90,6 +95,7 @@ public static class TenantUserAuthorizationServer
                     options.DisableAccessTokenEncryption();
                     options.AddEphemeralEncryptionKey();
 
+                    options.AddEventHandler(ResumeAuthorizationRequest.Descriptor);
                     options.AddEventHandler(RequireSignedInUser.Descriptor);
                     options.AddEventHandler(RegisterClientFromMetadataDocument.Descriptor);
                     options.AddEventHandler(AdvertiseClientIdMetadataDocumentSupport.Descriptor);
@@ -107,6 +113,9 @@ public static class TenantUserAuthorizationServer
                 options.SigningCredentials.Add(new SigningCredentials(LoadSigningKey(configuration), SecurityAlgorithms.RsaSha256));
             }
         );
+
+        services.AddSingleton<AuthorizationRequestProtector>();
+        services.AddScoped<AuthorizationGrants>();
 
         return services;
     }
@@ -130,12 +139,31 @@ public static class TenantUserAuthorizationServer
         return publicUrl.TrimEnd('/');
     }
 
-    // Only a signed-in user gets here: RequireSignedInUser sends everyone else to the sign-in page first.
-    private static async Task<IResult> AuthorizeAsync(IUserRepository userRepository, IConfiguration configuration, CancellationToken cancellationToken)
+    // Only a signed-in user gets here: RequireSignedInUser sends everyone else to the sign-in page first. Nothing is
+    // issued until the user has allowed this client on the consent page; once allowed, the user is not asked again.
+    private static async Task<IResult> AuthorizeAsync(
+        HttpContext context,
+        IUserRepository userRepository,
+        AuthorizationGrants authorizationGrants,
+        AuthorizationRequestProtector requestProtector,
+        IConfiguration configuration,
+        CancellationToken cancellationToken
+    )
     {
-        var user = await userRepository.GetLoggedInUserAsync(cancellationToken);
+        if (context.Items.ContainsKey(ResumeAuthorizationRequest.DeclinedItemKey))
+        {
+            return Refuse(Errors.AccessDenied, "The user declined the request.");
+        }
 
-        return Results.SignIn(CreatePrincipal(user, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OAuth request cannot be retrieved.");
+        var user = await userRepository.GetLoggedInUserAsync(cancellationToken);
+        var authorizationId = await authorizationGrants.FindIdAsync(user.Id, request.ClientId!, cancellationToken);
+        if (authorizationId is null)
+        {
+            return Results.Redirect($"{ConsentPagePath}?request={requestProtector.ProtectForConsent(request)}");
+        }
+
+        return Results.SignIn(CreatePrincipal(user, authorizationId, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
     private static async Task<IResult> ExchangeAsync(HttpContext context, IUserRepository userRepository, IConfiguration configuration, CancellationToken cancellationToken)
@@ -146,20 +174,23 @@ public static class TenantUserAuthorizationServer
         var user = UserId.TryParse(grant?.GetClaim(Claims.Subject), out var userId)
             ? await userRepository.GetByIdUnfilteredAsync(userId, cancellationToken)
             : null;
-        if (grant is null || user is null || user.TenantId.ToString() != grant.GetClaim(TenantIdClaim))
+        var authorizationId = grant?.GetAuthorizationId();
+        if (grant is null || authorizationId is null || user is null || user.TenantId.ToString() != grant.GetClaim(TenantIdClaim))
         {
-            return Results.Forbid(
-                new AuthenticationProperties(new Dictionary<string, string?>
-                    {
-                        [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant,
-                        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "The user can no longer sign in."
-                    }
-                ),
-                [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]
-            );
+            return Refuse(Errors.InvalidGrant, "The user can no longer sign in.");
         }
 
-        return Results.SignIn(CreatePrincipal(user, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        return Results.SignIn(CreatePrincipal(user, authorizationId, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    private static IResult Refuse(string error, string description)
+    {
+        var properties = new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = error, [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
+            }
+        );
+        return Results.Forbid(properties, [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
     }
 
     /// <summary>
@@ -167,14 +198,15 @@ public static class TenantUserAuthorizationServer
     ///     endpoint, whether or not the client named it, so none is ever issued without an audience. A refresh token
     ///     is always granted too: clients rarely ask for one, and without it the user signs in again every five minutes.
     /// </summary>
-    private static ClaimsPrincipal CreatePrincipal(User user, IConfiguration configuration)
+    private static ClaimsPrincipal CreatePrincipal(User user, string authorizationId, IConfiguration configuration)
     {
         var identity = new ClaimsIdentity(TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
         identity.SetClaim(Claims.Subject, user.Id.ToString())
             .SetClaim(TenantIdClaim, user.TenantId.ToString())
             .SetClaim(Claims.Role, user.Role.ToString());
 
-        identity.SetScopes(McpScope, Scopes.OfflineAccess);
+        identity.SetScopes(AuthorizationGrants.Scopes);
+        identity.SetAuthorizationId(authorizationId);
         identity.SetResources(GetMcpResource(configuration).AbsoluteUri);
         identity.SetDestinations(_ => [Destinations.AccessToken]);
         return new ClaimsPrincipal(identity);

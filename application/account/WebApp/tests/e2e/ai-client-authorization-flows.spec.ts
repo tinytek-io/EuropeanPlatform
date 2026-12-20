@@ -1,0 +1,239 @@
+import type { AddressInfo } from "node:net";
+
+import { expect } from "@playwright/test";
+import { test } from "@shared/e2e/fixtures/page-auth";
+import {
+  createTestContext,
+  expectToastMessage,
+  selectOption,
+  typeOneTimeCode
+} from "@shared/e2e/utils/test-assertions";
+import { completeSignupFlow, getVerificationCode, testUser } from "@shared/e2e/utils/test-data";
+import { step } from "@shared/e2e/utils/test-step-wrapper";
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+
+// A real, public client metadata document: the authorization server only fetches documents from the public internet,
+// so a document served by the test itself would be refused. The client redirects to the user's own computer on any
+// port, so the test listens on a free port and stands in for the client's callback.
+const clientId = "https://claude.ai/oauth/claude-code-client-metadata";
+const clientName = "Claude Code";
+const clientCallbackServer = createServer((_, response) => response.end("Returned to the client"));
+const codeVerifier = "end-to-end-test-code-verifier-with-at-least-43-characters";
+
+function getCallbackOrigin() {
+  return `http://localhost:${(clientCallbackServer.address() as AddressInfo).port}`;
+}
+
+function createAuthorizeUrl(state: string) {
+  const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
+  const parameters = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: `${getCallbackOrigin()}/callback`,
+    scope: "mcp",
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256"
+  });
+  return `/oauth/authorize?${parameters.toString()}`;
+}
+
+test.beforeAll(async () => {
+  await new Promise<void>((resolve) => clientCallbackServer.listen(0, "localhost", resolve));
+});
+
+test.afterAll(async () => {
+  await new Promise((resolve) => clientCallbackServer.close(resolve));
+});
+
+test.describe("@smoke", () => {
+  /**
+   * Connects an AI client to an account through the OAuth authorization flow:
+   * - A signed-out user is sent to login and returns to the same request
+   * - The consent page names the client, where it redirects, and warns about a local client
+   * - Declining returns to the client with access_denied and no code
+   * - A user whose session ends on the consent page returns to the same request after logging in
+   * - Allowing returns to the client with a code
+   * - A client the user already allowed is not asked about again
+   */
+  test("should connect an AI client through login and consent, handle decline, and skip consent once allowed", async ({
+    page
+  }) => {
+    const context = createTestContext(page);
+    const user = testUser();
+    const callbackOrigin = getCallbackOrigin();
+
+    // A new user in every run, since a user who already allowed the client is not asked again.
+    await step("Sign up a new user and log out & verify the user exists")(async () => {
+      await completeSignupFlow(page, expect, user, context, false);
+    })();
+
+    // === SIGN IN THROUGH THE FLOW ===
+    await step("Open an authorization request while signed out & verify redirect to login")(async () => {
+      await page.goto(createAuthorizeUrl("first-request"));
+
+      await expect(page.getByRole("heading", { name: "Hi! Welcome back" })).toBeVisible();
+    })();
+
+    await step("Log in with email & verify return to the consent page for the same request")(async () => {
+      await page.getByRole("textbox", { name: "Email" }).fill(user.email);
+      await page.getByRole("button", { name: "Log in with email" }).click();
+      await expect(page).toHaveURL((url) => url.pathname === "/login/verify");
+      await typeOneTimeCode(page, getVerificationCode());
+
+      await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      await expect(page.getByText("localhost", { exact: true })).toBeVisible();
+      await expect(page.getByText("This client runs on your own computer")).toBeVisible();
+      await expect(page.getByText("Act on your behalf in this account, with the same access you have")).toBeVisible();
+    })();
+
+    // === DECLINE ===
+    await step("Decline the request & verify return to the client with access denied")(async () => {
+      await page.getByRole("button", { name: "Decline" }).click();
+
+      await expect(page).toHaveURL((url) => url.origin === callbackOrigin && url.pathname === "/callback");
+      const callbackUrl = new URL(page.url());
+      expect(callbackUrl.searchParams.get("error")).toBe("access_denied");
+      expect(callbackUrl.searchParams.get("state")).toBe("first-request");
+      expect(callbackUrl.searchParams.has("code")).toBe(false);
+    })();
+
+    // === ALLOW ===
+    await step("Open a new request while signed in & verify the consent page is shown again")(async () => {
+      await page.goto(createAuthorizeUrl("second-request"));
+
+      await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+    })();
+
+    await step("Lose the session on the consent page and log in again & verify return to the same request")(
+      async () => {
+        context.monitoring.expectedStatusCodes.push(401);
+        await page.context().clearCookies();
+        await page.reload();
+        await expect(page.getByRole("heading", { name: "Hi! Welcome back" })).toBeVisible();
+        await page.getByRole("textbox", { name: "Email" }).fill(user.email);
+        await page.getByRole("button", { name: "Log in with email" }).click();
+        await expect(page).toHaveURL((url) => url.pathname === "/login/verify");
+        await typeOneTimeCode(page, getVerificationCode());
+
+        await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      }
+    )();
+
+    await step("Allow access & verify return to the client with a code")(async () => {
+      await page.getByRole("button", { name: "Allow access" }).click();
+
+      await expect(page).toHaveURL((url) => url.origin === callbackOrigin && url.searchParams.has("code"));
+      const callbackUrl = new URL(page.url());
+      expect(callbackUrl.searchParams.get("state")).toBe("second-request");
+      expect(callbackUrl.searchParams.get("iss")).toBeTruthy();
+    })();
+
+    // === ALREADY ALLOWED ===
+    await step("Open another request for the allowed client & verify return to the client without consent")(
+      async () => {
+        await page.goto(createAuthorizeUrl("third-request"));
+
+        await expect(page).toHaveURL((url) => url.origin === callbackOrigin && url.searchParams.has("code"));
+        expect(new URL(page.url()).searchParams.get("state")).toBe("third-request");
+      }
+    )();
+  });
+});
+
+test.describe("@comprehensive", () => {
+  /**
+   * Connects an AI client for a user who belongs to two accounts:
+   * - The consent page offers the accounts the user has joined, with the current one selected
+   * - Choosing another account switches to it and keeps the same request
+   * - Allowing gives the client access to the chosen account
+   */
+  test("should let a user in several accounts choose which account an AI client is connected to", async ({ page }) => {
+    test.setTimeout(120000);
+    const context = createTestContext(page);
+    const user = testUser();
+    const secondOwner = testUser();
+    const timestamp = Date.now().toString().slice(-6);
+    const primaryTenantName = `Primary-${timestamp}`;
+    const secondaryTenantName = `Secondary-${timestamp}`;
+    const callbackOrigin = getCallbackOrigin();
+
+    const renameAccount = async (name: string) => {
+      await page.goto("/account/settings");
+      await page.getByRole("textbox", { name: "Account name" }).clear();
+      await page.getByRole("textbox", { name: "Account name" }).fill(name);
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expectToastMessage(context, "Account settings updated successfully");
+    };
+
+    const logOut = async () => {
+      context.monitoring.expectedStatusCodes.push(401);
+      await page.getByRole("button", { name: "User menu" }).dispatchEvent("click");
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.getByRole("menuitem", { name: "Log out" }).dispatchEvent("click");
+      await expect(page.getByRole("heading", { name: "Hi! Welcome back" })).toBeVisible();
+    };
+
+    // === A USER IN TWO ACCOUNTS ===
+    await step("Sign up the user with a first account & verify the account is named")(async () => {
+      await completeSignupFlow(page, expect, user, context);
+      await renameAccount(primaryTenantName);
+      await logOut();
+    })();
+
+    await step("Sign up a second owner and invite the user & verify the invitation is sent")(async () => {
+      await completeSignupFlow(page, expect, secondOwner, context);
+      await renameAccount(secondaryTenantName);
+      await page.getByLabel("Main navigation").getByRole("link", { name: "Users" }).click();
+      await page.getByRole("button", { name: "Invite user" }).click();
+      await page.getByRole("textbox", { name: "Email" }).fill(user.email);
+      await page.getByRole("button", { name: "Send invite" }).click();
+
+      await expectToastMessage(context, "User invited successfully");
+      await logOut();
+    })();
+
+    await step("Log in as the user and accept the invitation & verify the switch to the second account")(async () => {
+      await page.getByRole("textbox", { name: "Email" }).fill(user.email);
+      await page.getByRole("button", { name: "Log in with email" }).click();
+      await expect(page.getByRole("heading", { name: "Enter your verification code" })).toBeVisible();
+      await typeOneTimeCode(page, getVerificationCode());
+      await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+      await page.goto("/dashboard");
+      await page.getByRole("button", { name: "View invitation" }).click();
+      await expect(page.getByRole("dialog", { name: "Accept invitation" })).toBeVisible();
+      await page.getByRole("button", { name: "Accept invitation" }).click();
+
+      await expect(page.getByRole("button", { name: "User menu" })).toContainText(secondaryTenantName);
+    })();
+
+    // === CHOOSE THE ACCOUNT ON THE CONSENT PAGE ===
+    await step("Open an authorization request & verify the consent page selects the current account")(async () => {
+      await page.goto(createAuthorizeUrl("choose-account"));
+
+      await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Account" })).toContainText(secondaryTenantName);
+    })();
+
+    await step("Choose the first account & verify the same request continues in that account")(async () => {
+      await selectOption(page.getByRole("combobox", { name: "Account" }), page, primaryTenantName);
+
+      await expect(page.getByRole("combobox", { name: "Account" })).toContainText(primaryTenantName);
+      await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+    })();
+
+    await step("Allow access & verify return to the client with a code")(async () => {
+      await page.getByRole("button", { name: "Allow access" }).click();
+
+      await expect(page).toHaveURL((url) => url.origin === callbackOrigin && url.searchParams.has("code"));
+      expect(new URL(page.url()).searchParams.get("state")).toBe("choose-account");
+    })();
+
+    await step("Return to the app & verify the user is in the first account")(async () => {
+      await page.goto("/dashboard");
+
+      await expect(page.getByRole("button", { name: "User menu" })).toContainText(primaryTenantName);
+    })();
+  });
+});

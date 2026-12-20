@@ -6,11 +6,18 @@ using System.Text;
 using System.Text.Json;
 using System.Web;
 using Account.Database;
+using Account.Features.Subscriptions.Domain;
+using Account.Features.Tenants.Domain;
+using Account.Features.Users.Domain;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using SharedKernel.Authentication;
+using SharedKernel.Authentication.TokenGeneration;
+using SharedKernel.Domain;
+using SharedKernel.OpenIdConnect;
 using SharedKernel.Tests.Persistence;
 using Xunit;
 
@@ -58,7 +65,284 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
         var location = response.Headers.Location!.ToString();
         location.Should().StartWith("/login?returnPath=");
-        Uri.UnescapeDataString(location["/login?returnPath=".Length..]).Should().Be(authorizeUrl);
+        var returnPath = Uri.UnescapeDataString(location["/login?returnPath=".Length..]);
+        returnPath.Should().StartWith("/oauth/authorize?resume=");
+        ReturnPathHelper.IsValidRelativePath(returnPath).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Authorize_WhenUserReturnsFromSignIn_ShouldContinueTheSameRequest()
+    {
+        // Arrange
+        var clientId = PublishClient("returns-from-sign-in");
+        var signInRedirect = await CreateClient().GetAsync(AuthorizeUrl(clientId));
+        var returnPath = Uri.UnescapeDataString(signInRedirect.Headers.Location!.ToString()["/login?returnPath=".Length..]);
+
+        // Act
+        var redirect = await Authorize(returnPath);
+
+        // Assert
+        redirect["code"].Should().NotBeNullOrEmpty();
+        redirect["state"].Should().Be("state-1");
+    }
+
+    [Fact]
+    public async Task Authorize_WhenRequestIsPostedWhileNotSignedIn_ShouldKeepTheRequestThroughSignIn()
+    {
+        // Arrange
+        var clientId = PublishClient("posted");
+        var form = HttpUtility.ParseQueryString(new Uri(new Uri(PublicUrl), AuthorizeUrl(clientId)).Query);
+        var content = new FormUrlEncodedContent(form.AllKeys.ToDictionary(key => key!, key => form[key]!));
+        var signInRedirect = await CreateClient().PostAsync("/oauth/authorize", content);
+        var returnPath = Uri.UnescapeDataString(signInRedirect.Headers.Location!.ToString()["/login?returnPath=".Length..]);
+
+        // Act
+        var redirect = await Authorize(returnPath);
+
+        // Assert
+        redirect["code"].Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task Authorize_WhenResumeValueIsNotOurs_ShouldRefuseTheRequest()
+    {
+        // Act
+        var response = await CreateSignedInClient().GetAsync("/oauth/authorize?resume=not-a-protected-request");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("invalid_request");
+    }
+
+    [Fact]
+    public async Task Authorize_WhenUserHasNotAllowedTheClient_ShouldSendTheBrowserToTheConsentPageWithoutIssuingAnything()
+    {
+        // Arrange
+        var clientId = PublishClient("consent-needed");
+
+        // Act
+        var response = await CreateSignedInClient().GetAsync(AuthorizeUrl(clientId));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().Should().StartWith("/consent?request=");
+        CountOwnerGrants().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetConsent_WhenRequestIsValid_ShouldDescribeTheClientAndWhereItRedirects()
+    {
+        // Arrange
+        var clientId = PublishClient("consent-details");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+
+        // Act
+        var response = await AuthenticatedOwnerHttpClient.GetAsync($"/api/account/authorization-server/consent?Request={request}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var consent = await response.Content.ReadFromJsonAsync<JsonElement>();
+        consent.GetProperty("clientName").GetString().Should().Be("Example AI Client");
+        consent.GetProperty("redirectHostname").GetString().Should().Be("client.example.com");
+        consent.GetProperty("isLocalRedirect").GetBoolean().Should().BeFalse();
+        Strings(consent, "scopes").Should().BeEquivalentTo("mcp", "offline_access");
+    }
+
+    [Fact]
+    public async Task GetConsent_WhenClientRedirectsToALocalAddress_ShouldSayTheRedirectIsLocal()
+    {
+        // Arrange
+        var clientId = PublishClient("consent-local", "http://127.0.0.1/callback");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId, "http://127.0.0.1:53124/callback"));
+
+        // Act
+        var response = await AuthenticatedOwnerHttpClient.GetAsync($"/api/account/authorization-server/consent?Request={request}");
+
+        // Assert
+        var consent = await response.Content.ReadFromJsonAsync<JsonElement>();
+        consent.GetProperty("isLocalRedirect").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GetConsent_WhenRequestIsNotOurs_ShouldReturnBadRequest()
+    {
+        // Act
+        var response = await AuthenticatedOwnerHttpClient.GetAsync("/api/account/authorization-server/consent?Request=not-a-protected-request");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task GetConsent_WhenNotSignedIn_ShouldReturnUnauthorized()
+    {
+        // Act
+        var response = await AnonymousHttpClient.GetAsync("/api/account/authorization-server/consent?Request=anything");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task ApproveConsent_WhenRequestIsValid_ShouldStoreTheGrantAndLetTheRequestComplete()
+    {
+        // Arrange
+        var clientId = PublishClient("approve");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+        TelemetryEventsCollectorSpy.Reset();
+
+        // Act
+        var response = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var redirectUrl = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
+        redirectUrl.Should().StartWith("/oauth/authorize?resume=");
+        CountOwnerGrants().Should().Be(1);
+        TelemetryEventsCollectorSpy.CollectedEvents.Should().ContainSingle().Which.GetType().Name.Should().Be("AuthorizationConsentGiven");
+        var completed = await CreateSignedInClient().GetAsync(redirectUrl);
+        HttpUtility.ParseQueryString(completed.Headers.Location!.Query)["code"].Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task ApproveConsent_WhenRequestIsNotOurs_ShouldReturnBadRequest()
+    {
+        // Act
+        var response = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request = "not-a-protected-request" });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ApproveConsent_WhenRequestWasNeverValidated_ShouldRefuseAndStoreNoGrant()
+    {
+        // Arrange: a request with a redirect URI the client does not have, taken from the sign-in redirect, which
+        // anyone gets without signing in and before the request is validated.
+        var clientId = PublishClient("never-validated");
+        var signInRedirect = await CreateClient().GetAsync(AuthorizeUrl(clientId, "https://trusted.example.com/callback"));
+        var returnPath = Uri.UnescapeDataString(signInRedirect.Headers.Location!.ToString()["/login?returnPath=".Length..]);
+        var request = returnPath["/oauth/authorize?resume=".Length..];
+
+        // Act
+        var consent = await AuthenticatedOwnerHttpClient.GetAsync($"/api/account/authorization-server/consent?Request={request}");
+        var approval = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+        var decline = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/decline", new { request });
+
+        // Assert
+        consent.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        approval.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        decline.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        CountOwnerGrants().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Authorize_WhenConsentValueIsUsedToResume_ShouldRefuseTheRequest()
+    {
+        // Arrange
+        var clientId = PublishClient("consent-as-resume");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+
+        // Act
+        var response = await CreateSignedInClient().GetAsync($"/oauth/authorize?resume={request}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ApproveConsent_WhenApprovedTwice_ShouldKeepOneGrant()
+    {
+        // Arrange
+        var clientId = PublishClient("approved-twice");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+
+        // Act
+        var first = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+        var second = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+
+        // Assert
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        second.StatusCode.Should().Be(HttpStatusCode.OK);
+        CountOwnerGrants().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task DeclineConsent_WhenRequestIsValid_ShouldReturnTheUserToTheClientWithAccessDenied()
+    {
+        // Arrange
+        var clientId = PublishClient("decline");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+        TelemetryEventsCollectorSpy.Reset();
+
+        // Act
+        var response = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/decline", new { request });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var redirectUrl = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
+        TelemetryEventsCollectorSpy.CollectedEvents.Should().ContainSingle().Which.GetType().Name.Should().Be("AuthorizationConsentDeclined");
+        var declined = await CreateSignedInClient().GetAsync(redirectUrl);
+        declined.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        declined.Headers.Location!.ToString().Should().StartWith(RedirectUri);
+        var query = HttpUtility.ParseQueryString(declined.Headers.Location!.Query);
+        query["error"].Should().Be("access_denied");
+        query["state"].Should().Be("state-1");
+        query["code"].Should().BeNull();
+        CountOwnerGrants().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DeclineConsent_WhenSessionEndsBeforeTheDeclineArrives_ShouldStayDeclinedThroughSignIn()
+    {
+        // Arrange
+        var clientId = PublishClient("decline-signed-out");
+        var request = await GetConsentRequest(AuthorizeUrl(clientId));
+        var decline = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/decline", new { request });
+        var declinedUrl = (await decline.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
+
+        // Act
+        var signInRedirect = await CreateClient().GetAsync(declinedUrl);
+        var returnPath = Uri.UnescapeDataString(signInRedirect.Headers.Location!.ToString()["/login?returnPath=".Length..]);
+        var response = await CreateSignedInClient().GetAsync(returnPath);
+
+        // Assert
+        returnPath.Should().StartWith("/oauth/authorize?declined=");
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        HttpUtility.ParseQueryString(response.Headers.Location!.Query)["error"].Should().Be("access_denied");
+    }
+
+    [Fact]
+    public async Task Authorize_WhenUserAlreadyAllowedTheClient_ShouldNotAskAgain()
+    {
+        // Arrange
+        var clientId = PublishClient("allowed-before");
+        await Authorize(AuthorizeUrl(clientId));
+
+        // Act
+        var response = await CreateSignedInClient().GetAsync(AuthorizeUrl(clientId));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().Should().StartWith(RedirectUri);
+        HttpUtility.ParseQueryString(response.Headers.Location!.Query)["code"].Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task Authorize_WhenAnotherUserAllowedTheClient_ShouldStillAskThisUser()
+    {
+        // Arrange
+        var clientId = PublishClient("allowed-by-another-user");
+        await Authorize(AuthorizeUrl(clientId));
+        var memberClient = CreateClient();
+        memberClient.DefaultRequestHeaders.Authorization = AuthenticatedMemberHttpClient.DefaultRequestHeaders.Authorization;
+
+        // Act
+        var response = await memberClient.GetAsync(AuthorizeUrl(clientId));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.ToString().Should().StartWith("/consent?request=");
     }
 
     [Fact]
@@ -73,6 +357,37 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
         response.Headers.Location!.ToString().Should().StartWith("/login?returnPath=");
+    }
+
+    [Fact]
+    public async Task Authorize_WhenUserAllowedTheClientInAnotherTenant_ShouldAskAgainAndIssueTokensForTheSelectedTenantOnly()
+    {
+        // Arrange
+        var clientId = PublishClient("several-tenants");
+        await Authorize(AuthorizeUrl(clientId));
+        var (tenant2Id, user2Id) = InsertSecondTenantForOwner();
+        var secondTenantUserInfo = new UserInfo
+        {
+            IsAuthenticated = true, Id = user2Id, TenantId = tenant2Id, SessionId = SessionId.NewId(), Role = nameof(UserRole.Owner), Email = DatabaseSeeder.Tenant1Owner.Email, Locale = "en-US"
+        };
+        var secondTenantClient = CreateClient();
+        secondTenantClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", AccessTokenGenerator.Generate(secondTenantUserInfo));
+
+        // Act
+        var consentRedirect = await secondTenantClient.GetAsync(AuthorizeUrl(clientId));
+        var request = consentRedirect.Headers.Location!.ToString()["/consent?request=".Length..];
+        var approval = await secondTenantClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+        var redirectUrl = (await approval.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
+        var completed = await secondTenantClient.GetAsync(redirectUrl);
+        var response = await ExchangeCode(clientId, HttpUtility.ParseQueryString(completed.Headers.Location!.Query)["code"]!);
+
+        // Assert
+        consentRedirect.Headers.Location!.ToString().Should().StartWith("/consent?request=");
+        var tokens = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var accessToken = ReadJwtPayload(tokens.GetProperty("access_token").GetString()!);
+        accessToken.GetProperty("tenant_id").GetString().Should().Be(tenant2Id.ToString());
+        accessToken.GetProperty("sub").GetString().Should().Be(user2Id.ToString());
+        CountOwnerGrants().Should().Be(1);
     }
 
     [Fact]
@@ -355,13 +670,79 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         return url;
     }
 
+    // The whole browser side of the flow for the signed-in owner: the authorization request, the consent page's
+    // approval when the client is new to the user, and the redirect back to the client.
     private async Task<NameValueCollection> Authorize(string authorizeUrl)
     {
         var response = await CreateSignedInClient().GetAsync(authorizeUrl);
         response.StatusCode.Should().Be(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync());
+        if (response.Headers.Location!.ToString().StartsWith("/consent?request="))
+        {
+            var request = response.Headers.Location!.ToString()["/consent?request=".Length..];
+            var approval = await AuthenticatedOwnerHttpClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+            approval.StatusCode.Should().Be(HttpStatusCode.OK, await approval.Content.ReadAsStringAsync());
+            var redirectUrl = (await approval.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
+            response = await CreateSignedInClient().GetAsync(redirectUrl);
+            response.StatusCode.Should().Be(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync());
+        }
+
         var query = HttpUtility.ParseQueryString(response.Headers.Location!.Query);
         query["error"].Should().BeNull(query["error_description"]);
         return query;
+    }
+
+    // The owner's email as a user in a second tenant: the same person, with an account membership of their own.
+    private (TenantId TenantId, UserId UserId) InsertSecondTenantForOwner()
+    {
+        var tenantId = TenantId.NewId();
+        var userId = UserId.NewId();
+
+        Connection.Insert("tenants", [
+                ("id", tenantId.Value),
+                ("created_at", TimeProvider.GetUtcNow()),
+                ("modified_at", null),
+                ("name", Faker.Company.CompanyName()),
+                ("state", nameof(TenantState.Active)),
+                ("logo", """{"Url":null,"Version":0}"""),
+                ("plan", nameof(SubscriptionPlan.Basis)),
+                ("rollout_bucket", 42)
+            ]
+        );
+
+        Connection.Insert("users", [
+                ("tenant_id", tenantId.Value),
+                ("id", userId.ToString()),
+                ("created_at", TimeProvider.GetUtcNow()),
+                ("modified_at", null),
+                ("email", DatabaseSeeder.Tenant1Owner.Email),
+                ("email_confirmed", true),
+                ("first_name", Faker.Name.FirstName()),
+                ("last_name", Faker.Name.LastName()),
+                ("title", null),
+                ("avatar", JsonSerializer.Serialize(new Avatar())),
+                ("role", nameof(UserRole.Owner)),
+                ("locale", "en-US"),
+                ("external_identities", "[]"),
+                ("rollout_bucket", 42)
+            ]
+        );
+
+        return (tenantId, userId);
+    }
+
+    private long CountOwnerGrants()
+    {
+        return Connection.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM openiddict_authorizations WHERE subject = @subject", [new { subject = DatabaseSeeder.Tenant1Owner.Id.ToString() }]
+        );
+    }
+
+    private async Task<string> GetConsentRequest(string authorizeUrl)
+    {
+        var response = await CreateSignedInClient().GetAsync(authorizeUrl);
+        var location = response.Headers.Location!.ToString();
+        location.Should().StartWith("/consent?request=");
+        return location["/consent?request=".Length..];
     }
 
     private Task<HttpResponseMessage> ExchangeCode(string clientId, string code, string? codeVerifier = CodeVerifier, string redirectUri = RedirectUri)
