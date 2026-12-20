@@ -880,6 +880,15 @@ resource "tls_private_key" "staff_identity_signing" {
   rsa_bits  = 2048
 }
 
+# Signs the access tokens the tenant-user authorization server in account issues to AI clients (MCP
+# clients). A key of its own: the regular API validates the platform token signing key only, so it
+# never accepts one of these. Rotate with -replace=tls_private_key.authorization_server_signing and
+# redeploy; connected clients get new access tokens on their next refresh.
+resource "tls_private_key" "authorization_server_signing" {
+  algorithm = "RSA"
+  rsa_bits  = 2048
+}
+
 # The AES key material protecting the shared Data Protection keyring persisted in Object Storage:
 # the SPA-serving APIs (account-api, main-api) encrypt keyring elements with it before they are
 # written to the data-protection bucket, so bucket access alone yields no usable key material.
@@ -1057,6 +1066,7 @@ locals {
       ConnectionStrings__account-storage = local.blob_storage_connection_strings["account"]
       Authentication__TokenSigning__Key  = local.signing_key
       BackOfficeDelegation__PublicKeyPem = tls_private_key.back_office_delegation.public_key_pem
+      AuthorizationServer__SigningKeyPem = tls_private_key.authorization_server_signing.private_key_pem_pkcs8
       data-protection-encryption-key     = local.data_protection_encryption_key
       InternalTls__CertificatePem        = tls_locally_signed_cert.workload["account-api"].cert_pem
       InternalTls__KeyPem                = tls_private_key.workload["account-api"].private_key_pem

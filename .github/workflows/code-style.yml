@@ -173,6 +173,12 @@ jobs:
             exit 1
           fi
 
+      - name: Build Full Backend for API Contracts
+        # The frontend build reads every system's generated API contract, so a scoped backend build is not enough.
+        if: needs.detect-scope.outputs.backend_scope != ''
+        working-directory: developer-cli
+        run: dotnet run -- build --backend --quiet
+
       - name: Build Frontend Artifacts
         working-directory: application
         run: npm run build
@@ -225,6 +231,12 @@ jobs:
             echo "Formatting issues detected. Please run 'dotnet run --project developer-cli -- format --backend ${{ needs.detect-scope.outputs.backend_scope }} ${{ needs.detect-scope.outputs.format_all_files_flag }}' locally and commit the formatted code."
             exit 1
           }
+
+      - name: Build Full Backend for API Contracts
+        # The frontend build reads every system's generated API contract, so a scoped backend build is not enough.
+        if: needs.detect-scope.outputs.backend_scope != ''
+        working-directory: developer-cli
+        run: dotnet run -- build --backend --quiet
 
       - name: Build Frontend Artifacts
         working-directory: application
