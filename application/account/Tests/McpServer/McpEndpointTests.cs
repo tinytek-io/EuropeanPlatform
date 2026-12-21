@@ -123,7 +123,7 @@ public sealed class McpEndpointTests(AuthorizationServerWebApplicationFactory fa
     {
         // Arrange
         var accessToken = await GetAccessToken("wrong-issuer");
-        var fromAnotherIssuer = IssueToken(accessToken, issuer: "https://issuer.example.com/");
+        var fromAnotherIssuer = IssueToken(accessToken, "https://issuer.example.com/");
 
         // Act
         var response = await PostToMcp(fromAnotherIssuer);
