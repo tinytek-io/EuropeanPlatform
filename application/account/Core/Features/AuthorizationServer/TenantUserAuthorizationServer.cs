@@ -71,7 +71,6 @@ public static class TenantUserAuthorizationServer
         );
 
         services.AddOpenIddict()
-            .AddCore(options => options.UseEntityFrameworkCore().UseDbContext<AccountDbContext>())
             .AddServer(options =>
                 {
                     options.SetAuthorizationEndpointUris(AuthorizePath[1..]).SetTokenEndpointUris(TokenPath[1..]);
@@ -114,10 +113,18 @@ public static class TenantUserAuthorizationServer
             }
         );
 
-        services.AddSingleton<AuthorizationRequestProtector>();
-        services.AddScoped<AuthorizationGrants>();
-
         return services;
+    }
+
+    /// <summary>
+    ///     What the consent commands and queries need. They live in the shared assembly, so every host that registers
+    ///     its handlers (the API and the workers) must be able to construct them, not only the one serving OAuth.
+    /// </summary>
+    public static IServiceCollection AddAuthorizationGrants(this IServiceCollection services)
+    {
+        services.AddOpenIddict().AddCore(options => options.UseEntityFrameworkCore().UseDbContext<AccountDbContext>());
+
+        return services.AddSingleton<AuthorizationRequestProtector>().AddScoped<AuthorizationGrants>();
     }
 
     public static IEndpointRouteBuilder MapTenantUserAuthorizationServerEndpoints(this IEndpointRouteBuilder routes, string appHost)
