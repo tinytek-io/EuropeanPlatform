@@ -79,6 +79,26 @@ public sealed class ClientRegistrationRateLimitTests(ClientRegistrationRateLimit
     }
 
     [Fact]
+    public async Task Register_WhenAddressesAreInTheSameIpv6Network_ShouldCountThemTogether()
+    {
+        // Arrange
+        for (var registration = 0; registration < 3; registration++)
+        {
+            (await RegisterFrom($"2001:db8:1:2::{registration + 1}")).StatusCode.Should().Be(HttpStatusCode.Created);
+        }
+
+        // Act
+        var sameNetwork = await RegisterFrom("2001:db8:1:2:ffff::9");
+        var anotherNetwork = await RegisterFrom("2001:db8:1:3::1");
+        var sameAddressAsIpv4 = await RegisterFrom("::ffff:203.0.113.40");
+
+        // Assert
+        sameNetwork.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        anotherNetwork.StatusCode.Should().Be(HttpStatusCode.Created);
+        sameAddressAsIpv4.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Register_WhenRequestIsRefused_ShouldStillCountAgainstTheLimit()
     {
         // Arrange

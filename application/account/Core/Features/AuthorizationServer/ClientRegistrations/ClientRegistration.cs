@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Account.Features.AuthorizationServer.Domain;
@@ -98,6 +99,7 @@ public static class ClientRegistration
         );
         await applicationManager.CreateAsync(descriptor, cancellationToken);
 
+        // Every client gets the same scopes whatever it asked for, so the response says which.
         context.Response.Headers.CacheControl = "no-store";
         var response = new ClientRegistrationResponse(
             descriptor.ClientId!,
@@ -106,7 +108,8 @@ public static class ClientRegistration
             registeredRedirectUris.Select(redirectUri => redirectUri.OriginalString).ToArray(),
             GrantTypesOffered,
             ResponseTypesOffered,
-            ClientAuthenticationMethods.None
+            ClientAuthenticationMethods.None,
+            string.Join(' ', AuthorizationGrants.Scopes)
         );
         return Results.Json(response, statusCode: StatusCodes.Status201Created);
     }
@@ -143,8 +146,7 @@ public static class ClientRegistration
         string[]? GrantTypes,
         [property: JsonPropertyName("response_types")]
         string[]? ResponseTypes,
-        [property: JsonPropertyName("scope")]
-        string? Scope
+        [property: JsonPropertyName("scope")] string? Scope
     );
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -162,28 +164,32 @@ public static class ClientRegistration
         [property: JsonPropertyName("response_types")]
         string[] ResponseTypes,
         [property: JsonPropertyName("token_endpoint_auth_method")]
-        string TokenEndpointAuthMethod
+        string TokenEndpointAuthMethod,
+        [property: JsonPropertyName("scope")] string Scope
     );
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record ClientRegistrationError(
-        [property: JsonPropertyName("error")]
-        string Error,
+        [property: JsonPropertyName("error")] string Error,
         [property: JsonPropertyName("error_description")]
         string ErrorDescription
     );
 }
 
 /// <summary>
-///     Registration is open to anyone, so each address gets a fixed number of registrations an hour. The count is
-///     kept in memory, per replica: with several replicas an address gets that many times the limit, which still
-///     bounds what one address can store.
+///     Registration is open to anyone, so each address gets a fixed number of requests an hour, refused ones
+///     included. An assistant that runs on its provider's servers registers for all its users from a few addresses,
+///     so the limit leaves room for that; it is there to bound what one address can store, not to count users. An
+///     IPv6 address counts by its /64 network, which is what one subscriber is given. The count is kept in memory,
+///     per replica: with several replicas an address gets that many times the limit.
 /// </summary>
 public sealed class ClientRegistrationRateLimiter(int registrationsPerHour) : IDisposable
 {
     public const string RegistrationsPerHourConfigurationKey = "AuthorizationServer:ClientRegistrationsPerHour";
 
-    public const int DefaultRegistrationsPerHour = 10;
+    public const int DefaultRegistrationsPerHour = 100;
+
+    private const int Ipv6NetworkPrefixLengthInBytes = 8;
 
     private readonly PartitionedRateLimiter<string> _rateLimiter = PartitionedRateLimiter.Create<string, string>(address =>
         RateLimitPartition.GetFixedWindowLimiter(address, _ => new FixedWindowRateLimiterOptions { PermitLimit = registrationsPerHour, Window = TimeSpan.FromHours(1) })
@@ -196,6 +202,14 @@ public sealed class ClientRegistrationRateLimiter(int registrationsPerHour) : ID
 
     public RateLimitLease Acquire(IPAddress? address)
     {
-        return _rateLimiter.AttemptAcquire(address?.ToString() ?? "unknown");
+        return _rateLimiter.AttemptAcquire(GetPartition(address));
+    }
+
+    private static string GetPartition(IPAddress? address)
+    {
+        if (address is null) return "unknown";
+        if (address.IsIPv4MappedToIPv6) return address.MapToIPv4().ToString();
+        if (address.AddressFamily != AddressFamily.InterNetworkV6) return address.ToString();
+        return Convert.ToHexString(address.GetAddressBytes(), 0, Ipv6NetworkPrefixLengthInBytes);
     }
 }

@@ -1,3 +1,4 @@
+using Account.Features.AuthorizationServer.Domain;
 using Account.Features.AuthorizationServer.Shared;
 using Account.Features.Tenants.Domain;
 using Account.Features.Users.Domain;
@@ -52,8 +53,12 @@ public sealed class GetAuthorizationConsentHandler(
         var tenants = await tenantRepository.GetByIdsAsync(users.Select(user => user.TenantId).ToArray(), cancellationToken);
         var allowingTenantIds = tenants.Where(tenant => tenant.Allows(provider)).Select(tenant => tenant.Id).OrderBy(tenantId => tenantId).ToArray();
 
+        // A client that registered itself chose its own name. When it is a provider's client, the provider's name is
+        // the one that is known to be true, so the name it chose is never shown next to "verified".
+        var isSelfNamed = RegisteredClientId.TryParse(request.ClientId, out _);
+
         return new AuthorizationConsentResponse(
-            clientName,
+            provider.IsVerified && isSelfNamed ? provider.Name : clientName,
             provider.Name,
             provider.IsVerified,
             allowingTenantIds.Contains(executionContext.TenantId),

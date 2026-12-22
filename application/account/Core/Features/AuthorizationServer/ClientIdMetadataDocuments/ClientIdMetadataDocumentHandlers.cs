@@ -104,6 +104,11 @@ public sealed class AdvertiseClientIdMetadataDocumentSupport(IConfiguration conf
     {
         context.Metadata["client_id_metadata_document_supported"] = true;
         context.Metadata["registration_endpoint"] = TenantUserAuthorizationServer.GetIssuer(configuration).TrimEnd('/') + ClientRegistration.RegistrationPath;
+
+        // OpenIddict lists "openid" by default. No identity token is ever issued, and a client that registers with
+        // every scope it is told about would be refused for a scope that means nothing here.
+        context.Scopes.Remove(Scopes.OpenId);
+
         context.TokenEndpointAuthenticationMethods.Clear();
         context.TokenEndpointAuthenticationMethods.Add(ClientAuthenticationMethods.None);
         return ValueTask.CompletedTask;

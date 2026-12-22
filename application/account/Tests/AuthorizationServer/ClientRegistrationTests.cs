@@ -29,6 +29,9 @@ public sealed class ClientRegistrationTests(AuthorizationServerWebApplicationFac
     [Fact]
     public async Task Register_WhenClientIsPublic_ShouldReturnAClientIdAndWhatWasRegistered()
     {
+        // Arrange
+        var earliestIssuedAt = TimeProvider.GetUtcNow().ToUnixTimeSeconds();
+
         // Act
         var response = await Register(new
             {
@@ -37,7 +40,7 @@ public sealed class ClientRegistrationTests(AuthorizationServerWebApplicationFac
                 token_endpoint_auth_method = "none",
                 grant_types = new[] { "authorization_code", "refresh_token" },
                 response_types = new[] { "code" },
-                scope = "mcp offline_access",
+                scope = "mcp",
                 logo_uri = "https://client.example.com/logo.png"
             }
         );
@@ -47,12 +50,13 @@ public sealed class ClientRegistrationTests(AuthorizationServerWebApplicationFac
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
         var client = await response.Content.ReadFromJsonAsync<JsonElement>();
         RegisteredClientId.TryParse(client.GetProperty("client_id").GetString(), out _).Should().BeTrue();
-        client.GetProperty("client_id_issued_at").GetInt64().Should().Be(TimeProvider.GetUtcNow().ToUnixTimeSeconds());
+        client.GetProperty("client_id_issued_at").GetInt64().Should().BeInRange(earliestIssuedAt, TimeProvider.GetUtcNow().ToUnixTimeSeconds());
         client.GetProperty("client_name").GetString().Should().Be("My AI Tool");
         Strings(client, "redirect_uris").Should().Equal(RedirectUri);
         Strings(client, "grant_types").Should().Equal("authorization_code", "refresh_token");
         Strings(client, "response_types").Should().Equal("code");
         client.GetProperty("token_endpoint_auth_method").GetString().Should().Be("none");
+        client.GetProperty("scope").GetString().Should().Be("mcp offline_access");
         client.TryGetProperty("client_secret", out _).Should().BeFalse();
         client.TryGetProperty("logo_uri", out _).Should().BeFalse();
     }
@@ -265,6 +269,7 @@ public sealed class ClientRegistrationTests(AuthorizationServerWebApplicationFac
         var secondTime = await CreateSignedInClient().GetAsync(AuthorizeUrl(clientId, callback));
 
         // Assert
+        consent.GetProperty("clientName").GetString().Should().Be(AuthorizationServerWebApplicationFactory.Assistant.Name);
         consent.GetProperty("providerName").GetString().Should().Be(AuthorizationServerWebApplicationFactory.Assistant.Name);
         consent.GetProperty("isVerified").GetBoolean().Should().BeTrue();
         consent.GetProperty("isAllowed").GetBoolean().Should().BeTrue();
@@ -341,6 +346,7 @@ public sealed class ClientRegistrationTests(AuthorizationServerWebApplicationFac
         // Arrange
         var catalog = AiClientProviderCatalog.ForEnvironment(true);
         var claudeCallbacks = AiClientProviderCatalog.Claude.RedirectUris;
+        claudeCallbacks.Should().HaveCount(2);
 
         // Act
         var registered = catalog.Identify(RegisteredClientId.NewId().Value, claudeCallbacks);

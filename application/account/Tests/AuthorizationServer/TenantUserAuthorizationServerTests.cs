@@ -32,7 +32,7 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         Strings(metadata, "code_challenge_methods_supported").Should().BeEquivalentTo("S256");
         Strings(metadata, "grant_types_supported").Should().BeEquivalentTo("authorization_code", "refresh_token");
         Strings(metadata, "token_endpoint_auth_methods_supported").Should().BeEquivalentTo("none");
-        Strings(metadata, "scopes_supported").Should().Contain("mcp");
+        Strings(metadata, "scopes_supported").Should().BeEquivalentTo("mcp", "offline_access");
         metadata.GetProperty("client_id_metadata_document_supported").GetBoolean().Should().BeTrue();
         metadata.GetProperty("authorization_response_iss_parameter_supported").GetBoolean().Should().BeTrue();
     }

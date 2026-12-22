@@ -67,7 +67,7 @@ public sealed record AiClientProvider(
 public sealed class AiClientProviderCatalog(AiClientProvider[] providers, bool offerDeveloperTools)
 {
     public static readonly AiClientProvider Claude = new(
-        "claude", "Claude", AiClientProviderGroup.Assistant, ["https://claude.ai/oauth/mcp-oauth-client-metadata"], ["https://claude.ai/api/mcp/auth_callback"]
+        "claude", "Claude", AiClientProviderGroup.Assistant, ["https://claude.ai/oauth/mcp-oauth-client-metadata"], ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"]
     );
 
     public static readonly AiClientProvider ChatGpt = new(
