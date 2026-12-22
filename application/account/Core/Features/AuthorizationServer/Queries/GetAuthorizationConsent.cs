@@ -1,6 +1,11 @@
+using Account.Features.AuthorizationServer.Domain;
 using Account.Features.AuthorizationServer.Shared;
+using Account.Features.Tenants.Domain;
+using Account.Features.Users.Domain;
 using JetBrains.Annotations;
 using SharedKernel.Cqrs;
+using SharedKernel.Domain;
+using SharedKernel.ExecutionContext;
 
 namespace Account.Features.AuthorizationServer.Queries;
 
@@ -9,13 +14,30 @@ public sealed record GetAuthorizationConsentQuery(string Request) : IRequest<Res
 
 /// <summary>
 ///     What the consent page shows about the client that asks for access. The redirect hostname is where the client
-///     receives its access, so it tells the user who is really asking, whatever the client calls itself.
+///     receives its access, so it tells the user who is really asking, whatever the client calls itself. A client is
+///     verified when it belongs to a provider known by its own published document. The account the user is in may not
+///     allow the client's provider; the accounts of the user that do are listed, so the user can choose one of them.
 /// </summary>
 [PublicAPI]
-public sealed record AuthorizationConsentResponse(string ClientName, string RedirectHostname, bool IsLocalRedirect, string[] Scopes);
+public sealed record AuthorizationConsentResponse(
+    string ClientName,
+    string ProviderName,
+    bool IsVerified,
+    bool IsAllowed,
+    TenantId[] AllowingTenantIds,
+    string RedirectHostname,
+    bool IsLocalRedirect,
+    string[] Scopes
+);
 
-public sealed class GetAuthorizationConsentHandler(AuthorizationRequestProtector requestProtector, AuthorizationGrants authorizationGrants)
-    : IRequestHandler<GetAuthorizationConsentQuery, Result<AuthorizationConsentResponse>>
+public sealed class GetAuthorizationConsentHandler(
+    AuthorizationRequestProtector requestProtector,
+    AuthorizationGrants authorizationGrants,
+    AiClientProviderCatalog providerCatalog,
+    IUserRepository userRepository,
+    ITenantRepository tenantRepository,
+    IExecutionContext executionContext
+) : IRequestHandler<GetAuthorizationConsentQuery, Result<AuthorizationConsentResponse>>
 {
     public async Task<Result<AuthorizationConsentResponse>> Handle(GetAuthorizationConsentQuery query, CancellationToken cancellationToken)
     {
@@ -26,6 +48,20 @@ public sealed class GetAuthorizationConsentHandler(AuthorizationRequestProtector
             return Result<AuthorizationConsentResponse>.BadRequest("The authorization request has expired. Start connecting the client again.");
         }
 
-        return new AuthorizationConsentResponse(clientName, redirectUri.Host, redirectUri.IsLoopback, [.. AuthorizationGrants.Scopes]);
+        var provider = providerCatalog.Identify(request.ClientId!);
+        var users = await userRepository.GetUsersByEmailUnfilteredAsync(executionContext.UserInfo.Email!, cancellationToken);
+        var tenants = await tenantRepository.GetByIdsAsync(users.Select(user => user.TenantId).ToArray(), cancellationToken);
+        var allowingTenantIds = tenants.Where(tenant => tenant.Allows(provider)).Select(tenant => tenant.Id).OrderBy(tenantId => tenantId).ToArray();
+
+        return new AuthorizationConsentResponse(
+            clientName,
+            provider.Name,
+            provider.IsVerified,
+            allowingTenantIds.Contains(executionContext.TenantId),
+            allowingTenantIds,
+            redirectUri.Host,
+            redirectUri.IsLoopback,
+            [.. AuthorizationGrants.Scopes]
+        );
     }
 }

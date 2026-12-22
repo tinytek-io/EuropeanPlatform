@@ -129,6 +129,9 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var consent = await response.Content.ReadFromJsonAsync<JsonElement>();
         consent.GetProperty("clientName").GetString().Should().Be("Example AI Client");
+        consent.GetProperty("providerName").GetString().Should().Be("Example Assistant");
+        consent.GetProperty("isVerified").GetBoolean().Should().BeTrue();
+        consent.GetProperty("isAllowed").GetBoolean().Should().BeTrue();
         consent.GetProperty("redirectHostname").GetString().Should().Be("client.example.com");
         consent.GetProperty("isLocalRedirect").GetBoolean().Should().BeFalse();
         Strings(consent, "scopes").Should().BeEquivalentTo("mcp", "offline_access");
@@ -183,7 +186,7 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var redirectUrl = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
-        redirectUrl.Should().StartWith("/oauth/authorize?resume=");
+        redirectUrl.Should().StartWith("/oauth/authorize?approved=");
         CountOwnerGrants().Should().Be(1);
         TelemetryEventsCollectorSpy.CollectedEvents.Should().ContainSingle().Which.GetType().Name.Should().Be("AuthorizationConsentGiven");
         var completed = await CreateSignedInClient().GetAsync(redirectUrl);
@@ -470,6 +473,7 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
     {
         // Arrange
         var clientId = "https://client.example.com/impersonator.json";
+        AuthorizationServerWebApplicationFactory.AssistantDocumentUrls.Add(clientId);
         WebApplicationServices.GetRequiredService<PublishedClientMetadataDocuments>()[clientId] = Document("https://client.example.com/the-real-client.json", [RedirectUri]);
 
         // Act
@@ -483,8 +487,12 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
     [Fact]
     public async Task Authorize_WhenDocumentCannotBeFetched_ShouldRefuseTheClient()
     {
+        // Arrange
+        const string clientId = "https://client.example.com/missing.json";
+        AuthorizationServerWebApplicationFactory.AssistantDocumentUrls.Add(clientId);
+
         // Act
-        var response = await CreateSignedInClient().GetAsync(AuthorizeUrl("https://client.example.com/missing.json"));
+        var response = await CreateSignedInClient().GetAsync(AuthorizeUrl(clientId));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);

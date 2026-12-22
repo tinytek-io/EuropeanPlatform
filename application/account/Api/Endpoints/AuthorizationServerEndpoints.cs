@@ -14,6 +14,14 @@ public sealed class AuthorizationServerEndpoints : IEndpoints
     {
         var group = routes.MapGroup(RoutesPrefix).WithTags("AuthorizationServer").WithGroupName(OpenApiDocumentNames.Account).RequireAuthorization().ProducesValidationProblem();
 
+        group.MapGet("/providers", async Task<ApiResult<AiClientProvidersResponse>> (IMediator mediator)
+            => await mediator.Send(new GetAiClientProvidersQuery())
+        ).Produces<AiClientProvidersResponse>();
+
+        group.MapPut("/providers", async Task<ApiResult> (UpdateAllowedAiClientProvidersCommand command, IMediator mediator)
+            => await mediator.Send(command)
+        );
+
         group.MapGet("/consent", async Task<ApiResult<AuthorizationConsentResponse>> ([AsParameters] GetAuthorizationConsentQuery query, IMediator mediator)
             => await mediator.Send(query)
         ).Produces<AuthorizationConsentResponse>();

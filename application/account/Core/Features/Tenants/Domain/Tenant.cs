@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using Account.Features.AuthorizationServer.Domain;
 using Account.Features.Subscriptions.Domain;
 using SharedKernel.Domain;
 using SharedKernel.FeatureFlags;
@@ -12,6 +14,7 @@ public sealed class Tenant : SoftDeletableAggregateRoot<TenantId>
         Plan = SubscriptionPlan.Basis;
         Logo = new Logo();
         RolloutBucket = rolloutBucket;
+        AllowedAiClientProviders = [];
     }
 
     public string Name { get; private set; } = string.Empty;
@@ -29,6 +32,12 @@ public sealed class Tenant : SoftDeletableAggregateRoot<TenantId>
     public int RolloutBucket { get; private set; }
 
     public AbInclusionPin? AbInclusionPin { get; private set; }
+
+    /// <summary>
+    ///     The keys of the AI client providers whose clients may connect to this tenant. None until an owner chooses, so
+    ///     the set of clients that can reach a tenant never grows without its owner's say.
+    /// </summary>
+    public ImmutableArray<string> AllowedAiClientProviders { get; private set; }
 
     public static Tenant Create(string email, int existingCount)
     {
@@ -74,6 +83,16 @@ public sealed class Tenant : SoftDeletableAggregateRoot<TenantId>
     public void SetAbInclusionPin(AbInclusionPin? abInclusionPin)
     {
         AbInclusionPin = abInclusionPin;
+    }
+
+    public void AllowAiClientProviders(ImmutableArray<string> providerKeys)
+    {
+        AllowedAiClientProviders = providerKeys;
+    }
+
+    public bool Allows(AiClientProvider provider)
+    {
+        return AllowedAiClientProviders.Contains(provider.Key);
     }
 }
 

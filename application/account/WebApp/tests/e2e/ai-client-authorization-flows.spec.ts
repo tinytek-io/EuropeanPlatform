@@ -13,9 +13,9 @@ import { step } from "@shared/e2e/utils/test-step-wrapper";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 
-// A real, public client metadata document: the authorization server only fetches documents from the public internet,
-// so a document served by the test itself would be refused. The client redirects to the user's own computer on any
-// port, so the test listens on a free port and stands in for the client's callback.
+// A real, public client metadata document: the authorization server only fetches the documents of the providers in
+// its catalog, so a document served by the test itself would be refused. The client is a developer tool that redirects
+// to the user's own computer on any port, so the test listens on a free port and stands in for the client's callback.
 const clientId = "https://claude.ai/oauth/claude-code-client-metadata";
 const clientName = "Claude Code";
 const clientCallbackServer = createServer((_, response) => response.end("Returned to the client"));
@@ -51,15 +51,17 @@ test.describe("@smoke", () => {
   /**
    * Connects an AI client to an account through the OAuth authorization flow:
    * - A signed-out user is sent to login and returns to the same request
+   * - A client the account does not allow cannot be allowed by the user
+   * - The owner allows the client's provider in account settings
    * - The consent page names the client, where it redirects, and warns about a local client
    * - Declining returns to the client with access_denied and no code
    * - A user whose session ends on the consent page returns to the same request after logging in
    * - Allowing returns to the client with a code
    * - The client exchanges the code for a token and calls a tool on the MCP endpoint as the user
    * - The MCP endpoint refuses a request without a token and says where its metadata is
-   * - A client the user already allowed is not asked about again
+   * - A developer tool the user already allowed is asked about again
    */
-  test("should connect an AI client through login and consent, handle decline, call the MCP endpoint, and skip consent once allowed", async ({
+  test("should connect an AI client the owner allows through login and consent, handle decline, call the MCP endpoint, and ask again next time", async ({
     page
   }) => {
     const context = createTestContext(page);
@@ -67,7 +69,7 @@ test.describe("@smoke", () => {
     const callbackOrigin = getCallbackOrigin();
     let appOrigin = "";
 
-    // A new user in every run, since a user who already allowed the client is not asked again.
+    // A new user in every run: the user owns a new account, which allows no AI clients yet.
     await step("Sign up a new user and log out & verify the user exists")(async () => {
       await completeSignupFlow(page, expect, user, context, false);
     })();
@@ -80,13 +82,32 @@ test.describe("@smoke", () => {
       appOrigin = new URL(page.url()).origin;
     })();
 
-    await step("Log in with email & verify return to the consent page for the same request")(async () => {
+    await step("Log in with email & verify the consent page says the account does not allow the client")(async () => {
       await page.getByRole("textbox", { name: "Email" }).fill(user.email);
       await page.getByRole("button", { name: "Log in with email" }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/login/verify");
       await typeOneTimeCode(page, getVerificationCode());
 
       await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      await expect(page.getByText(`This account does not allow ${clientName}`)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Allow access" })).toBeDisabled();
+    })();
+
+    // === THE OWNER ALLOWS THE CLIENT ===
+    await step("Allow the client in account settings & verify the choice is saved")(async () => {
+      await page.goto("/account/settings");
+      await expect(page.getByText("No AI client can connect to your account yet.")).toBeVisible();
+      await page.getByRole("switch", { name: clientName }).click();
+
+      await expectToastMessage(context, "AI clients updated successfully");
+      await expect(page.getByRole("switch", { name: clientName })).toBeChecked();
+    })();
+
+    await step("Open the request again & verify the consent page describes the client")(async () => {
+      await page.goto(createAuthorizeUrl("first-request"));
+
+      await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Allow access" })).toBeEnabled();
       await expect(page.getByText("localhost", { exact: true })).toBeVisible();
       await expect(page.getByText("This client runs on your own computer")).toBeVisible();
       await expect(page.getByText("Act on your behalf in this account, with the same access you have")).toBeVisible();
@@ -170,23 +191,22 @@ test.describe("@smoke", () => {
       expect(await toolResponse.text()).toContain(user.firstName);
     })();
 
-    // === ALREADY ALLOWED ===
-    await step("Open another request for the allowed client & verify return to the client without consent")(
-      async () => {
-        await page.goto(createAuthorizeUrl("third-request"));
+    // === ASKED AGAIN ===
+    await step("Open another request for the allowed client & verify the consent page asks again")(async () => {
+      await page.goto(createAuthorizeUrl("third-request"));
 
-        await expect(page).toHaveURL((url) => url.origin === callbackOrigin && url.searchParams.has("code"));
-        expect(new URL(page.url()).searchParams.get("state")).toBe("third-request");
-      }
-    )();
+      await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Allow access" })).toBeEnabled();
+    })();
   });
 });
 
 test.describe("@comprehensive", () => {
   /**
    * Connects an AI client for a user who belongs to two accounts:
-   * - The consent page offers the accounts the user has joined, with the current one selected
-   * - Choosing another account switches to it and keeps the same request
+   * - Only the user's first account allows the client
+   * - The consent page selects the current account, which does not allow the client, and offers the one that does
+   * - Choosing the other account switches to it and keeps the same request
    * - Allowing gives the client access to the chosen account
    */
   test("should let a user in several accounts choose which account an AI client is connected to", async ({ page }) => {
@@ -216,11 +236,16 @@ test.describe("@comprehensive", () => {
     };
 
     // === A USER IN TWO ACCOUNTS ===
-    await step("Sign up the user with a first account & verify the account is named")(async () => {
-      await completeSignupFlow(page, expect, user, context);
-      await renameAccount(primaryTenantName);
-      await logOut();
-    })();
+    await step("Sign up the user with a first account that allows the client & verify the choice is saved")(
+      async () => {
+        await completeSignupFlow(page, expect, user, context);
+        await renameAccount(primaryTenantName);
+        await page.getByRole("switch", { name: clientName }).click();
+
+        await expectToastMessage(context, "AI clients updated successfully");
+        await logOut();
+      }
+    )();
 
     await step("Sign up a second owner and invite the user & verify the invitation is sent")(async () => {
       await completeSignupFlow(page, expect, secondOwner, context);
@@ -249,18 +274,21 @@ test.describe("@comprehensive", () => {
     })();
 
     // === CHOOSE THE ACCOUNT ON THE CONSENT PAGE ===
-    await step("Open an authorization request & verify the consent page selects the current account")(async () => {
+    await step("Open an authorization request & verify the current account does not allow the client")(async () => {
       await page.goto(createAuthorizeUrl("choose-account"));
 
       await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
       await expect(page.getByRole("combobox", { name: "Account" })).toContainText(secondaryTenantName);
+      await expect(page.getByText(`This account does not allow ${clientName}`)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Allow access" })).toBeDisabled();
     })();
 
     await step("Choose the first account & verify the same request continues in that account")(async () => {
       await selectOption(page.getByRole("combobox", { name: "Account" }), page, primaryTenantName);
 
-      await expect(page.getByRole("combobox", { name: "Account" })).toContainText(primaryTenantName);
+      await expect(page.getByText(primaryTenantName, { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: `Connect ${clientName}?` })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Allow access" })).toBeEnabled();
     })();
 
     await step("Allow access & verify return to the client with a code")(async () => {

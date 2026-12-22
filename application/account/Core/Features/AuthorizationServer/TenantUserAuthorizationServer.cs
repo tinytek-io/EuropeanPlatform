@@ -2,7 +2,9 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using Account.Database;
 using Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
+using Account.Features.AuthorizationServer.Domain;
 using Account.Features.AuthorizationServer.Shared;
+using Account.Features.Tenants.Domain;
 using Account.Features.Users.Domain;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -124,7 +126,10 @@ public static class TenantUserAuthorizationServer
     {
         services.AddOpenIddict().AddCore(options => options.UseEntityFrameworkCore().UseDbContext<AccountDbContext>());
 
-        return services.AddSingleton<AuthorizationRequestProtector>().AddScoped<AuthorizationGrants>();
+        return services
+            .AddSingleton(AiClientProviderCatalog.ForEnvironment(SharedInfrastructureConfiguration.IsRunningInCloud))
+            .AddSingleton<AuthorizationRequestProtector>()
+            .AddScoped<AuthorizationGrants>();
     }
 
     public static IEndpointRouteBuilder MapTenantUserAuthorizationServerEndpoints(this IEndpointRouteBuilder routes, string appHost)
@@ -153,11 +158,16 @@ public static class TenantUserAuthorizationServer
     }
 
     // Only a signed-in user gets here: RequireSignedInUser sends everyone else to the sign-in page first. Nothing is
-    // issued until the user has allowed this client on the consent page; once allowed, the user is not asked again.
+    // issued unless the account allows the client's provider and the user has allowed the client on the consent page.
+    // Everything else goes to the consent page, which also says when the account does not allow the client. An
+    // approval is remembered only for a provider whose clients can reuse it; any other client is asked about every
+    // time, and gets through once on the approval the same user has just given.
     private static async Task<IResult> AuthorizeAsync(
         HttpContext context,
         IUserRepository userRepository,
+        ITenantRepository tenantRepository,
         AuthorizationGrants authorizationGrants,
+        AiClientProviderCatalog providerCatalog,
         AuthorizationRequestProtector requestProtector,
         IConfiguration configuration,
         CancellationToken cancellationToken
@@ -170,8 +180,11 @@ public static class TenantUserAuthorizationServer
 
         var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OAuth request cannot be retrieved.");
         var user = await userRepository.GetLoggedInUserAsync(cancellationToken);
+        var tenant = await tenantRepository.GetCurrentTenantAsync(cancellationToken);
+        var provider = providerCatalog.Identify(request.ClientId!);
         var authorizationId = await authorizationGrants.FindIdAsync(user.Id, request.ClientId!, cancellationToken);
-        if (authorizationId is null)
+        var hasJustApproved = context.Items[ResumeAuthorizationRequest.ApprovedByItemKey] as string == user.Id.ToString();
+        if (authorizationId is null || tenant?.Allows(provider) != true || !(provider.CanReuseApproval || hasJustApproved))
         {
             return Results.Redirect($"{ConsentPagePath}?request={requestProtector.ProtectForConsent(request)}");
         }
@@ -179,7 +192,14 @@ public static class TenantUserAuthorizationServer
         return Results.SignIn(CreatePrincipal(user, authorizationId, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
-    private static async Task<IResult> ExchangeAsync(HttpContext context, IUserRepository userRepository, IConfiguration configuration, CancellationToken cancellationToken)
+    private static async Task<IResult> ExchangeAsync(
+        HttpContext context,
+        IUserRepository userRepository,
+        ITenantRepository tenantRepository,
+        AiClientProviderCatalog providerCatalog,
+        IConfiguration configuration,
+        CancellationToken cancellationToken
+    )
     {
         // The code or refresh token is valid (OpenIddict checked it, its client, and PKCE); the user is looked up
         // again, so a deleted user gets no tokens, and a changed role is in the next access token.
@@ -191,6 +211,14 @@ public static class TenantUserAuthorizationServer
         if (grant is null || authorizationId is null || user is null || user.TenantId.ToString() != grant.GetClaim(TenantIdClaim))
         {
             return Refuse(Errors.InvalidGrant, "The user can no longer sign in.");
+        }
+
+        // The account's owner may have stopped allowing the client's provider since the user allowed the client.
+        var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OAuth request cannot be retrieved.");
+        var tenant = await tenantRepository.GetByIdUnfilteredAsync(user.TenantId, cancellationToken);
+        if (tenant?.Allows(providerCatalog.Identify(request.ClientId!)) != true)
+        {
+            return Refuse(Errors.InvalidGrant, "The account no longer allows this client to connect.");
         }
 
         return Results.SignIn(CreatePrincipal(user, authorizationId, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);

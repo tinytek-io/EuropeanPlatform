@@ -3,7 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Account.Database.Migrations;
 
-/// <summary>OpenIddict's store for the tenant-user authorization server: the clients registered from their metadata documents, authorizations, and issued tokens.</summary>
+/// <summary>
+///     The tenant-user authorization server: OpenIddict's store (the clients registered from their metadata documents,
+///     authorizations, and issued tokens) and the AI client providers each tenant's owner has allowed to connect.
+/// </summary>
 [DbContext(typeof(AccountDbContext))]
 [Migration("20261219120000_AddAuthorizationServer")]
 public sealed class AddAuthorizationServer : Migration
@@ -104,5 +107,7 @@ public sealed class AddAuthorizationServer : Migration
         migrationBuilder.CreateIndex("ix_openiddict_tokens_application_id_status_subject_type", "openiddict_tokens", ["application_id", "status", "subject", "type"]);
         migrationBuilder.CreateIndex("ix_openiddict_tokens_authorization_id", "openiddict_tokens", "authorization_id");
         migrationBuilder.CreateIndex("ix_openiddict_tokens_reference_id", "openiddict_tokens", "reference_id", unique: true);
+
+        migrationBuilder.AddColumn<string>("allowed_ai_client_providers", "tenants", "jsonb", nullable: false, defaultValueSql: "'[]'");
     }
 }
