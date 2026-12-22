@@ -484,6 +484,24 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         (await response.Content.ReadAsStringAsync()).Should().Contain("invalid_client");
     }
 
+    [Theory]
+    [InlineData("""["none","private_key_jwt"]""", HttpStatusCode.Redirect)]
+    [InlineData("""["private_key_jwt"]""", HttpStatusCode.Unauthorized)]
+    public async Task Authorize_WhenDocumentPrefersToAuthenticateWithAKey_ShouldAcceptTheClientOnlyWhenItCanAlsoBePublic(string methodsSupported, HttpStatusCode expectedStatusCode)
+    {
+        // Arrange
+        var clientId = $"https://client.example.com/prefers-a-key-{expectedStatusCode}.json";
+        AuthorizationServerWebApplicationFactory.AssistantDocumentUrls.Add(clientId);
+        WebApplicationServices.GetRequiredService<PublishedClientMetadataDocuments>()[clientId] =
+            $$"""{"client_id":"{{clientId}}","client_name":"Example","redirect_uris":["{{RedirectUri}}"],"token_endpoint_auth_method":"private_key_jwt","token_endpoint_auth_methods_supported":{{methodsSupported}}}""";
+
+        // Act
+        var response = await CreateSignedInClient().GetAsync(AuthorizeUrl(clientId));
+
+        // Assert
+        response.StatusCode.Should().Be(expectedStatusCode);
+    }
+
     [Fact]
     public async Task Authorize_WhenDocumentCannotBeFetched_ShouldRefuseTheClient()
     {

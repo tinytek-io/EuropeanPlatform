@@ -1,4 +1,3 @@
-using Account.Features.AuthorizationServer.Domain;
 using Account.Features.AuthorizationServer.Shared;
 using Account.Features.Tenants.Domain;
 using Account.Features.Users.Domain;
@@ -33,7 +32,7 @@ public sealed record AuthorizationConsentResponse(
 public sealed class GetAuthorizationConsentHandler(
     AuthorizationRequestProtector requestProtector,
     AuthorizationGrants authorizationGrants,
-    AiClientProviderCatalog providerCatalog,
+    AiClientProviderLookup providerLookup,
     IUserRepository userRepository,
     ITenantRepository tenantRepository,
     IExecutionContext executionContext
@@ -48,7 +47,7 @@ public sealed class GetAuthorizationConsentHandler(
             return Result<AuthorizationConsentResponse>.BadRequest("The authorization request has expired. Start connecting the client again.");
         }
 
-        var provider = providerCatalog.Identify(request.ClientId!);
+        var provider = await providerLookup.IdentifyAsync(request.ClientId!, cancellationToken);
         var users = await userRepository.GetUsersByEmailUnfilteredAsync(executionContext.UserInfo.Email!, cancellationToken);
         var tenants = await tenantRepository.GetByIdsAsync(users.Select(user => user.TenantId).ToArray(), cancellationToken);
         var allowingTenantIds = tenants.Where(tenant => tenant.Allows(provider)).Select(tenant => tenant.Id).OrderBy(tenantId => tenantId).ToArray();

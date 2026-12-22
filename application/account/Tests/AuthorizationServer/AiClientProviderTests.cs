@@ -301,10 +301,10 @@ public sealed class AiClientProviderTests(AuthorizationServerWebApplicationFacto
         var claudeCodeDocumentUrl = AiClientProviderCatalog.ClaudeCode.MetadataDocumentUrls.Single();
 
         // Act
-        var provider = catalog.Identify(claudeCodeDocumentUrl);
+        var provider = catalog.Identify(claudeCodeDocumentUrl, []);
 
         // Assert
-        catalog.Offered.Should().Equal(AiClientProviderCatalog.Claude, AiClientProviderCatalog.Other);
+        catalog.Offered.Should().Equal(AiClientProviderCatalog.Claude, AiClientProviderCatalog.ChatGpt, AiClientProviderCatalog.Other);
         catalog.IsListed(claudeCodeDocumentUrl).Should().BeTrue();
         provider.Should().Be(AiClientProviderCatalog.Other);
         provider.IsVerified.Should().BeFalse();
@@ -318,8 +318,8 @@ public sealed class AiClientProviderTests(AuthorizationServerWebApplicationFacto
         var catalog = AiClientProviderCatalog.ForEnvironment(false);
 
         // Act
-        var claude = catalog.Identify(AiClientProviderCatalog.Claude.MetadataDocumentUrls.Single());
-        var claudeCode = catalog.Identify(AiClientProviderCatalog.ClaudeCode.MetadataDocumentUrls.Single());
+        var claude = catalog.Identify(AiClientProviderCatalog.Claude.MetadataDocumentUrls.Single(), []);
+        var claudeCode = catalog.Identify(AiClientProviderCatalog.ClaudeCode.MetadataDocumentUrls.Single(), []);
 
         // Assert
         catalog.Offered.Should().Contain([AiClientProviderCatalog.ClaudeCode, AiClientProviderCatalog.Codex, AiClientProviderCatalog.VisualStudioCode]);

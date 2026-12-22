@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
+using Account.Features.AuthorizationServer.ClientRegistrations;
 using Account.Features.AuthorizationServer.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,21 +12,31 @@ namespace Account.Tests.AuthorizationServer;
 // The account host with the internet replaced: client metadata documents come from PublishedClientMetadataDocuments
 // instead of being fetched, keyed by their URL. A URL that is not in it answers 404. The provider catalog is replaced
 // too: an assistant and a developer tool whose document URLs the tests add as they publish clients.
-public sealed class AuthorizationServerWebApplicationFactory : AccountWebApplicationFactory
+public class AuthorizationServerWebApplicationFactory : AccountWebApplicationFactory
 {
+    // The one address the catalog's assistant receives codes at: a client that registered itself is the assistant's
+    // only when it can redirect nowhere else.
+    public const string AssistantCallback = "https://assistant.example.com/oauth/callback";
+
     public static readonly DocumentUrls AssistantDocumentUrls = new();
 
     public static readonly DocumentUrls DeveloperToolDocumentUrls = new();
 
-    public static readonly AiClientProvider Assistant = new("example-assistant", "Example Assistant", AiClientProviderGroup.Assistant, AssistantDocumentUrls);
+    public static readonly AiClientProvider Assistant = new(
+        "example-assistant", "Example Assistant", AiClientProviderGroup.Assistant, AssistantDocumentUrls, [AssistantCallback]
+    );
 
     public static readonly AiClientProvider DeveloperTool = new(
-        "example-developer-tool", "Example Developer Tool", AiClientProviderGroup.DeveloperTool, DeveloperToolDocumentUrls
+        "example-developer-tool", "Example Developer Tool", AiClientProviderGroup.DeveloperTool, DeveloperToolDocumentUrls, []
     );
+
+    // Every test registers clients from the one address a test server has, so the limit is out of their way.
+    protected virtual int ClientRegistrationsPerHour => 10_000;
 
     protected override void ConfigureAdditionalTestServices(IServiceCollection services)
     {
         services.AddSingleton(new AiClientProviderCatalog([Assistant, DeveloperTool, AiClientProviderCatalog.Other], true));
+        services.AddSingleton(new ClientRegistrationRateLimiter(ClientRegistrationsPerHour));
         services.AddSingleton<PublishedClientMetadataDocuments>();
         services.AddKeyedSingleton<HttpMessageHandler>(
             ClientIdMetadataDocumentClient.HttpMessageHandlerKey, (provider, _) => new DocumentHandler(provider.GetRequiredService<PublishedClientMetadataDocuments>())

@@ -63,6 +63,20 @@ public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContex
         return clientId;
     }
 
+    // A client without a metadata document, which registers itself: it has proven nothing, so it counts as one of
+    // the other AI clients unless it can redirect nowhere but to a provider's own callback.
+    protected async Task<string> RegisterClient(params string[] redirectUris)
+    {
+        var response = await Register(new { client_name = "Registered AI Client", redirect_uris = redirectUris.Length == 0 ? [RedirectUri] : redirectUris });
+        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("client_id").GetString()!;
+    }
+
+    protected Task<HttpResponseMessage> Register(object clientMetadata)
+    {
+        return CreateClient().PostAsJsonAsync("/oauth/register", clientMetadata);
+    }
+
     protected static string Document(string clientId, string[] redirectUris)
     {
         return JsonSerializer.Serialize(new { client_id = clientId, client_name = "Example AI Client", redirect_uris = redirectUris, token_endpoint_auth_method = "none" });

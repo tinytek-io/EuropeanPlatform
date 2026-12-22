@@ -1,5 +1,8 @@
+using Account.Features.AuthorizationServer.ClientRegistrations;
 using Account.Features.AuthorizationServer.Domain;
+using Account.Features.AuthorizationServer.Shared;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
@@ -52,7 +55,7 @@ public sealed class RegisterClientFromMetadataDocument(
 
         await using var serviceScope = serviceScopeFactory.CreateAsyncScope();
         var applicationManager = serviceScope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
-        var descriptor = CreateDescriptor(document);
+        var descriptor = PublicClient.CreateDescriptor(document.ClientId, document.ClientName, document.RedirectUris);
 
         try
         {
@@ -82,41 +85,13 @@ public sealed class RegisterClientFromMetadataDocument(
                || applicationType != descriptor.ApplicationType
                || !redirectUris.ToHashSet().SetEquals(descriptor.RedirectUris.Select(redirectUri => redirectUri.OriginalString));
     }
-
-    private static OpenIddictApplicationDescriptor CreateDescriptor(ClientIdMetadataDocument document)
-    {
-        var descriptor = new OpenIddictApplicationDescriptor
-        {
-            ClientId = document.ClientId,
-            ClientType = ClientTypes.Public,
-            // A native client may redirect to any port on the user's own machine, when its document lists the
-            // address without one; every other redirect URI must match exactly.
-            ApplicationType = document.RedirectUris.Any(redirectUri => redirectUri.IsLoopback) ? ApplicationTypes.Native : ApplicationTypes.Web,
-            ConsentType = ConsentTypes.Explicit,
-            DisplayName = document.ClientName
-        };
-
-        descriptor.RedirectUris.UnionWith(document.RedirectUris);
-        descriptor.Requirements.Add(Requirements.Features.ProofKeyForCodeExchange);
-        descriptor.Permissions.UnionWith([
-                Permissions.Endpoints.Authorization,
-                Permissions.Endpoints.Token,
-                Permissions.GrantTypes.AuthorizationCode,
-                Permissions.GrantTypes.RefreshToken,
-                Permissions.ResponseTypes.Code,
-                Permissions.Prefixes.Scope + TenantUserAuthorizationServer.McpScope
-            ]
-        );
-
-        return descriptor;
-    }
 }
 
 /// <summary>
-///     Tells clients, in the server metadata, that a metadata document URL is accepted as a client id, and that
-///     clients authenticate with nothing but PKCE: every client here is public.
+///     Tells clients, in the server metadata, that a metadata document URL is accepted as a client id, where a client
+///     without one registers itself, and that clients authenticate with nothing but PKCE: every client here is public.
 /// </summary>
-public sealed class AdvertiseClientIdMetadataDocumentSupport : IOpenIddictServerHandler<HandleConfigurationRequestContext>
+public sealed class AdvertiseClientIdMetadataDocumentSupport(IConfiguration configuration) : IOpenIddictServerHandler<HandleConfigurationRequestContext>
 {
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } = OpenIddictServerHandlerDescriptor
         .CreateBuilder<HandleConfigurationRequestContext>()
@@ -128,6 +103,7 @@ public sealed class AdvertiseClientIdMetadataDocumentSupport : IOpenIddictServer
     public ValueTask HandleAsync(HandleConfigurationRequestContext context)
     {
         context.Metadata["client_id_metadata_document_supported"] = true;
+        context.Metadata["registration_endpoint"] = TenantUserAuthorizationServer.GetIssuer(configuration).TrimEnd('/') + ClientRegistration.RegistrationPath;
         context.TokenEndpointAuthenticationMethods.Clear();
         context.TokenEndpointAuthenticationMethods.Add(ClientAuthenticationMethods.None);
         return ValueTask.CompletedTask;

@@ -25,11 +25,11 @@ function getCallbackOrigin() {
   return `http://localhost:${(clientCallbackServer.address() as AddressInfo).port}`;
 }
 
-function createAuthorizeUrl(state: string) {
+function createAuthorizeUrl(state: string, authorizedClientId = clientId) {
   const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
   const parameters = new URLSearchParams({
     response_type: "code",
-    client_id: clientId,
+    client_id: authorizedClientId,
     redirect_uri: `${getCallbackOrigin()}/callback`,
     scope: "mcp",
     state,
@@ -208,8 +208,13 @@ test.describe("@comprehensive", () => {
    * - The consent page selects the current account, which does not allow the client, and offers the one that does
    * - Choosing the other account switches to it and keeps the same request
    * - Allowing gives the client access to the chosen account
+   * - A client without a metadata document registers itself and is shown as not verified
+   * - The account does not allow such a client until the owner allows other AI clients
+   * - A client that registered itself is asked about again the next time
    */
-  test("should let a user in several accounts choose which account an AI client is connected to", async ({ page }) => {
+  test("should let a user in several accounts choose which account an AI client is connected to, and connect a client that registered itself", async ({
+    page
+  }) => {
     test.setTimeout(120000);
     const context = createTestContext(page);
     const user = testUser();
@@ -218,6 +223,8 @@ test.describe("@comprehensive", () => {
     const primaryTenantName = `Primary-${timestamp}`;
     const secondaryTenantName = `Secondary-${timestamp}`;
     const callbackOrigin = getCallbackOrigin();
+    const registeredClientName = `Registered-${timestamp}`;
+    let registeredClientId = "";
 
     const renameAccount = async (name: string) => {
       await page.goto("/account/settings");
@@ -302,6 +309,50 @@ test.describe("@comprehensive", () => {
       await page.goto("/dashboard");
 
       await expect(page.getByRole("button", { name: "User menu" })).toContainText(primaryTenantName);
+    })();
+
+    // === A CLIENT THAT REGISTERS ITSELF ===
+    await step("Register a client and open its request & verify it is not verified and the account does not allow it")(
+      async () => {
+        const client = await request.newContext({ baseURL: new URL(page.url()).origin, ignoreHTTPSErrors: true });
+        const registration = await client.post("/oauth/register", {
+          data: { client_name: registeredClientName, redirect_uris: [`${callbackOrigin}/callback`] }
+        });
+        expect(registration.status()).toBe(201);
+        registeredClientId = (await registration.json()).client_id;
+        await page.goto(createAuthorizeUrl("registered-client", registeredClientId));
+
+        await expect(page.getByRole("heading", { name: `Connect ${registeredClientName}?` })).toBeVisible();
+        await expect(page.getByText("This client has not proven who it is")).toBeVisible();
+        await expect(page.getByText(`This account does not allow ${registeredClientName}`)).toBeVisible();
+        await expect(page.getByRole("button", { name: "Allow access" })).toBeDisabled();
+      }
+    )();
+
+    await step("Allow other AI clients in account settings & verify the choice is saved")(async () => {
+      await page.goto("/account/settings");
+      await page.getByRole("switch", { name: "Other AI clients" }).click();
+
+      await expectToastMessage(context, "AI clients updated successfully");
+      await expect(page.getByRole("switch", { name: "Other AI clients" })).toBeChecked();
+    })();
+
+    await step("Open the registered client's request and allow access & verify return to the client with a code")(
+      async () => {
+        await page.goto(createAuthorizeUrl("registered-client", registeredClientId));
+        await expect(page.getByText("This client has not proven who it is")).toBeVisible();
+        await page.getByRole("button", { name: "Allow access" }).click();
+
+        await expect(page).toHaveURL((url) => url.origin === callbackOrigin && url.searchParams.has("code"));
+        expect(new URL(page.url()).searchParams.get("state")).toBe("registered-client");
+      }
+    )();
+
+    await step("Open the registered client's request again & verify the user is asked again")(async () => {
+      await page.goto(createAuthorizeUrl("registered-again", registeredClientId));
+
+      await expect(page.getByRole("heading", { name: `Connect ${registeredClientName}?` })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Allow access" })).toBeEnabled();
     })();
   });
 });

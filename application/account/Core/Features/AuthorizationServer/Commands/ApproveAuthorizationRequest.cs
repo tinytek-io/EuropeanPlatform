@@ -1,4 +1,3 @@
-using Account.Features.AuthorizationServer.Domain;
 using Account.Features.AuthorizationServer.Shared;
 using Account.Features.Tenants.Domain;
 using JetBrains.Annotations;
@@ -18,7 +17,7 @@ public sealed record AuthorizationDecisionResponse(string RedirectUrl);
 public sealed class ApproveAuthorizationRequestHandler(
     AuthorizationRequestProtector requestProtector,
     AuthorizationGrants authorizationGrants,
-    AiClientProviderCatalog providerCatalog,
+    AiClientProviderLookup providerLookup,
     ITenantRepository tenantRepository,
     IExecutionContext executionContext,
     ITelemetryEventsCollector events
@@ -34,7 +33,7 @@ public sealed class ApproveAuthorizationRequestHandler(
             return Result<AuthorizationDecisionResponse>.BadRequest(ExpiredMessage);
         }
 
-        var provider = providerCatalog.Identify(request.ClientId);
+        var provider = await providerLookup.IdentifyAsync(request.ClientId, cancellationToken);
         var tenant = await tenantRepository.GetCurrentTenantAsync(cancellationToken);
         if (tenant?.Allows(provider) != true)
         {
