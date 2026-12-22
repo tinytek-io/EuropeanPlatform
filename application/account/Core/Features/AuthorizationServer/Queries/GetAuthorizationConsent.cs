@@ -33,7 +33,7 @@ public sealed record AuthorizationConsentResponse(
 public sealed class GetAuthorizationConsentHandler(
     AuthorizationRequestProtector requestProtector,
     AuthorizationGrants authorizationGrants,
-    AiClientProviderCatalog providerCatalog,
+    AiClientProviderLookup providerLookup,
     IUserRepository userRepository,
     ITenantRepository tenantRepository,
     IExecutionContext executionContext
@@ -48,13 +48,17 @@ public sealed class GetAuthorizationConsentHandler(
             return Result<AuthorizationConsentResponse>.BadRequest("The authorization request has expired. Start connecting the client again.");
         }
 
-        var provider = providerCatalog.Identify(request.ClientId!);
+        var provider = await providerLookup.IdentifyAsync(request.ClientId!, cancellationToken);
         var users = await userRepository.GetUsersByEmailUnfilteredAsync(executionContext.UserInfo.Email!, cancellationToken);
         var tenants = await tenantRepository.GetByIdsAsync(users.Select(user => user.TenantId).ToArray(), cancellationToken);
         var allowingTenantIds = tenants.Where(tenant => tenant.Allows(provider)).Select(tenant => tenant.Id).OrderBy(tenantId => tenantId).ToArray();
 
+        // A client that registered itself chose its own name. When it is a provider's client, the provider's name is
+        // the one that is known to be true, so the name it chose is never shown next to "verified".
+        var isSelfNamed = RegisteredClientId.TryParse(request.ClientId, out _);
+
         return new AuthorizationConsentResponse(
-            clientName,
+            provider.IsVerified && isSelfNamed ? provider.Name : clientName,
             provider.Name,
             provider.IsVerified,
             allowingTenantIds.Contains(executionContext.TenantId),

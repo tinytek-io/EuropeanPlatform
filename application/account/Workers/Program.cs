@@ -22,6 +22,7 @@ builder.Services.AddTransient<DataMigrationRunner<AccountDbContext>>();
 builder.Services.AddTransient<FeatureFlagDefinitionReconciler>();
 
 builder.Services.AddHostedService<BillingDriftWorker>();
+builder.Services.AddHostedService<UnusedClientRegistrationWorker>();
 
 var host = builder.Build();
 

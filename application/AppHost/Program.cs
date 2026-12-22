@@ -154,6 +154,13 @@ account.Api
     .WithEnvironment("PUBLIC_GOOGLE_OAUTH_ENABLED", googleOAuthConfigured ? "true" : "false")
     .WithEnvironment("PUBLIC_SUBSCRIPTION_ENABLED", subscriptionUiEnabled);
 
+if (!isPublishMode)
+{
+    // AI clients register themselves at a rate limited endpoint. On a developer machine every registration comes from
+    // the same address (the end-to-end tests register a client per run), so the limit is lifted well above the default.
+    account.Api.WithEnvironment("AuthorizationServer__ClientRegistrationsPerHour", "1000");
+}
+
 WithStripeConfiguration(account.Api);
 
 // main's API owns the Data Protection keyring: it mints the antiforgery tokens in the module-federated shell that

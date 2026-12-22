@@ -32,7 +32,7 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         Strings(metadata, "code_challenge_methods_supported").Should().BeEquivalentTo("S256");
         Strings(metadata, "grant_types_supported").Should().BeEquivalentTo("authorization_code", "refresh_token");
         Strings(metadata, "token_endpoint_auth_methods_supported").Should().BeEquivalentTo("none");
-        Strings(metadata, "scopes_supported").Should().Contain("mcp");
+        Strings(metadata, "scopes_supported").Should().BeEquivalentTo("mcp", "offline_access");
         metadata.GetProperty("client_id_metadata_document_supported").GetBoolean().Should().BeTrue();
         metadata.GetProperty("authorization_response_iss_parameter_supported").GetBoolean().Should().BeTrue();
     }
@@ -482,6 +482,24 @@ public sealed class TenantUserAuthorizationServerTests(AuthorizationServerWebApp
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await response.Content.ReadAsStringAsync()).Should().Contain("invalid_client");
+    }
+
+    [Theory]
+    [InlineData("""["none","private_key_jwt"]""", HttpStatusCode.Redirect)]
+    [InlineData("""["private_key_jwt"]""", HttpStatusCode.Unauthorized)]
+    public async Task Authorize_WhenDocumentPrefersToAuthenticateWithAKey_ShouldAcceptTheClientOnlyWhenItCanAlsoBePublic(string methodsSupported, HttpStatusCode expectedStatusCode)
+    {
+        // Arrange
+        var clientId = $"https://client.example.com/prefers-a-key-{expectedStatusCode}.json";
+        AuthorizationServerWebApplicationFactory.AssistantDocumentUrls.Add(clientId);
+        WebApplicationServices.GetRequiredService<PublishedClientMetadataDocuments>()[clientId] =
+            $$"""{"client_id":"{{clientId}}","client_name":"Example","redirect_uris":["{{RedirectUri}}"],"token_endpoint_auth_method":"private_key_jwt","token_endpoint_auth_methods_supported":{{methodsSupported}}}""";
+
+        // Act
+        var response = await CreateSignedInClient().GetAsync(AuthorizeUrl(clientId));
+
+        // Assert
+        response.StatusCode.Should().Be(expectedStatusCode);
     }
 
     [Fact]

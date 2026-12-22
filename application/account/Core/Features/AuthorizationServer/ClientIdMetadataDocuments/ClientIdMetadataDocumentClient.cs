@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Account.Features.AuthorizationServer.Shared;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
@@ -83,19 +84,14 @@ public sealed class ClientIdMetadataDocumentClient(HttpClient httpClient, IMemor
         if (content is null || !string.Equals(content.ClientId, clientId, StringComparison.Ordinal)) return null;
         if (string.IsNullOrWhiteSpace(content.ClientName)) return null;
 
-        // Clients are public: one that expects to authenticate with a secret or a key cannot be served.
-        if (content.TokenEndpointAuthMethod is not (null or "none")) return null;
+        // Clients are public: one that can only authenticate with a secret or a key cannot be served. A document may
+        // prefer another method and still list "none" among the ones it supports; the server metadata offers only
+        // "none", so that is the one such a client uses here.
+        var canBePublic = content.TokenEndpointAuthMethod is null or "none" || content.TokenEndpointAuthMethodsSupported?.Contains("none") == true;
+        if (!canBePublic) return null;
 
-        var redirectUris = (content.RedirectUris ?? []).Select(ParseRedirectUri).OfType<Uri>().ToArray();
+        var redirectUris = (content.RedirectUris ?? []).Select(PublicClient.ParseRedirectUri).OfType<Uri>().ToArray();
         return redirectUris.Length == 0 ? null : new ClientIdMetadataDocument(clientId, content.ClientName.Trim(), redirectUris);
-    }
-
-    /// <summary>A redirect URI is HTTPS, or HTTP on the user's own machine; anything else is left out.</summary>
-    private static Uri? ParseRedirectUri(string? redirectUri)
-    {
-        if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri) || uri.Fragment.Length > 0) return null;
-        if (uri.Scheme == Uri.UriSchemeHttps) return uri;
-        return uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback ? uri : null;
     }
 
     private static TimeSpan GetCacheDuration(CacheControlHeaderValue? cacheControl)
@@ -119,6 +115,8 @@ public sealed class ClientIdMetadataDocumentClient(HttpClient httpClient, IMemor
         [property: JsonPropertyName("redirect_uris")]
         string?[]? RedirectUris,
         [property: JsonPropertyName("token_endpoint_auth_method")]
-        string? TokenEndpointAuthMethod
+        string? TokenEndpointAuthMethod,
+        [property: JsonPropertyName("token_endpoint_auth_methods_supported")]
+        string?[]? TokenEndpointAuthMethodsSupported
     );
 }

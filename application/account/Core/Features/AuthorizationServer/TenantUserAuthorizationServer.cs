@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using Account.Database;
 using Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
+using Account.Features.AuthorizationServer.ClientRegistrations;
 using Account.Features.AuthorizationServer.Domain;
 using Account.Features.AuthorizationServer.Shared;
 using Account.Features.Tenants.Domain;
@@ -27,8 +28,9 @@ namespace Account.Features.AuthorizationServer;
 
 /// <summary>
 ///     The OAuth 2.1 authorization server for tenant users, on OpenIddict: AI clients (MCP clients) get tokens to act
-///     for a signed-in user in one tenant. Clients are public and identify themselves with a metadata document URL
-///     (nobody registers them); the flow is the authorization code flow with PKCE, with rotating refresh tokens.
+///     for a signed-in user in one tenant. Clients are public and identify themselves with a metadata document URL,
+///     or register themselves when they have none; the flow is the authorization code flow with PKCE, with rotating
+///     refresh tokens.
 ///     Access tokens are RS256 JWTs for the MCP endpoint only, signed with a key of their own, so the regular API
 ///     (which validates the platform's HMAC tokens) never accepts one. Codes and refresh tokens are protected with
 ///     the shared Data Protection keys, so any replica redeems them.
@@ -69,6 +71,11 @@ public static class TenantUserAuthorizationServer
                 },
                 provider.GetRequiredService<IMemoryCache>(),
                 provider.GetRequiredService<ILogger<ClientIdMetadataDocumentClient>>()
+            )
+        );
+
+        services.AddSingleton(provider => new ClientRegistrationRateLimiter(
+                provider.GetRequiredService<IConfiguration>().GetValue(ClientRegistrationRateLimiter.RegistrationsPerHourConfigurationKey, ClientRegistrationRateLimiter.DefaultRegistrationsPerHour)
             )
         );
 
@@ -129,6 +136,8 @@ public static class TenantUserAuthorizationServer
         return services
             .AddSingleton(AiClientProviderCatalog.ForEnvironment(SharedInfrastructureConfiguration.IsRunningInCloud))
             .AddSingleton<AuthorizationRequestProtector>()
+            .AddScoped<AiClientProviderLookup>()
+            .AddScoped<UnusedClientRegistrations>()
             .AddScoped<AuthorizationGrants>();
     }
 
@@ -136,6 +145,7 @@ public static class TenantUserAuthorizationServer
     {
         routes.MapMethods(AuthorizePath, [HttpMethods.Get, HttpMethods.Post], AuthorizeAsync).RequireHost(appHost).AllowAnonymous().DisableAntiforgery().ExcludeFromDescription();
         routes.MapPost(TokenPath, ExchangeAsync).RequireHost(appHost).AllowAnonymous().DisableAntiforgery().ExcludeFromDescription();
+        routes.MapPost(ClientRegistration.RegistrationPath, ClientRegistration.RegisterAsync).RequireHost(appHost).AllowAnonymous().DisableAntiforgery().ExcludeFromDescription();
         return routes;
     }
 
@@ -167,7 +177,7 @@ public static class TenantUserAuthorizationServer
         IUserRepository userRepository,
         ITenantRepository tenantRepository,
         AuthorizationGrants authorizationGrants,
-        AiClientProviderCatalog providerCatalog,
+        AiClientProviderLookup providerLookup,
         AuthorizationRequestProtector requestProtector,
         IConfiguration configuration,
         CancellationToken cancellationToken
@@ -181,7 +191,7 @@ public static class TenantUserAuthorizationServer
         var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OAuth request cannot be retrieved.");
         var user = await userRepository.GetLoggedInUserAsync(cancellationToken);
         var tenant = await tenantRepository.GetCurrentTenantAsync(cancellationToken);
-        var provider = providerCatalog.Identify(request.ClientId!);
+        var provider = await providerLookup.IdentifyAsync(request.ClientId!, cancellationToken);
         var authorizationId = await authorizationGrants.FindIdAsync(user.Id, request.ClientId!, cancellationToken);
         var hasJustApproved = context.Items[ResumeAuthorizationRequest.ApprovedByItemKey] as string == user.Id.ToString();
         if (authorizationId is null || tenant?.Allows(provider) != true || !(provider.CanReuseApproval || hasJustApproved))
@@ -196,7 +206,7 @@ public static class TenantUserAuthorizationServer
         HttpContext context,
         IUserRepository userRepository,
         ITenantRepository tenantRepository,
-        AiClientProviderCatalog providerCatalog,
+        AiClientProviderLookup providerLookup,
         IConfiguration configuration,
         CancellationToken cancellationToken
     )
@@ -216,7 +226,7 @@ public static class TenantUserAuthorizationServer
         // The account's owner may have stopped allowing the client's provider since the user allowed the client.
         var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OAuth request cannot be retrieved.");
         var tenant = await tenantRepository.GetByIdUnfilteredAsync(user.TenantId, cancellationToken);
-        if (tenant?.Allows(providerCatalog.Identify(request.ClientId!)) != true)
+        if (tenant?.Allows(await providerLookup.IdentifyAsync(request.ClientId!, cancellationToken)) != true)
         {
             return Refuse(Errors.InvalidGrant, "The account no longer allows this client to connect.");
         }
