@@ -18,7 +18,8 @@ namespace Account.Features.AuthorizationServer.Shared;
 ///     consent page never shows, and the user never allows, a request that would have been refused;
 ///     - a declined request, which only the decline command makes, never a link;
 ///     - an approved request, which only the approve command makes, for the user who approved. It is what lets a
-///     client that is asked about every time through once, so it never works for another user.
+///     client that is asked about every time through right after the approval, so it never works for another user
+///     and lasts only long enough for the browser to follow the redirect.
 /// </summary>
 public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataProtectionProvider)
 {
@@ -29,6 +30,7 @@ public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataPr
 
     private const char ApprovedBySeparator = '|';
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan ApprovedLifetime = TimeSpan.FromMinutes(1);
 
     private readonly ITimeLimitedDataProtector _approvedProtector = dataProtectionProvider.CreateProtector("AuthorizationServer.ApprovedRequest").ToTimeLimitedDataProtector();
     private readonly ITimeLimitedDataProtector _consentProtector = dataProtectionProvider.CreateProtector("AuthorizationServer.ConsentRequest").ToTimeLimitedDataProtector();
@@ -54,7 +56,7 @@ public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataPr
 
     public string ProtectApproved(OpenIddictRequest request, UserId approvedBy)
     {
-        return _approvedProtector.Protect($"{approvedBy}{ApprovedBySeparator}{Serialize(request)}", Lifetime);
+        return _approvedProtector.Protect($"{approvedBy}{ApprovedBySeparator}{Serialize(request)}", ApprovedLifetime);
     }
 
     public OpenIddictRequest? Unprotect(string protectedRequest)

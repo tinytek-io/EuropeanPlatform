@@ -64,7 +64,10 @@ public sealed class AiClientProviderCatalog(AiClientProvider[] providers, bool o
         return FindByMetadataDocumentUrl(clientId) is not null;
     }
 
-    /// <summary>The provider a client belongs to; a client of a provider that is not offered here counts as <see cref="Other" />.</summary>
+    /// <summary>
+    ///     The provider a client belongs to; a client of a provider that is not offered here counts as
+    ///     <see cref="Other" />.
+    /// </summary>
     public AiClientProvider Identify(string clientId)
     {
         var provider = FindByMetadataDocumentUrl(clientId);

@@ -21,6 +21,9 @@ public sealed class UpdateAllowedAiClientProvidersValidator : AbstractValidator<
     public UpdateAllowedAiClientProvidersValidator(AiClientProviderCatalog providerCatalog)
     {
         RuleFor(x => x.AllowedProviders)
+            .Cascade(CascadeMode.Stop)
+            .NotNull()
+            .WithMessage("Allowed providers must be distinct, known AI client providers.")
             .Must(keys => keys.All(key => providerCatalog.Offered.Any(provider => provider.Key == key)) && keys.Distinct().Count() == keys.Length)
             .WithMessage("Allowed providers must be distinct, known AI client providers.");
     }

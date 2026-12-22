@@ -255,6 +255,16 @@ public sealed class AiClientProviderTests(AuthorizationServerWebApplicationFacto
     }
 
     [Fact]
+    public async Task UpdateAllowedAiClientProviders_WhenTheListIsMissing_ShouldReturnBadRequest()
+    {
+        // Act
+        var response = await AuthenticatedOwnerHttpClient.PutAsJsonAsync(ProvidersUrl, new { });
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Authorize_WhenOwnerAllowsTheProviderAfterTheUserWasTurnedAway_ShouldLetTheUserAllowTheClient()
     {
         // Arrange

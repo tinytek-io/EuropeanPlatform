@@ -161,7 +161,7 @@ public static class TenantUserAuthorizationServer
     // issued unless the account allows the client's provider and the user has allowed the client on the consent page.
     // Everything else goes to the consent page, which also says when the account does not allow the client. An
     // approval is remembered only for a provider whose clients can reuse it; any other client is asked about every
-    // time, and gets through once on the approval the same user has just given.
+    // time, and gets through only on the approval the same user has just given, which lasts a minute.
     private static async Task<IResult> AuthorizeAsync(
         HttpContext context,
         IUserRepository userRepository,

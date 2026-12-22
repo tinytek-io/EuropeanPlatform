@@ -26,7 +26,7 @@ function getGroupDescription(group: AiClientProvider["group"]) {
 }
 
 export function AiClientsSection() {
-  const { data, isLoading } = api.useQuery("get", "/api/account/authorization-server/providers");
+  const { data, isLoading, isFetching } = api.useQuery("get", "/api/account/authorization-server/providers");
 
   const updateMutation = api.useMutation("put", "/api/account/authorization-server/providers", {
     onSuccess: () => {
@@ -78,7 +78,7 @@ export function AiClientsSection() {
             <Switch
               checked={provider.isAllowed}
               onCheckedChange={(checked) => handleToggle(provider.key, checked)}
-              disabled={updateMutation.isPending}
+              disabled={updateMutation.isPending || isFetching}
               aria-label={getProviderName(provider)}
             />
           </div>
