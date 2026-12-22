@@ -50,7 +50,9 @@ public static class TenantUserMcpServer
 
     public static IEndpointRouteBuilder MapTenantUserMcpServerEndpoints(this WebApplication app, string appHost)
     {
-        McpToolParameters.RefuseIdentityParameters(app.Services.GetServices<McpServerTool>());
+        var tools = app.Services.GetServices<McpServerTool>().ToArray();
+        McpToolParameters.RefuseIdentityParameters(tools);
+        McpToolSchemas.PublishOneTypePerSchema(tools);
 
         app.MapMcp(TenantUserAuthorizationServer.McpResourcePath)
             .RequireHost(appHost)

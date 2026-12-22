@@ -180,12 +180,9 @@ file sealed record NodePrerequisite : Prerequisite
 
         if (IsFnmInstalled())
         {
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var nodeDir = Configuration.IsWindows
-                ? Path.Combine(home, "AppData", "Roaming", "fnm", "node-versions", $"v{requiredVersionText}", "installation")
-                : Path.Combine(home, ".local", "share", "fnm", "node-versions", $"v{requiredVersionText}", "installation", "bin");
+            var nodeDirectory = FindFnmNodeDirectory(requiredVersionText);
 
-            if (!Directory.Exists(nodeDir))
+            if (nodeDirectory is null)
             {
                 AnsiConsole.MarkupLine($"[yellow]NodeJS [bold]{requiredVersionText}[/] not found. Installing with fnm...[/]");
                 ProcessHelper.StartProcess(new ProcessStartInfo
@@ -196,12 +193,13 @@ file sealed record NodePrerequisite : Prerequisite
                         RedirectStandardError = false
                     }
                 );
+                nodeDirectory = FindFnmNodeDirectory(requiredVersionText);
             }
 
-            if (Directory.Exists(nodeDir))
+            if (nodeDirectory is not null)
             {
                 var separator = Configuration.IsWindows ? ";" : ":";
-                Environment.SetEnvironmentVariable("PATH", $"{nodeDir}{separator}{Environment.GetEnvironmentVariable("PATH")}");
+                Environment.SetEnvironmentVariable("PATH", $"{nodeDirectory}{separator}{Environment.GetEnvironmentVariable("PATH")}");
             }
 
             if (IsCompatibleVersion(requiredVersion)) return true;
@@ -230,6 +228,25 @@ file sealed record NodePrerequisite : Prerequisite
 
         var installedVersion = Version.Parse(match.Value);
         return installedVersion.Major == requiredVersion.Major && installedVersion >= requiredVersion;
+    }
+
+    // fnm keeps its versions in a different folder on each operating system, so fnm itself is asked where one is.
+    private static string? FindFnmNodeDirectory(string versionText)
+    {
+        var command = $"fnm exec --using={versionText} node -p process.execPath";
+        var output = ProcessHelper.StartProcess(new ProcessStartInfo
+            {
+                FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
+                Arguments = Configuration.IsWindows ? $"/c {command}" : $"-c \"{command}\"",
+                WorkingDirectory = Configuration.ApplicationFolder,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            },
+            exitOnError: false
+        ).Trim();
+
+        var nodePath = output.Split('\n').Last().Trim();
+        return File.Exists(nodePath) ? Path.GetDirectoryName(nodePath) : null;
     }
 
     private static bool IsFnmInstalled()

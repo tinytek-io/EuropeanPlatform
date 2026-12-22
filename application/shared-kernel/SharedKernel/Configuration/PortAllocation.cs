@@ -61,11 +61,17 @@ public sealed record PortAllocation(int BasePort)
 
     public int BackOfficeWorkers => BasePort + 17;
 
+    // The MCP Inspector's web client, started on demand. Its OAuth callback is on this port, so each worktree's
+    // Inspector registers a client of its own.
+    public int McpInspector => BasePort + 18;
+
+    public int McpInspectorSandbox => BasePort + 19;
+
     public int[] AllPorts =>
     [
         AppGateway, BackOfficeApi, BackOfficeSystemApi, Aspire, Postgres, MailpitHttp, Blob, MailpitSmtp, OtelEndpoint,
         ResourceService, MainApi, MainStatic, MainWorkers, AccountApi, AccountStatic, AccountWorkers, BackOfficeStatic,
-        BackOfficeWorkers
+        BackOfficeWorkers, McpInspector, McpInspectorSandbox
     ];
 
     // Empty on the default base port so existing developers' Docker volumes are reused unchanged on

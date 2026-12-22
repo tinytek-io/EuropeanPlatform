@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.UserSecrets;
+using SharedKernel.Configuration;
 
 namespace AppHost;
 
@@ -68,6 +69,17 @@ public static class SslCertificateManager
                 UseShellExecute = false
             }
         )!.WaitForExit();
+    }
+
+    /// <summary>
+    ///     Writes the certificate's public part as PEM, for Node-based tools that have to trust it through
+    ///     NODE_EXTRA_CA_CERTS, and returns its path. Rewritten on every run, since the certificate can be recreated.
+    /// </summary>
+    public static string ExportPublicCertificatePem(string certificatePassword)
+    {
+        using var certificate = X509CertificateLoader.LoadPkcs12FromFile(GetCertificateLocation(CertificateDomain), certificatePassword);
+        File.WriteAllText(McpInspector.DevelopmentCertificatePem, certificate.ExportCertificatePem());
+        return McpInspector.DevelopmentCertificatePem;
     }
 
     extension(IDistributedApplicationBuilder builder)

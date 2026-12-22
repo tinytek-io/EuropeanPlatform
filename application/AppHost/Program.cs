@@ -234,6 +234,8 @@ platform.AddAppGateway(ports.AppGateway, [account, main, backOffice], [appPublic
 
 AddStripeCliContainer();
 
+AddMcpInspector();
+
 await builder.Build().RunAsync();
 
 // The Stripe settings every Stripe-consuming workload needs. The mock provider is a
@@ -249,6 +251,33 @@ void WithStripeConfiguration(IResourceBuilder<DotnetProjectResource> workload)
 }
 
 return;
+
+void AddMcpInspector()
+{
+    // The MCP Inspector is a test client for a developer machine, so it stays out of the published topology.
+    if (isPublishMode) return;
+
+    // Started on demand from the dashboard, with this checkout's MCP endpoint listed. It registers itself with the
+    // authorization server and signs in like any other AI client. Its link uses 127.0.0.1, the address it binds.
+    builder
+        .AddExecutable(
+            "mcp-inspector", OperatingSystem.IsWindows() ? "npx.cmd" : "npx", builder.AppHostDirectory,
+            "-y", McpInspector.Package, "--server-url", $"{appBaseUrl}/mcp", "--transport", "http"
+        )
+        .WithHttpEndpoint(ports.McpInspector, env: "CLIENT_PORT", isProxied: false)
+        .WithEnvironment("MCP_SANDBOX_PORT", ports.McpInspectorSandbox.ToString())
+        .WithEnvironment("MCP_APP_ORIGIN_PORT", "0")
+        .WithEnvironment("MCP_AUTO_OPEN_ENABLED", "false")
+        .WithEnvironment("MCP_STORAGE_DIR", McpInspector.GetStorageDirectory(Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", ".."))))
+        .WithEnvironment("NODE_EXTRA_CA_CERTS", SslCertificateManager.ExportPublicCertificatePem(certificatePassword))
+        .WithExplicitStart()
+        .WithUrlForEndpoint("http", url =>
+            {
+                url.Url = $"http://127.0.0.1:{ports.McpInspector}";
+                url.DisplayText = "MCP Inspector";
+            }
+        );
+}
 
 void AddStripeCliContainer()
 {

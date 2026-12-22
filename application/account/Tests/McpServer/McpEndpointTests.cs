@@ -220,6 +220,41 @@ public sealed class McpEndpointTests(AuthorizationServerWebApplicationFactory fa
     }
 
     [Fact]
+    public async Task ListTools_WhenAValueIsNullable_ShouldPublishOneTypePerSchema()
+    {
+        // Arrange
+        var accessToken = await GetAccessToken("list-tools");
+        await using var mcpClient = await ConnectAsync(accessToken);
+
+        // Act
+        var tools = await mcpClient.ListToolsAsync();
+
+        // Assert
+        var whoAmI = tools.Single(tool => tool.Name == "who_am_i").ProtocolTool;
+        whoAmI.InputSchema.GetRawText().Should().NotContain("\"type\":[");
+        whoAmI.OutputSchema!.Value.GetRawText().Should().NotContain("\"type\":[");
+        var firstName = whoAmI.OutputSchema!.Value.GetProperty("properties").GetProperty("firstName");
+        firstName.GetProperty("anyOf").EnumerateArray().Select(branch => branch.GetProperty("type").GetString()).Should().BeEquivalentTo("string", "null");
+    }
+
+    [Fact]
+    public void WithOneTypePerSchema_WhenASchemaListsTypes_ShouldSplitThemAndKeepEverythingElse()
+    {
+        // Arrange
+        var schema = JsonSerializer.Deserialize<JsonElement>(
+            """{"type":"object","properties":{"note":{"description":"A note.","type":["string","null"]},"count":{"type":"integer"},"tags":{"type":"array","items":{"type":["integer","null"]}},"choice":{"type":["string","null"],"anyOf":[{"const":"a"}]}},"required":["count"]}"""
+        );
+
+        // Act
+        var portable = McpToolSchemas.WithOneTypePerSchema(schema);
+
+        // Assert
+        portable.GetRawText().Should().Be(
+            """{"type":"object","properties":{"note":{"description":"A note.","anyOf":[{"type":"string"},{"type":"null"}]},"count":{"type":"integer"},"tags":{"type":"array","items":{"anyOf":[{"type":"integer"},{"type":"null"}]}},"choice":{"type":["string","null"],"anyOf":[{"const":"a"}]}},"required":["count"]}"""
+        );
+    }
+
+    [Fact]
     public async Task WhoAmI_WhenTheUserConnectedTheClientInAnotherTenant_ShouldActInThatTenantOnly()
     {
         // Arrange
