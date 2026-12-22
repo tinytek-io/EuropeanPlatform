@@ -95,6 +95,29 @@ public sealed class AuthenticationCookiePathTests(AppGatewayApplicationFactory f
     }
 
     [Fact]
+    public async Task InvokeAsync_WhenMcpRequestHasBearerTokenAndApplicationCookies_ShouldKeepBearerToken()
+    {
+        // Arrange
+        await using var scope = factory.Services.CreateAsyncScope();
+        var middleware = scope.ServiceProvider.GetRequiredService<AuthenticationCookieMiddleware>();
+        var signingClient = scope.ServiceProvider.GetRequiredService<ITokenSigningClient>();
+        var refreshToken = CreateSignedToken(signingClient, 60, []);
+        var accessToken = CreateSignedToken(signingClient, 5, [new Claim(AuthenticationTokenHttpKeys.FeatureFlagsClaimName, "account-overview")]);
+        var context = CreateHttpContext("/mcp");
+        context.Request.Headers.Cookie = $"{AuthenticationTokenHttpKeys.RefreshTokenCookieName}={refreshToken}; {AuthenticationTokenHttpKeys.AccessTokenCookieName}={accessToken}";
+        context.Request.Headers.Authorization = "Bearer token-from-the-authorization-server";
+
+        // Act
+        await middleware.InvokeAsync(context, _ => Task.CompletedTask);
+        await TriggerOnStartingAsync(context);
+
+        // Assert
+        context.Request.Headers.Authorization.ToString().Should().Be("Bearer token-from-the-authorization-server");
+        context.Response.Headers.Should().NotContainKey(AuthenticationTokenHttpKeys.UserFeatureFlagsHeaderKey);
+        context.Response.Headers.SetCookie.ToArray().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task InvokeAsync_WhenAccessTokenHasNoFeatureFlagsClaim_ShouldOmitUserFeatureFlagsHeader()
     {
         // Arrange

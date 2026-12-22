@@ -1,4 +1,5 @@
 using Account.Database;
+using Account.Features.AuthorizationServer;
 using Account.Features.EmailAuthentication.Shared;
 using Account.Features.ExternalAuthentication;
 using Account.Features.ExternalAuthentication.Shared;
@@ -76,7 +77,8 @@ public static class Configuration
                 .AddScoped<UserInfoFactory>()
                 .AddScoped<ProcessPendingStripeEvents>()
                 .AddScoped<ExternalAuthenticationService>()
-                .AddScoped<ExternalAuthenticationHelper>();
+                .AddScoped<ExternalAuthenticationHelper>()
+                .AddAuthorizationGrants();
         }
     }
 }

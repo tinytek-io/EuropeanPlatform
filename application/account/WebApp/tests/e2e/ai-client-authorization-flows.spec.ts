@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 
-import { expect } from "@playwright/test";
+import { expect, request } from "@playwright/test";
 import { test } from "@shared/e2e/fixtures/page-auth";
 import {
   createTestContext,
@@ -55,14 +55,17 @@ test.describe("@smoke", () => {
    * - Declining returns to the client with access_denied and no code
    * - A user whose session ends on the consent page returns to the same request after logging in
    * - Allowing returns to the client with a code
+   * - The client exchanges the code for a token and calls a tool on the MCP endpoint as the user
+   * - The MCP endpoint refuses a request without a token and says where its metadata is
    * - A client the user already allowed is not asked about again
    */
-  test("should connect an AI client through login and consent, handle decline, and skip consent once allowed", async ({
+  test("should connect an AI client through login and consent, handle decline, call the MCP endpoint, and skip consent once allowed", async ({
     page
   }) => {
     const context = createTestContext(page);
     const user = testUser();
     const callbackOrigin = getCallbackOrigin();
+    let appOrigin = "";
 
     // A new user in every run, since a user who already allowed the client is not asked again.
     await step("Sign up a new user and log out & verify the user exists")(async () => {
@@ -74,6 +77,7 @@ test.describe("@smoke", () => {
       await page.goto(createAuthorizeUrl("first-request"));
 
       await expect(page.getByRole("heading", { name: "Hi! Welcome back" })).toBeVisible();
+      appOrigin = new URL(page.url()).origin;
     })();
 
     await step("Log in with email & verify return to the consent page for the same request")(async () => {
@@ -128,6 +132,42 @@ test.describe("@smoke", () => {
       const callbackUrl = new URL(page.url());
       expect(callbackUrl.searchParams.get("state")).toBe("second-request");
       expect(callbackUrl.searchParams.get("iss")).toBeTruthy();
+    })();
+
+    // === CALL THE MCP ENDPOINT AS THE CLIENT ===
+    await step("Call the MCP endpoint without a token & verify the challenge names the resource metadata")(async () => {
+      const client = await request.newContext({ baseURL: appOrigin, ignoreHTTPSErrors: true });
+
+      const response = await client.post("/mcp", { data: { jsonrpc: "2.0", id: 1, method: "tools/list" } });
+
+      expect(response.status()).toBe(401);
+      expect(response.headers()["www-authenticate"]).toContain(`${appOrigin}/.well-known/oauth-protected-resource/mcp`);
+      const metadata = await (await client.get("/.well-known/oauth-protected-resource/mcp")).json();
+      expect(metadata.resource).toBe(`${appOrigin}/mcp`);
+      expect(metadata.authorization_servers).toEqual([`${appOrigin}/`]);
+    })();
+
+    await step("Exchange the code and call the test tool & verify it answers as the signed-in user")(async () => {
+      const client = await request.newContext({ baseURL: appOrigin, ignoreHTTPSErrors: true });
+      const tokenResponse = await client.post("/oauth/token", {
+        form: {
+          grant_type: "authorization_code",
+          client_id: clientId,
+          code: new URL(page.url()).searchParams.get("code") ?? "",
+          redirect_uri: `${callbackOrigin}/callback`,
+          code_verifier: codeVerifier
+        }
+      });
+      const tokens = await tokenResponse.json();
+
+      const toolResponse = await client.post("/mcp", {
+        headers: { Authorization: `Bearer ${tokens.access_token}`, Accept: "application/json, text/event-stream" },
+        data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "who_am_i", arguments: {} } }
+      });
+
+      expect(tokenResponse.status()).toBe(200);
+      expect(toolResponse.status()).toBe(200);
+      expect(await toolResponse.text()).toContain(user.firstName);
     })();
 
     // === ALREADY ALLOWED ===

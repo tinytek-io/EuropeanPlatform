@@ -1,0 +1,176 @@
+using System.Collections.Specialized;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Web;
+using Account.Database;
+using Account.Features.Subscriptions.Domain;
+using Account.Features.Tenants.Domain;
+using Account.Features.Users.Domain;
+using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using SharedKernel.Domain;
+using SharedKernel.Tests.Persistence;
+
+namespace Account.Tests.AuthorizationServer;
+
+// What the tests of the authorization server and of the MCP endpoint share: a published client, and the steps a
+// client and the user's browser take to get tokens.
+public abstract class AuthorizationServerTest(AuthorizationServerWebApplicationFactory factory) : EndpointBaseTest<AccountDbContext>(factory)
+{
+    protected const string PublicUrl = "https://localhost";
+    protected const string McpResource = $"{PublicUrl}/mcp";
+    protected const string RedirectUri = "https://client.example.com/callback";
+    protected const string CodeVerifier = "a-code-verifier-that-is-long-enough-to-be-accepted-0123456789";
+
+    protected string PublishClient(string name, params string[] redirectUris)
+    {
+        var clientId = $"https://client.example.com/{name}.json";
+        WebApplicationServices.GetRequiredService<PublishedClientMetadataDocuments>()[clientId] = Document(clientId, redirectUris.Length == 0 ? [RedirectUri] : redirectUris);
+        return clientId;
+    }
+
+    protected static string Document(string clientId, string[] redirectUris)
+    {
+        return JsonSerializer.Serialize(new { client_id = clientId, client_name = "Example AI Client", redirect_uris = redirectUris, token_endpoint_auth_method = "none" });
+    }
+
+    protected static string AuthorizeUrl(string clientId, string redirectUri = RedirectUri, string? resource = McpResource, string? codeChallenge = "", string scope = "mcp offline_access")
+    {
+        var challenge = codeChallenge == "" ? Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(CodeVerifier))) : codeChallenge;
+        var url = $"/oauth/authorize?response_type=code&client_id={Uri.EscapeDataString(clientId)}&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
+                  $"&scope={Uri.EscapeDataString(scope)}&state=state-1";
+        if (challenge is not null) url += $"&code_challenge={challenge}&code_challenge_method=S256";
+        if (resource is not null) url += $"&resource={Uri.EscapeDataString(resource)}";
+        return url;
+    }
+
+    // The whole browser side of the flow for the signed-in owner: the authorization request, the consent page's
+    // approval when the client is new to the user, and the redirect back to the client.
+    protected async Task<NameValueCollection> Authorize(string authorizeUrl, HttpClient? signedInClient = null)
+    {
+        signedInClient ??= CreateSignedInClient();
+        var response = await signedInClient.GetAsync(authorizeUrl);
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync());
+        if (response.Headers.Location!.ToString().StartsWith("/consent?request="))
+        {
+            var request = response.Headers.Location!.ToString()["/consent?request=".Length..];
+            var approval = await signedInClient.PostAsJsonAsync("/api/account/authorization-server/consent/approve", new { request });
+            approval.StatusCode.Should().Be(HttpStatusCode.OK, await approval.Content.ReadAsStringAsync());
+            var redirectUrl = (await approval.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirectUrl").GetString()!;
+            response = await signedInClient.GetAsync(redirectUrl);
+            response.StatusCode.Should().Be(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync());
+        }
+
+        var query = HttpUtility.ParseQueryString(response.Headers.Location!.Query);
+        query["error"].Should().BeNull(query["error_description"]);
+        return query;
+    }
+
+    // The access token a client holds once the user has allowed it.
+    protected async Task<string> GetAccessToken(string clientName, HttpClient? signedInClient = null)
+    {
+        var clientId = PublishClient(clientName);
+        var redirect = await Authorize(AuthorizeUrl(clientId), signedInClient);
+        var tokens = await (await ExchangeCode(clientId, redirect["code"]!)).Content.ReadFromJsonAsync<JsonElement>();
+        return tokens.GetProperty("access_token").GetString()!;
+    }
+
+    // The owner's email as a user in a second tenant: the same person, with an account membership of their own.
+    protected (TenantId TenantId, UserId UserId) InsertSecondTenantForOwner()
+    {
+        var tenantId = TenantId.NewId();
+        var userId = UserId.NewId();
+
+        Connection.Insert("tenants", [
+                ("id", tenantId.Value),
+                ("created_at", TimeProvider.GetUtcNow()),
+                ("modified_at", null),
+                ("name", Faker.Company.CompanyName()),
+                ("state", nameof(TenantState.Active)),
+                ("logo", """{"Url":null,"Version":0}"""),
+                ("plan", nameof(SubscriptionPlan.Basis)),
+                ("rollout_bucket", 42)
+            ]
+        );
+
+        Connection.Insert("users", [
+                ("tenant_id", tenantId.Value),
+                ("id", userId.ToString()),
+                ("created_at", TimeProvider.GetUtcNow()),
+                ("modified_at", null),
+                ("email", DatabaseSeeder.Tenant1Owner.Email),
+                ("email_confirmed", true),
+                ("first_name", Faker.Name.FirstName()),
+                ("last_name", Faker.Name.LastName()),
+                ("title", null),
+                ("avatar", JsonSerializer.Serialize(new Avatar())),
+                ("role", nameof(UserRole.Owner)),
+                ("locale", "en-US"),
+                ("external_identities", "[]"),
+                ("rollout_bucket", 42)
+            ]
+        );
+
+        return (tenantId, userId);
+    }
+
+    protected long CountOwnerGrants()
+    {
+        return Connection.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM openiddict_authorizations WHERE subject = @subject", [new { subject = DatabaseSeeder.Tenant1Owner.Id.ToString() }]
+        );
+    }
+
+    protected async Task<string> GetConsentRequest(string authorizeUrl)
+    {
+        var response = await CreateSignedInClient().GetAsync(authorizeUrl);
+        var location = response.Headers.Location!.ToString();
+        location.Should().StartWith("/consent?request=");
+        return location["/consent?request=".Length..];
+    }
+
+    protected Task<HttpResponseMessage> ExchangeCode(string clientId, string code, string? codeVerifier = CodeVerifier, string redirectUri = RedirectUri)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code", ["client_id"] = clientId, ["code"] = code, ["redirect_uri"] = redirectUri, ["resource"] = McpResource
+        };
+        if (codeVerifier is not null) form["code_verifier"] = codeVerifier;
+        return CreateClient().PostAsync("/oauth/token", new FormUrlEncodedContent(form));
+    }
+
+    protected Task<HttpResponseMessage> Refresh(string clientId, string refreshToken)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token", ["client_id"] = clientId, ["refresh_token"] = refreshToken, ["resource"] = McpResource
+        };
+        return CreateClient().PostAsync("/oauth/token", new FormUrlEncodedContent(form));
+    }
+
+    protected HttpClient CreateClient()
+    {
+        return CreateHttpClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(PublicUrl), AllowAutoRedirect = false, HandleCookies = false });
+    }
+
+    protected HttpClient CreateSignedInClient()
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = AuthenticatedOwnerHttpClient.DefaultRequestHeaders.Authorization;
+        return client;
+    }
+
+    protected static string[] Strings(JsonElement element, string propertyName)
+    {
+        return element.GetProperty(propertyName).EnumerateArray().Select(value => value.GetString()!).ToArray();
+    }
+
+    protected static JsonElement ReadJwtPayload(string jwt)
+    {
+        return JsonSerializer.Deserialize<JsonElement>(Base64UrlEncoder.DecodeBytes(jwt.Split('.')[1]));
+    }
+}

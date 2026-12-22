@@ -71,7 +71,6 @@ public static class TenantUserAuthorizationServer
         );
 
         services.AddOpenIddict()
-            .AddCore(options => options.UseEntityFrameworkCore().UseDbContext<AccountDbContext>())
             .AddServer(options =>
                 {
                     options.SetAuthorizationEndpointUris(AuthorizePath[1..]).SetTokenEndpointUris(TokenPath[1..]);
@@ -108,16 +107,24 @@ public static class TenantUserAuthorizationServer
         // signing key, and every configuration source (Secret Manager, a test host's) is in place.
         services.AddOptions<OpenIddictServerOptions>().Configure<IConfiguration>((options, configuration) =>
             {
-                options.Issuer = new Uri(GetPublicUrl(configuration));
+                options.Issuer = new Uri(GetIssuer(configuration));
                 options.Resources.Add(GetMcpResource(configuration));
                 options.SigningCredentials.Add(new SigningCredentials(LoadSigningKey(configuration), SecurityAlgorithms.RsaSha256));
             }
         );
 
-        services.AddSingleton<AuthorizationRequestProtector>();
-        services.AddScoped<AuthorizationGrants>();
-
         return services;
+    }
+
+    /// <summary>
+    ///     What the consent commands and queries need. They live in the shared assembly, so every host that registers
+    ///     its handlers (the API and the workers) must be able to construct them, not only the one serving OAuth.
+    /// </summary>
+    public static IServiceCollection AddAuthorizationGrants(this IServiceCollection services)
+    {
+        services.AddOpenIddict().AddCore(options => options.UseEntityFrameworkCore().UseDbContext<AccountDbContext>());
+
+        return services.AddSingleton<AuthorizationRequestProtector>().AddScoped<AuthorizationGrants>();
     }
 
     public static IEndpointRouteBuilder MapTenantUserAuthorizationServerEndpoints(this IEndpointRouteBuilder routes, string appHost)
@@ -131,6 +138,12 @@ public static class TenantUserAuthorizationServer
     public static Uri GetMcpResource(IConfiguration configuration)
     {
         return new Uri(GetPublicUrl(configuration) + McpResourcePath);
+    }
+
+    /// <summary>The issuer exactly as it is written in tokens and metadata: the public URL with a trailing slash.</summary>
+    public static string GetIssuer(IConfiguration configuration)
+    {
+        return new Uri(GetPublicUrl(configuration)).AbsoluteUri;
     }
 
     private static string GetPublicUrl(IConfiguration configuration)

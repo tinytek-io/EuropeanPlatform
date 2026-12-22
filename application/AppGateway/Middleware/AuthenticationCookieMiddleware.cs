@@ -16,11 +16,20 @@ public sealed class AuthenticationCookieMiddleware(
 {
     private const string RefreshAuthenticationTokensEndpoint = "/internal-api/account/authentication/refresh-authentication-tokens";
     private const string UnauthorizedReasonItemKey = "UnauthorizedReason";
+    private const string McpEndpointPath = "/mcp";
 
     private static readonly JsonWebTokenHandler TokenHandler = new();
 
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
+        if (context.Request.Path.StartsWithSegments(McpEndpointPath))
+        {
+            // The MCP endpoint only accepts the bearer token an AI client got from the authorization server,
+            // so the application's cookies must never replace it
+            await next(context);
+            return;
+        }
+
         var tokenState = new TokenState();
 
         if (context.Request.Cookies.TryGetValue(AuthenticationTokenHttpKeys.RefreshTokenCookieName, out var refreshTokenFromCookie))
