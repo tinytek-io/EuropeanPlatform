@@ -1,4 +1,6 @@
+using Account.Features.AuthorizationServer.Domain;
 using Account.Features.AuthorizationServer.Shared;
+using Account.Features.Tenants.Domain;
 using JetBrains.Annotations;
 using SharedKernel.Cqrs;
 using SharedKernel.ExecutionContext;
@@ -16,19 +18,37 @@ public sealed record AuthorizationDecisionResponse(string RedirectUrl);
 public sealed class ApproveAuthorizationRequestHandler(
     AuthorizationRequestProtector requestProtector,
     AuthorizationGrants authorizationGrants,
+    AiClientProviderCatalog providerCatalog,
+    ITenantRepository tenantRepository,
     IExecutionContext executionContext,
     ITelemetryEventsCollector events
 ) : IRequestHandler<ApproveAuthorizationRequestCommand, Result<AuthorizationDecisionResponse>>
 {
+    private const string ExpiredMessage = "The authorization request has expired. Start connecting the client again.";
+
     public async Task<Result<AuthorizationDecisionResponse>> Handle(ApproveAuthorizationRequestCommand command, CancellationToken cancellationToken)
     {
         var request = requestProtector.UnprotectConsent(command.Request);
-        if (request?.ClientId is null || !await authorizationGrants.CreateAsync(executionContext.UserInfo.Id!, request.ClientId, cancellationToken))
+        if (request?.ClientId is null)
         {
-            return Result<AuthorizationDecisionResponse>.BadRequest("The authorization request has expired. Start connecting the client again.");
+            return Result<AuthorizationDecisionResponse>.BadRequest(ExpiredMessage);
+        }
+
+        var provider = providerCatalog.Identify(request.ClientId);
+        var tenant = await tenantRepository.GetCurrentTenantAsync(cancellationToken);
+        if (tenant?.Allows(provider) != true)
+        {
+            return Result<AuthorizationDecisionResponse>.Forbidden($"This account does not allow {provider.Name} to connect.");
+        }
+
+        var userId = executionContext.UserInfo.Id!;
+        if (!await authorizationGrants.CreateAsync(userId, request.ClientId, cancellationToken))
+        {
+            return Result<AuthorizationDecisionResponse>.BadRequest(ExpiredMessage);
         }
 
         events.CollectEvent(new AuthorizationConsentGiven());
-        return new AuthorizationDecisionResponse($"{TenantUserAuthorizationServer.AuthorizePath}?{AuthorizationRequestProtector.ResumeParameter}={requestProtector.Protect(request)}");
+        var approved = requestProtector.ProtectApproved(request, userId);
+        return new AuthorizationDecisionResponse($"{TenantUserAuthorizationServer.AuthorizePath}?{AuthorizationRequestProtector.ApprovedParameter}={approved}");
     }
 }

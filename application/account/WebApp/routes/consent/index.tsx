@@ -3,9 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { requireAuthentication } from "@repo/infrastructure/auth/routeGuards";
 import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/Alert";
 import { Button } from "@repo/ui/components/Button";
-import { Field, FieldLabel } from "@repo/ui/components/Field";
 import { Logo } from "@repo/ui/components/Logo";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/Select";
 import { Skeleton } from "@repo/ui/components/Skeleton";
 import { createFileRoute } from "@tanstack/react-router";
 import { TriangleAlertIcon } from "lucide-react";
@@ -14,6 +12,8 @@ import ErrorPage from "@/federated-modules/errorPages/ErrorPage";
 import { useSwitchTenant } from "@/shared/hooks/useSwitchTenant";
 import { HorizontalHeroLayout } from "@/shared/layouts/HorizontalHeroLayout";
 import { api } from "@/shared/lib/api/client";
+
+import { TenantSelection } from "./-components/TenantSelection";
 
 export const Route = createFileRoute("/consent/")({
   staticData: { trackingTitle: "Connect AI client" },
@@ -110,6 +110,18 @@ function ConsentForm() {
         </Trans>
       </div>
 
+      {!consent.isVerified && (
+        <Alert variant="warning">
+          <TriangleAlertIcon />
+          <AlertTitle>
+            <Trans>This client has not proven who it is</Trans>
+          </AlertTitle>
+          <AlertDescription>
+            <Trans>Anyone can give a client this name. Only allow it if you trust where you are sent afterwards.</Trans>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {consent.isLocalRedirect && (
         <Alert variant="warning">
           <TriangleAlertIcon />
@@ -122,7 +134,29 @@ function ConsentForm() {
         </Alert>
       )}
 
-      <TenantSelection isDisabled={isPending} onSwitchTenant={switchTenant} />
+      {!consent.isAllowed && (
+        <Alert variant="warning">
+          <TriangleAlertIcon />
+          <AlertTitle>
+            <Trans>This account does not allow {consent.clientName}</Trans>
+          </AlertTitle>
+          <AlertDescription>
+            {consent.allowingTenantIds.length > 0 ? (
+              <Trans>
+                Choose an account that allows it, or ask an owner of this account to allow it in account settings.
+              </Trans>
+            ) : (
+              <Trans>Ask an owner of this account to allow it in account settings, then connect again.</Trans>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <TenantSelection
+        allowingTenantIds={consent.allowingTenantIds}
+        isDisabled={isPending}
+        onSwitchTenant={switchTenant}
+      />
 
       <div className="flex w-full flex-col gap-2 text-sm">
         <div className="font-medium">
@@ -138,7 +172,7 @@ function ConsentForm() {
       <Button
         className="mt-4 w-full"
         isPending={approveMutation.isPending}
-        disabled={isPending}
+        disabled={isPending || !consent.isAllowed}
         onClick={() => approveMutation.mutate({ body: { request } })}
       >
         <Trans>Allow access</Trans>
@@ -153,60 +187,5 @@ function ConsentForm() {
         <Trans>Decline</Trans>
       </Button>
     </div>
-  );
-}
-
-interface TenantSelectionProps {
-  isDisabled: boolean;
-  onSwitchTenant: ReturnType<typeof useSwitchTenant>["switchTenant"];
-}
-
-function TenantSelection({ isDisabled, onSwitchTenant }: Readonly<TenantSelectionProps>) {
-  const { tenantId: currentTenantId, tenantName: currentTenantName } = import.meta.user_info_env;
-  const { data } = api.useQuery("get", "/api/account/tenants");
-  // An account the user is invited to but has not joined is left out: choosing it here would accept the invitation.
-  const tenants = (data?.tenants ?? []).filter((tenant) => !tenant.isNew);
-  const getTenantLabel = (tenantId: string) =>
-    tenants.find((tenant) => tenant.tenantId === tenantId)?.tenantName ?? currentTenantName ?? t`Unnamed account`;
-
-  if (tenants.length < 2) {
-    return (
-      <div className="flex w-full flex-col gap-1 text-sm">
-        <div className="font-medium">
-          <Trans>Account</Trans>
-        </div>
-        <div className="text-muted-foreground">{currentTenantName ?? t`Unnamed account`}</div>
-      </div>
-    );
-  }
-
-  return (
-    <Field className="flex w-full flex-col">
-      <FieldLabel>{t`Account`}</FieldLabel>
-      <Select
-        value={currentTenantId ?? ""}
-        disabled={isDisabled}
-        onValueChange={(tenantId) => {
-          const tenant = tenants.find((candidate) => candidate.tenantId === tenantId);
-          if (tenant && tenant.tenantId !== currentTenantId) {
-            onSwitchTenant(tenant);
-          }
-        }}
-      >
-        <SelectTrigger className="w-full" aria-label={t`Account`}>
-          <SelectValue>{(tenantId: string) => getTenantLabel(tenantId)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {tenants.map((tenant) => (
-            <SelectItem key={tenant.tenantId} value={tenant.tenantId}>
-              {tenant.tenantName ?? t`Unnamed account`}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <div className="text-sm text-muted-foreground">
-        <Trans>The client only gets access to the account you choose here.</Trans>
-      </div>
-    </Field>
   );
 }

@@ -178,6 +178,12 @@ msgstr "Admin"
 msgid "Advanced analytics"
 msgstr "Advanced analytics"
 
+msgid "AI clients"
+msgstr "AI clients"
+
+msgid "AI clients updated successfully"
+msgstr "AI clients updated successfully"
+
 msgid "All traffic passes through a managed web application firewall, with TLS everywhere"
 msgstr "All traffic passes through a managed web application firewall, with TLS everywhere"
 
@@ -223,6 +229,9 @@ msgstr "Any role"
 msgid "Any status"
 msgstr "Any status"
 
+msgid "Anyone can give a client this name. Only allow it if you trust where you are sent afterwards."
+msgstr "Anyone can give a client this name. Only allow it if you trust where you are sent afterwards."
+
 #. placeholder {0}: users.length
 msgid "Are you sure you want to delete <0>{0} users</0>?"
 msgstr "Are you sure you want to delete <0>{0} users</0>?"
@@ -239,6 +248,9 @@ msgstr "Are you sure you want to permanently delete <0>{userDisplayName}</0>?"
 
 msgid "Are you sure you want to revoke this session? The device will be logged out and will need to log in again."
 msgstr "Are you sure you want to revoke this session? The device will be logged out and will need to log in again."
+
+msgid "Ask an owner of this account to allow it in account settings, then connect again."
+msgstr "Ask an owner of this account to allow it in account settings, then connect again."
 
 msgid "Authentication failed"
 msgstr "Authentication failed"
@@ -372,8 +384,14 @@ msgstr "Check your spam folder."
 msgid "Choose a plan to get started."
 msgstr "Choose a plan to get started."
 
+msgid "Choose an account that allows it, or ask an owner of this account to allow it in account settings."
+msgstr "Choose an account that allows it, or ask an owner of this account to allow it in account settings."
+
 msgid "Choose how the application looks to you on this device."
 msgstr "Choose how the application looks to you on this device."
+
+msgid "Choose which AI clients your users may connect to your account."
+msgstr "Choose which AI clients your users may connect to your account."
 
 msgid "City"
 msgstr "City"
@@ -386,6 +404,9 @@ msgstr "Clear filters"
 
 msgid "Clear search"
 msgstr "Clear search"
+
+msgid "Clients that have not proven who they are. Each user allows them every time they connect."
+msgstr "Clients that have not proven who they are. Each user allows them every time they connect."
 
 msgid "Close"
 msgstr "Close"
@@ -749,6 +770,9 @@ msgstr "It may take up to 5 minutes before the device is logged out."
 msgid "It takes up to 5 minutes for changes to reach all users."
 msgstr "It takes up to 5 minutes for changes to reach all users."
 
+msgid "It takes up to 5 minutes for changes to reach connected clients."
+msgstr "It takes up to 5 minutes for changes to reach connected clients."
+
 msgid "It will be able to"
 msgstr "It will be able to"
 
@@ -881,6 +905,9 @@ msgstr "No account found for this email address. Please sign up to create an acc
 msgid "No active sessions found."
 msgstr "No active sessions found."
 
+msgid "No AI client can connect to your account yet. Choose which ones your users may connect."
+msgstr "No AI client can connect to your account yet. Choose which ones your users may connect."
+
 msgid "No billing information on file"
 msgstr "No billing information on file"
 
@@ -910,6 +937,9 @@ msgstr "Only owners can change user roles"
 
 msgid "or"
 msgstr "or"
+
+msgid "Other AI clients"
+msgstr "Other AI clients"
 
 msgid "Other reason"
 msgstr "Other reason"
@@ -1104,6 +1134,9 @@ msgstr "Revoking..."
 
 msgid "Role"
 msgstr "Role"
+
+msgid "Runs on the user's own computer. Each user allows it every time it connects."
+msgstr "Runs on the user's own computer. Each user allows it every time it connects."
 
 msgid "Save"
 msgstr "Save"
@@ -1306,6 +1339,10 @@ msgstr "Theme"
 msgid "There is an issue between our email provider and yours. Please try again later."
 msgstr "There is an issue between our email provider and yours. Please try again later."
 
+#. placeholder {0}: consent.clientName
+msgid "This account does not allow {0}"
+msgstr "This account does not allow {0}"
+
 msgid "This account is linked to a different Google identity."
 msgstr "This account is linked to a different Google identity."
 
@@ -1314,6 +1351,9 @@ msgstr "This action cannot be undone."
 
 msgid "This can happen when email ownership has changed. Contact your account administrator."
 msgstr "This can happen when email ownership has changed. Contact your account administrator."
+
+msgid "This client has not proven who it is"
+msgstr "This client has not proven who it is"
 
 msgid "This client runs on your own computer"
 msgstr "This client runs on your own computer"
@@ -1477,6 +1517,9 @@ msgstr "Verification code sent"
 
 msgid "Verified"
 msgstr "Verified"
+
+msgid "Verified by its own web address. Each user allows it once."
+msgstr "Verified by its own web address. Each user allows it once."
 
 msgid "Verify"
 msgstr "Verify"

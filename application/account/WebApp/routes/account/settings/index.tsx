@@ -19,6 +19,7 @@ import { UnsavedChangesDialog } from "@/shared/components/UnsavedChangesDialog";
 import { api, type Schemas, UserRole } from "@/shared/lib/api/client";
 
 import { AccountInfoFields } from "./-components/AccountInfoFields";
+import { AiClientsSection } from "./-components/AiClientsSection";
 import DeleteAccountConfirmation from "./-components/DeleteAccountConfirmation";
 import { FeaturesSection } from "./-components/FeaturesSection";
 
@@ -151,6 +152,7 @@ export function AccountSettings() {
         </Form>
 
         {isOwner && <FeaturesSection />}
+        {isOwner && <AiClientsSection />}
         {isOwner && <DangerZone setIsDeleteModalOpen={setIsDeleteModalOpen} />}
       </AppLayout>
 

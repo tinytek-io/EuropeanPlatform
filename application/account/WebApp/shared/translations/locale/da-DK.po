@@ -178,6 +178,12 @@ msgstr "Admin"
 msgid "Advanced analytics"
 msgstr "Avanceret analyse"
 
+msgid "AI clients"
+msgstr "AI-klienter"
+
+msgid "AI clients updated successfully"
+msgstr "AI-klienter opdateret succesfuldt"
+
 msgid "All traffic passes through a managed web application firewall, with TLS everywhere"
 msgstr "Al trafik går gennem en administreret webapplikations-firewall, med TLS overalt"
 
@@ -223,6 +229,9 @@ msgstr "Enhver rolle"
 msgid "Any status"
 msgstr "Enhver status"
 
+msgid "Anyone can give a client this name. Only allow it if you trust where you are sent afterwards."
+msgstr "Enhver kan give en klient dette navn. Tillad den kun, hvis du stoler på det sted, du bliver sendt til bagefter."
+
 #. placeholder {0}: users.length
 msgid "Are you sure you want to delete <0>{0} users</0>?"
 msgstr "Er du sikker på, at du vil slette <0>{0} brugere</0>?"
@@ -239,6 +248,9 @@ msgstr "Er du sikker på, at du vil slette <0>{userDisplayName}</0> permanent?"
 
 msgid "Are you sure you want to revoke this session? The device will be logged out and will need to log in again."
 msgstr "Er du sikker på, at du vil tilbagekalde denne session? Enheden vil blive logget ud og skal logge ind igen."
+
+msgid "Ask an owner of this account to allow it in account settings, then connect again."
+msgstr "Bed en ejer af denne konto om at tillade den i kontoindstillingerne, og forbind derefter igen."
 
 msgid "Authentication failed"
 msgstr "Godkendelse mislykkedes"
@@ -372,8 +384,14 @@ msgstr "Tjek din spammappe."
 msgid "Choose a plan to get started."
 msgstr "Vælg en plan for at komme i gang."
 
+msgid "Choose an account that allows it, or ask an owner of this account to allow it in account settings."
+msgstr "Vælg en konto, der tillader den, eller bed en ejer af denne konto om at tillade den i kontoindstillingerne."
+
 msgid "Choose how the application looks to you on this device."
 msgstr "Vælg hvordan applikationen ser ud for dig på denne enhed."
+
+msgid "Choose which AI clients your users may connect to your account."
+msgstr "Vælg, hvilke AI-klienter dine brugere må forbinde til din konto."
 
 msgid "City"
 msgstr "By"
@@ -386,6 +404,9 @@ msgstr "Ryd filtre"
 
 msgid "Clear search"
 msgstr "Ryd søgning"
+
+msgid "Clients that have not proven who they are. Each user allows them every time they connect."
+msgstr "Klienter, der ikke har bevist, hvem de er. Hver bruger tillader dem, hver gang de forbinder."
 
 msgid "Close"
 msgstr "Luk"
@@ -749,6 +770,9 @@ msgstr "Det kan tage op til 5 minutter, før enheden er logget ud."
 msgid "It takes up to 5 minutes for changes to reach all users."
 msgstr "Det tager op til 5 minutter, før ændringer når alle brugere."
 
+msgid "It takes up to 5 minutes for changes to reach connected clients."
+msgstr "Det tager op til 5 minutter, før ændringer når forbundne klienter."
+
 msgid "It will be able to"
 msgstr "Den vil kunne"
 
@@ -881,6 +905,9 @@ msgstr "Ingen konto fundet for denne e-mailadresse. Tilmeld dig venligst for at 
 msgid "No active sessions found."
 msgstr "Ingen aktive sessioner fundet."
 
+msgid "No AI client can connect to your account yet. Choose which ones your users may connect."
+msgstr "Ingen AI-klient kan forbinde til din konto endnu. Vælg, hvilke dine brugere må forbinde."
+
 msgid "No billing information on file"
 msgstr "Ingen faktureringsoplysninger registreret"
 
@@ -910,6 +937,9 @@ msgstr "Kun ejere kan ændre brugerroller"
 
 msgid "or"
 msgstr "eller"
+
+msgid "Other AI clients"
+msgstr "Andre AI-klienter"
 
 msgid "Other reason"
 msgstr "Anden grund"
@@ -1104,6 +1134,9 @@ msgstr "Tilbagekalder..."
 
 msgid "Role"
 msgstr "Rolle"
+
+msgid "Runs on the user's own computer. Each user allows it every time it connects."
+msgstr "Kører på brugerens egen computer. Hver bruger tillader den, hver gang den forbinder."
 
 msgid "Save"
 msgstr "Gem"
@@ -1306,6 +1339,10 @@ msgstr "Tema"
 msgid "There is an issue between our email provider and yours. Please try again later."
 msgstr "Der er et problem mellem vores e-mailudbyder og din. Prøv igen senere."
 
+#. placeholder {0}: consent.clientName
+msgid "This account does not allow {0}"
+msgstr "Denne konto tillader ikke {0}"
+
 msgid "This account is linked to a different Google identity."
 msgstr "Denne konto er knyttet til en anden Google-identitet."
 
@@ -1314,6 +1351,9 @@ msgstr "Denne handling kan ikke fortrydes."
 
 msgid "This can happen when email ownership has changed. Contact your account administrator."
 msgstr "Dette kan ske, når e-mailejerskabet er ændret. Kontakt din kontoadministrator."
+
+msgid "This client has not proven who it is"
+msgstr "Denne klient har ikke bevist, hvem den er"
 
 msgid "This client runs on your own computer"
 msgstr "Denne klient kører på din egen computer"
@@ -1477,6 +1517,9 @@ msgstr "Bekræftelseskode sendt"
 
 msgid "Verified"
 msgstr "Bekræftet"
+
+msgid "Verified by its own web address. Each user allows it once."
+msgstr "Verificeret via sin egen webadresse. Hver bruger tillader den én gang."
 
 msgid "Verify"
 msgstr "Bekræft"

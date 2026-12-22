@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Web;
 using Account.Database;
+using Account.Features.AuthorizationServer.Domain;
 using Account.Features.Subscriptions.Domain;
 using Account.Features.Tenants.Domain;
 using Account.Features.Users.Domain;
@@ -19,16 +20,45 @@ namespace Account.Tests.AuthorizationServer;
 
 // What the tests of the authorization server and of the MCP endpoint share: a published client, and the steps a
 // client and the user's browser take to get tokens.
-public abstract class AuthorizationServerTest(AuthorizationServerWebApplicationFactory factory) : EndpointBaseTest<AccountDbContext>(factory)
+public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContext>
 {
     protected const string PublicUrl = "https://localhost";
     protected const string McpResource = $"{PublicUrl}/mcp";
     protected const string RedirectUri = "https://client.example.com/callback";
     protected const string CodeVerifier = "a-code-verifier-that-is-long-enough-to-be-accepted-0123456789";
 
+    // The owner's account allows every provider of the test catalog, unless a test says otherwise.
+    protected AuthorizationServerTest(AuthorizationServerWebApplicationFactory factory) : base(factory)
+    {
+        AllowProviders(DatabaseSeeder.Tenant1.Id, AllProviderKeys);
+    }
+
+    protected static string[] AllProviderKeys =>
+    [
+        AuthorizationServerWebApplicationFactory.Assistant.Key, AuthorizationServerWebApplicationFactory.DeveloperTool.Key, AiClientProviderCatalog.Other.Key
+    ];
+
+    protected void AllowProviders(TenantId tenantId, params string[] providerKeys)
+    {
+        Connection.Update("tenants", "id", tenantId.Value, [("allowed_ai_client_providers", JsonSerializer.Serialize(providerKeys))]);
+    }
+
+    // A client of the catalog's assistant: its approval is remembered.
     protected string PublishClient(string name, params string[] redirectUris)
     {
+        return PublishClient(AuthorizationServerWebApplicationFactory.AssistantDocumentUrls, name, redirectUris);
+    }
+
+    // A client of the catalog's developer tool: the user is asked every time.
+    protected string PublishDeveloperTool(string name, params string[] redirectUris)
+    {
+        return PublishClient(AuthorizationServerWebApplicationFactory.DeveloperToolDocumentUrls, name, redirectUris);
+    }
+
+    private string PublishClient(DocumentUrls providerDocumentUrls, string name, string[] redirectUris)
+    {
         var clientId = $"https://client.example.com/{name}.json";
+        providerDocumentUrls.Add(clientId);
         WebApplicationServices.GetRequiredService<PublishedClientMetadataDocuments>()[clientId] = Document(clientId, redirectUris.Length == 0 ? [RedirectUri] : redirectUris);
         return clientId;
     }
@@ -93,7 +123,8 @@ public abstract class AuthorizationServerTest(AuthorizationServerWebApplicationF
                 ("state", nameof(TenantState.Active)),
                 ("logo", """{"Url":null,"Version":0}"""),
                 ("plan", nameof(SubscriptionPlan.Basis)),
-                ("rollout_bucket", 42)
+                ("rollout_bucket", 42),
+                ("allowed_ai_client_providers", JsonSerializer.Serialize(AllProviderKeys))
             ]
         );
 

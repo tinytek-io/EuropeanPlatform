@@ -1,3 +1,4 @@
+using Account.Features.AuthorizationServer.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
@@ -8,16 +9,20 @@ using static OpenIddict.Server.OpenIddictServerEvents;
 namespace Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
 
 /// <summary>
-///     OpenIddict only knows clients in its store. When an authorization request names a metadata document URL as its
-///     client, the document is fetched and stored as a public client just before OpenIddict looks the client up, so
+///     OpenIddict only knows clients in its store. When an authorization request names a metadata document URL from
+///     the provider catalog as its client, the document is fetched and stored as a public client just before OpenIddict
+///     looks the client up, so
 ///     everything after (redirect URI, PKCE, permissions, and later the token request) is OpenIddict's own validation.
 ///     The stored client follows the document: when a client changes its name or redirect URIs, the stored client is
 ///     updated on the first authorization request after the cached document expires.
 ///     The client is stored in a service scope of its own, so when two requests store the same new client at once,
 ///     the one that loses leaves nothing behind in the request's own database context.
 /// </summary>
-public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentClient metadataDocumentClient, IServiceScopeFactory serviceScopeFactory)
-    : IOpenIddictServerHandler<ValidateAuthorizationRequestContext>
+public sealed class RegisterClientFromMetadataDocument(
+    ClientIdMetadataDocumentClient metadataDocumentClient,
+    AiClientProviderCatalog providerCatalog,
+    IServiceScopeFactory serviceScopeFactory
+) : IOpenIddictServerHandler<ValidateAuthorizationRequestContext>
 {
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } = OpenIddictServerHandlerDescriptor
         .CreateBuilder<ValidateAuthorizationRequestContext>()
@@ -30,6 +35,13 @@ public sealed class RegisterClientFromMetadataDocument(ClientIdMetadataDocumentC
     {
         // Any other client id is left to OpenIddict, which refuses a client it does not know.
         if (!ClientIdMetadataDocumentClient.IsMetadataDocumentUrl(context.ClientId)) return;
+
+        // A document is fetched only from a provider's listed URL, never from an address the request chose.
+        if (!providerCatalog.IsListed(context.ClientId!))
+        {
+            context.Reject(Errors.InvalidClient, "The client is not one of the AI clients that can connect.");
+            return;
+        }
 
         var document = await metadataDocumentClient.GetAsync(context.ClientId!, context.CancellationToken);
         if (document is null)
