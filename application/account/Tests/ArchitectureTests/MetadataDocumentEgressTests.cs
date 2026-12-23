@@ -19,7 +19,8 @@ public sealed partial class MetadataDocumentEgressTests
     public void AccountApiNetworkPolicy_WhenAProviderPublishesAMetadataDocument_ShouldAllowItsHost()
     {
         // Arrange
-        var policies = File.ReadAllText(Path.Combine(GetRepositoryRoot(), "cloud-infrastructure", "scaleway", "cluster-ops", "network-policies.yaml"));
+        // Read line by line, so a checkout with Windows line endings is matched the same way.
+        var policies = string.Join('\n', File.ReadAllLines(Path.Combine(GetRepositoryRoot(), "cloud-infrastructure", "scaleway", "cluster-ops", "network-policies.yaml")));
         var accountApiPolicy = PolicySeparator().Split(policies).Single(policy => policy.Contains($"\n  name: {AccountApiPolicyName}\n"));
         var metadataDocumentHosts = AiClientProviderCatalog.ForEnvironment(true).MetadataDocumentUrls.Select(url => new Uri(url).Host).Distinct();
 
