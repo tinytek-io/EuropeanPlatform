@@ -59,15 +59,18 @@ test.describe("@smoke", () => {
    * - Allowing returns to the client with a code
    * - The client exchanges the code for a token and calls a tool on the MCP endpoint as the user
    * - The MCP endpoint refuses a request without a token and says where its metadata is
+   * - The user sees the connected client in their settings and disconnects it
+   * - The MCP endpoint refuses the disconnected client's token at once
    * - A developer tool the user already allowed is asked about again
    */
-  test("should connect an AI client the owner allows through login and consent, handle decline, call the MCP endpoint, and ask again next time", async ({
+  test("should connect an AI client the owner allows through login and consent, handle decline, call the MCP endpoint, disconnect the client, and ask again next time", async ({
     page
   }) => {
     const context = createTestContext(page);
     const user = testUser();
     const callbackOrigin = getCallbackOrigin();
     let appOrigin = "";
+    let accessToken = "";
 
     // A new user in every run: the user owns a new account, which allows no AI clients yet.
     await step("Sign up a new user and log out & verify the user exists")(async () => {
@@ -189,6 +192,39 @@ test.describe("@smoke", () => {
       expect(tokenResponse.status()).toBe(200);
       expect(toolResponse.status()).toBe(200);
       expect(await toolResponse.text()).toContain(user.firstName);
+      accessToken = tokens.access_token;
+    })();
+
+    // === DISCONNECT THE CLIENT ===
+    await step("Open the connected AI clients page & verify the client is listed with where it returns to")(
+      async () => {
+        await page.goto("/user/ai-clients");
+
+        await expect(page.getByRole("heading", { name: "Connected AI clients" })).toBeVisible();
+        await expect(page.getByText(clientName, { exact: true })).toBeVisible();
+        await expect(page.getByText("Verified", { exact: true })).toBeVisible();
+        await expect(page.getByText("Acts on your behalf in this account")).toBeVisible();
+      }
+    )();
+
+    await step("Disconnect the client and confirm & verify it is no longer listed")(async () => {
+      await page.getByRole("button", { name: "Disconnect" }).click();
+      await expect(page.getByRole("alertdialog", { name: `Disconnect ${clientName}?` })).toBeVisible();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect" }).click();
+
+      await expectToastMessage(context, "AI client disconnected successfully");
+      await expect(page.getByText("You have not connected any AI clients to this account.")).toBeVisible();
+    })();
+
+    await step("Call the MCP endpoint with the disconnected client's token & verify it is refused")(async () => {
+      const client = await request.newContext({ baseURL: appOrigin, ignoreHTTPSErrors: true });
+
+      const response = await client.post("/mcp", {
+        headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json, text/event-stream" },
+        data: { jsonrpc: "2.0", id: 1, method: "tools/list" }
+      });
+
+      expect(response.status()).toBe(401);
     })();
 
     // === ASKED AGAIN ===
