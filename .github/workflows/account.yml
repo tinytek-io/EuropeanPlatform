@@ -10,6 +10,8 @@ on:
       - "application/shared-webapp/**"
       - "application/account/**"
       - ".github/workflows/account.yml"
+      # A test in account keeps this policy in step with the hosts the AI client provider catalog fetches from.
+      - "cloud-infrastructure/scaleway/cluster-ops/network-policies.yaml"
       - "!**.md"
   pull_request:
     paths:
@@ -18,6 +20,8 @@ on:
       - "application/shared-webapp/**"
       - "application/account/**"
       - ".github/workflows/account.yml"
+      # A test in account keeps this policy in step with the hosts the AI client provider catalog fetches from.
+      - "cloud-infrastructure/scaleway/cluster-ops/network-policies.yaml"
       - "!**.md"
   workflow_dispatch:
 
