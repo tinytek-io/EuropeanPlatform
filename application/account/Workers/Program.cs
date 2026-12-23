@@ -23,6 +23,7 @@ builder.Services.AddTransient<FeatureFlagDefinitionReconciler>();
 
 builder.Services.AddHostedService<BillingDriftWorker>();
 builder.Services.AddHostedService<UnusedClientRegistrationWorker>();
+builder.Services.AddHostedService<StaleAuthorizationRecordWorker>();
 
 var host = builder.Build();
 

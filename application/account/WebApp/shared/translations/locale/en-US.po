@@ -91,6 +91,9 @@ msgstr "Accept invitation"
 msgid "Accepting..."
 msgstr "Accepting..."
 
+msgid "Access"
+msgstr "Access"
+
 msgid "Access denied"
 msgstr "Access denied"
 
@@ -151,6 +154,9 @@ msgstr "Active users"
 msgid "Active users in the past 30 days"
 msgstr "Active users in the past 30 days"
 
+msgid "Acts on your behalf in this account"
+msgstr "Acts on your behalf in this account"
+
 msgid "Add billing information"
 msgstr "Add billing information"
 
@@ -178,11 +184,17 @@ msgstr "Admin"
 msgid "Advanced analytics"
 msgstr "Advanced analytics"
 
+msgid "AI client disconnected successfully"
+msgstr "AI client disconnected successfully"
+
 msgid "AI clients"
 msgstr "AI clients"
 
 msgid "AI clients updated successfully"
 msgstr "AI clients updated successfully"
+
+msgid "AI clients you have allowed to act on your behalf in this account. Disconnect any you no longer use or do not recognize."
+msgstr "AI clients you have allowed to act on your behalf in this account. Disconnect any you no longer use or do not recognize."
 
 msgid "All traffic passes through a managed web application firewall, with TLS everywhere"
 msgstr "All traffic passes through a managed web application firewall, with TLS everywhere"
@@ -436,6 +448,12 @@ msgstr "Confirm downgrade"
 msgid "Connect {0}?"
 msgstr "Connect {0}?"
 
+msgid "Connected"
+msgstr "Connected"
+
+msgid "Connected AI clients"
+msgstr "Connected AI clients"
+
 msgid "Contact support"
 msgstr "Contact support"
 
@@ -550,6 +568,15 @@ msgstr "Devices that have logged into your account. Revoke any sessions you do n
 
 msgid "Different user logged in"
 msgstr "Different user logged in"
+
+msgid "Disconnect"
+msgstr "Disconnect"
+
+msgid "Disconnect {clientName}?"
+msgstr "Disconnect {clientName}?"
+
+msgid "Disconnecting..."
+msgstr "Disconnecting..."
 
 msgid "Do you already have an account?"
 msgstr "Do you already have an account?"
@@ -803,6 +830,9 @@ msgstr "Last name"
 msgid "Last seen"
 msgstr "Last seen"
 
+msgid "Last used"
+msgstr "Last used"
+
 msgid "Least-privilege access"
 msgstr "Least-privilege access"
 
@@ -922,6 +952,9 @@ msgstr "No payment method on file"
 
 msgid "No users found"
 msgstr "No users found"
+
+msgid "Not verified"
+msgstr "Not verified"
 
 msgid "OK"
 msgstr "OK"
@@ -1123,6 +1156,9 @@ msgstr "Restoring..."
 msgid "Retry pending payment"
 msgstr "Retry pending payment"
 
+msgid "Returns to"
+msgstr "Returns to"
+
 msgid "Revoke"
 msgstr "Revoke"
 
@@ -1314,6 +1350,9 @@ msgstr "The agreement governing your use of our Service, including acceptable us
 
 msgid "The authentication request was invalid. Please try again."
 msgstr "The authentication request was invalid. Please try again."
+
+msgid "The client loses its access to this account at once. To use it again, you connect it again and allow access."
+msgstr "The client loses its access to this account at once. To use it again, you connect it again and allow access."
 
 msgid "The client only gets access to the account you choose here."
 msgstr "The client only gets access to the account you choose here."
@@ -1576,6 +1615,9 @@ msgstr "You have {invitationCount} pending invitations."
 #. placeholder {0}: tenant.tenantName
 msgid "You have been invited to join <0>{0}</0>."
 msgstr "You have been invited to join <0>{0}</0>."
+
+msgid "You have not connected any AI clients to this account."
+msgstr "You have not connected any AI clients to this account."
 
 msgid "You have unsaved changes. If you leave now, your changes will be lost."
 msgstr "You have unsaved changes. If you leave now, your changes will be lost."

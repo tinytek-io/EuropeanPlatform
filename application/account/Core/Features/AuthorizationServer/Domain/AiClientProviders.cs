@@ -56,6 +56,16 @@ public sealed record AiClientProvider(
     ///     the same client id with its own PKCE challenge, so it is approved again every time (RFC 8252 §8.6).
     /// </summary>
     public bool CanReuseApproval => Group == AiClientProviderGroup.Assistant;
+
+    /// <summary>
+    ///     The name a client of this provider is shown under. A client that registered itself chose its own name. When
+    ///     it is a verified provider's client, the provider's name is the one known to be true, so the name it chose is
+    ///     never shown next to "verified".
+    /// </summary>
+    public string GetDisplayName(string clientId, string clientName)
+    {
+        return IsVerified && RegisteredClientId.TryParse(clientId, out _) ? Name : clientName;
+    }
 }
 
 /// <summary>

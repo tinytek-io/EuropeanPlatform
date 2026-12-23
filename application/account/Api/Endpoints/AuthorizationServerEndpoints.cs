@@ -22,6 +22,14 @@ public sealed class AuthorizationServerEndpoints : IEndpoints
             => await mediator.Send(command)
         );
 
+        group.MapGet("/connections", async Task<ApiResult<ClientConnectionsResponse>> (IMediator mediator)
+            => await mediator.Send(new GetClientConnectionsQuery())
+        ).Produces<ClientConnectionsResponse>();
+
+        group.MapDelete("/connections/{id}", async Task<ApiResult> (string id, IMediator mediator)
+            => await mediator.Send(new RevokeClientConnectionCommand { Id = id })
+        );
+
         group.MapGet("/consent", async Task<ApiResult<AuthorizationConsentResponse>> ([AsParameters] GetAuthorizationConsentQuery query, IMediator mediator)
             => await mediator.Send(query)
         ).Produces<AuthorizationConsentResponse>();
