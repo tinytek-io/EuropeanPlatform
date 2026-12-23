@@ -11,6 +11,16 @@ namespace Account.Features.McpServer;
 /// </summary>
 public static class McpToolSchemas
 {
+    // Keywords whose value is one schema or a list of schemas.
+    private static readonly string[] SchemaKeywords =
+    [
+        "items", "prefixItems", "additionalItems", "contains", "additionalProperties", "unevaluatedItems", "unevaluatedProperties",
+        "propertyNames", "contentSchema", "not", "if", "then", "else", "anyOf", "allOf", "oneOf"
+    ];
+
+    // Keywords whose value maps names to schemas.
+    private static readonly string[] SchemaMapKeywords = ["properties", "patternProperties", "dependentSchemas", "$defs", "definitions"];
+
     public static void PublishOneTypePerSchema(IEnumerable<McpServerTool> tools)
     {
         foreach (var tool in tools)
@@ -29,15 +39,33 @@ public static class McpToolSchemas
 
     private static void SplitTypeLists(JsonNode? node)
     {
-        if (node is JsonArray array)
-        {
-            foreach (var item in array) SplitTypeLists(item);
-            return;
-        }
-
         if (node is not JsonObject schema) return;
 
-        foreach (var (_, value) in schema.ToArray()) SplitTypeLists(value);
+        // Only the keywords that hold schemas are followed. The value of const, enum, default or examples is data,
+        // so an object there that happens to have a "type" member is not a schema and must stay as it is.
+        foreach (var keyword in SchemaKeywords)
+        {
+            if (schema[keyword] is JsonArray schemas)
+            {
+                foreach (var item in schemas)
+                {
+                    SplitTypeLists(item);
+                }
+            }
+            else
+            {
+                SplitTypeLists(schema[keyword]);
+            }
+        }
+
+        foreach (var keyword in SchemaMapKeywords)
+        {
+            if (schema[keyword] is not JsonObject schemasByName) continue;
+            foreach (var (_, member) in schemasByName)
+            {
+                SplitTypeLists(member);
+            }
+        }
 
         // The other keywords stay where they are: each applies only to values of its own type, so the meaning is kept.
         // A schema that already has branches is left alone, since adding to them would change what it accepts.

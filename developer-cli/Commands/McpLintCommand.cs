@@ -37,9 +37,10 @@ public sealed partial class McpLintCommand : Command
         serverUrl ??= $"{Environment.GetEnvironmentVariable("PUBLIC_URL") ?? $"https://app.dev.localhost:{RunCommand.Ports.AppGateway}"}/mcp";
         AnsiConsole.MarkupLine($"[blue]Linting the tool schemas published by {Markup.Escape(serverUrl)}...[/]");
 
-        // On Windows npx is a batch file, which only cmd can start.
+        // On Windows npx is a batch file, which only cmd can start. The URL is quoted so that cmd leaves an ampersand
+        // in a query string alone.
         var result = ProcessHelper.ExecuteQuietly(
-            $"{(Configuration.IsWindows ? "cmd /C npx" : "npx")} -y {McpInspector.Package} --cli --server-url {serverUrl} --transport http --method tools/list --stored-auth-only --strict",
+            $"{(Configuration.IsWindows ? "cmd /C npx" : "npx")} -y {McpInspector.Package} --cli --server-url \"{serverUrl}\" --transport http --method tools/list --stored-auth-only --strict",
             Configuration.SourceCodeFolder,
             ("MCP_STORAGE_DIR", McpInspector.GetStorageDirectory(Configuration.SourceCodeFolder)),
             ("NODE_EXTRA_CA_CERTS", McpInspector.DevelopmentCertificatePem)

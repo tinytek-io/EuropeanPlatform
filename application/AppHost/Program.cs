@@ -259,10 +259,12 @@ void AddMcpInspector()
 
     // Started on demand from the dashboard, with this checkout's MCP endpoint listed. It registers itself with the
     // authorization server and signs in like any other AI client. Its link uses 127.0.0.1, the address it binds.
+    // On Windows npx is a batch file, which only cmd can start.
+    string[] npxPrefix = OperatingSystem.IsWindows() ? ["/c", "npx"] : [];
     builder
         .AddExecutable(
-            "mcp-inspector", OperatingSystem.IsWindows() ? "npx.cmd" : "npx", builder.AppHostDirectory,
-            "-y", McpInspector.Package, "--server-url", $"{appBaseUrl}/mcp", "--transport", "http"
+            "mcp-inspector", OperatingSystem.IsWindows() ? "cmd" : "npx", builder.AppHostDirectory,
+            [.. npxPrefix, "-y", McpInspector.Package, "--server-url", $"{appBaseUrl}/mcp", "--transport", "http"]
         )
         .WithHttpEndpoint(ports.McpInspector, env: "CLIENT_PORT", isProxied: false)
         .WithEnvironment("MCP_SANDBOX_PORT", ports.McpInspectorSandbox.ToString())

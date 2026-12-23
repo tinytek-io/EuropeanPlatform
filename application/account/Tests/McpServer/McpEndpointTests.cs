@@ -238,11 +238,11 @@ public sealed class McpEndpointTests(AuthorizationServerWebApplicationFactory fa
     }
 
     [Fact]
-    public void WithOneTypePerSchema_WhenASchemaListsTypes_ShouldSplitThemAndKeepEverythingElse()
+    public void WithOneTypePerSchema_WhenASchemaListsTypes_ShouldSplitThemAndKeepDataAndEverythingElse()
     {
         // Arrange
         var schema = JsonSerializer.Deserialize<JsonElement>(
-            """{"type":"object","properties":{"note":{"description":"A note.","type":["string","null"]},"count":{"type":"integer"},"tags":{"type":"array","items":{"type":["integer","null"]}},"choice":{"type":["string","null"],"anyOf":[{"const":"a"}]}},"required":["count"]}"""
+            """{"type":"object","properties":{"note":{"description":"A note.","type":["string","null"]},"count":{"type":"integer"},"tags":{"type":"array","items":{"type":["integer","null"]}},"choice":{"type":["string","null"],"anyOf":[{"const":"a"}]},"anyOf":{"type":["boolean","null"]},"shape":{"type":"object","const":{"type":["a","b"]},"default":{"type":["a","b"]},"enum":[{"type":["a","b"]}],"examples":[{"type":["a","b"]}]}},"$defs":{"name":{"type":["string","null"]}},"required":["count"]}"""
         );
 
         // Act
@@ -250,7 +250,7 @@ public sealed class McpEndpointTests(AuthorizationServerWebApplicationFactory fa
 
         // Assert
         portable.GetRawText().Should().Be(
-            """{"type":"object","properties":{"note":{"description":"A note.","anyOf":[{"type":"string"},{"type":"null"}]},"count":{"type":"integer"},"tags":{"type":"array","items":{"anyOf":[{"type":"integer"},{"type":"null"}]}},"choice":{"type":["string","null"],"anyOf":[{"const":"a"}]}},"required":["count"]}"""
+            """{"type":"object","properties":{"note":{"description":"A note.","anyOf":[{"type":"string"},{"type":"null"}]},"count":{"type":"integer"},"tags":{"type":"array","items":{"anyOf":[{"type":"integer"},{"type":"null"}]}},"choice":{"type":["string","null"],"anyOf":[{"const":"a"}]},"anyOf":{"anyOf":[{"type":"boolean"},{"type":"null"}]},"shape":{"type":"object","const":{"type":["a","b"]},"default":{"type":["a","b"]},"enum":[{"type":["a","b"]}],"examples":[{"type":["a","b"]}]}},"$defs":{"name":{"anyOf":[{"type":"string"},{"type":"null"}]}},"required":["count"]}"""
         );
     }
 
