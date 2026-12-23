@@ -90,6 +90,12 @@ public sealed class AiClientProviderCatalog(AiClientProvider[] providers, bool o
     /// <summary>The providers an account owner can choose from in this environment.</summary>
     public AiClientProvider[] Offered { get; } = providers.Where(provider => offerDeveloperTools || provider.Group != AiClientProviderGroup.DeveloperTool).ToArray();
 
+    /// <summary>
+    ///     Every URL a metadata document can be fetched from, in any environment. These are the only outside hosts the
+    ///     authorization server contacts, so the deployed network policy has to allow each of them.
+    /// </summary>
+    public string[] MetadataDocumentUrls { get; } = providers.SelectMany(provider => provider.MetadataDocumentUrls).ToArray();
+
     public static AiClientProviderCatalog ForEnvironment(bool isRunningInCloud)
     {
         return new AiClientProviderCatalog([Claude, ChatGpt, ClaudeCode, Codex, VisualStudioCode, Other], !isRunningInCloud);

@@ -228,6 +228,14 @@ spec:
         - matchPattern: "*.googleusercontent.com"
         # Stripe: account-api loads the price catalog at startup and manages subscriptions.
         - matchName: api.stripe.com
+        # AI client sign-in: the authorization server identifies a client by fetching the Client ID Metadata
+        # Document at its client_id URL, and fetches only the URLs of its provider catalog
+        # (AiClientProviderCatalog). Every host in that catalog is listed here, and a test in account keeps
+        # the two in step: a host missing here refuses that provider's clients with invalid_client.
+        - matchName: claude.ai
+        - matchName: chatgpt.com
+        - matchName: vscode.dev
+        - matchName: insiders.vscode.dev
       toPorts:
         - ports:
             - port: "443"
