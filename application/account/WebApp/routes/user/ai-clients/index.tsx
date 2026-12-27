@@ -30,7 +30,9 @@ function ConnectedAiClientsPage() {
       toast.success(t`AI client disconnected successfully`);
       queryClient.invalidateQueries({ queryKey: ["get", "/api/account/authorization-server/connections"] });
     },
-    onSettled: () => setSelectedConnection(null)
+    // Another client's dialog may have been opened while this one was being disconnected, so only its own selection is cleared.
+    onSettled: (_data, _error, variables) =>
+      setSelectedConnection((selected) => (selected?.id === variables.params.path.id ? null : selected))
   });
 
   const handleDisconnect = (connection: ClientConnectionInfo) => {
@@ -74,7 +76,7 @@ function ConnectedAiClientsPage() {
             />
           ))}
 
-          {connections.length === 0 && (
+          {data?.connections.length === 0 && (
             <span className="py-8 text-center text-muted-foreground">
               <Trans>You have not connected any AI clients to this account.</Trans>
             </span>

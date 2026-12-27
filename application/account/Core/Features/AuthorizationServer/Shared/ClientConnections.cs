@@ -95,9 +95,14 @@ public sealed class ClientConnections(AccountDbContext dbContext, IOpenIddictAut
     {
         foreach (var grantId in grantIds)
         {
-            var grant = await authorizationManager.FindByIdAsync(grantId, cancellationToken);
-            if (grant is not null) await authorizationManager.TryRevokeAsync(grant, cancellationToken);
             await tokenManager.RevokeByAuthorizationIdAsync(grantId, cancellationToken);
+
+            // The MCP endpoint goes by the grant, so a grant that could not be revoked is never reported as disconnected.
+            var grant = await authorizationManager.FindByIdAsync(grantId, cancellationToken);
+            if (grant is not null && !await authorizationManager.TryRevokeAsync(grant, cancellationToken))
+            {
+                throw new InvalidOperationException($"The grant '{grantId}' could not be revoked.");
+            }
         }
     }
 

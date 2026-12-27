@@ -107,6 +107,23 @@ public sealed class ClientConnectionTests(AuthorizationServerWebApplicationFacto
     }
 
     [Fact]
+    public async Task CallMcp_WhenTheGrantWasRevokedByAnotherReplica_ShouldRefuseTheAccessToken()
+    {
+        // Arrange
+        var (_, tokens) = await Connect("revoked-elsewhere");
+        var accessToken = tokens.GetProperty("access_token").GetString()!;
+        var acceptedBefore = (await PostToMcp(accessToken)).StatusCode;
+
+        // Act: another replica revokes the grant, so this one only learns of it from the database.
+        Connection.ExecuteScalar<long>("UPDATE openiddict_authorizations SET status = 'revoked' WHERE subject = @subject RETURNING 1", [new { subject = DatabaseSeeder.Tenant1Owner.Id.ToString() }]);
+        var response = await PostToMcp(accessToken);
+
+        // Assert
+        acceptedBefore.Should().Be(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task RevokeConnection_WhenAClientHasTwoGrants_ShouldRevokeBoth()
     {
         // Arrange
