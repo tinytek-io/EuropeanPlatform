@@ -71,7 +71,9 @@ function ConnectedAiClientsPage() {
             <ClientConnectionCard
               key={connection.id}
               connection={connection}
-              isDisconnecting={disconnectMutation.isPending && selectedConnection?.id === connection.id}
+              isDisconnecting={
+                disconnectMutation.isPending && disconnectMutation.variables.params.path.id === connection.id
+              }
               onDisconnect={handleDisconnect}
             />
           ))}
