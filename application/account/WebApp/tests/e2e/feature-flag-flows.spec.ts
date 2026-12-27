@@ -35,19 +35,27 @@ async function getAntiforgeryHeaders(page: Page): Promise<{ "x-xsrf-token": stri
 // Activate the flag and pin rollout to 100 — both are idempotent and the test relies on tenants
 // evaluating Enabled. The flag may have been deactivated by a prior @comprehensive run (or human),
 // in which case rollout alone produces an empty Accounts table.
+// The other test in this file updates the same flag row at the same time. When the two updates
+// collide, one of them is refused and has to be sent again: with 409 Conflict in a deployed
+// environment, and with 500 from the developer exception page locally. Each PUT is therefore
+// sent until it succeeds.
 async function activateAndPinRollout(page: Page, flagKey: string, rolloutPercentage: number): Promise<void> {
   const headers = await getAntiforgeryHeaders(page);
-  const activateResponse = await page.request.put(
-    `${BACK_OFFICE_BASE_URL}/api/back-office/feature-flags/${flagKey}/activate`,
-    { headers }
-  );
-  expect(activateResponse.ok()).toBe(true);
+  await expect(async () => {
+    const activateResponse = await page.request.put(
+      `${BACK_OFFICE_BASE_URL}/api/back-office/feature-flags/${flagKey}/activate`,
+      { headers }
+    );
+    expect(activateResponse.ok()).toBe(true);
+  }).toPass({ timeout: 10_000 });
 
-  const rolloutResponse = await page.request.put(
-    `${BACK_OFFICE_BASE_URL}/api/back-office/feature-flags/${flagKey}/rollout-percentage`,
-    { data: { rolloutPercentage }, headers }
-  );
-  expect(rolloutResponse.ok()).toBe(true);
+  await expect(async () => {
+    const rolloutResponse = await page.request.put(
+      `${BACK_OFFICE_BASE_URL}/api/back-office/feature-flags/${flagKey}/rollout-percentage`,
+      { data: { rolloutPercentage }, headers }
+    );
+    expect(rolloutResponse.ok()).toBe(true);
+  }).toPass({ timeout: 10_000 });
 }
 
 // Globally activate a kill-switch flag via the back-office API. The reconciler creates kill-switch
