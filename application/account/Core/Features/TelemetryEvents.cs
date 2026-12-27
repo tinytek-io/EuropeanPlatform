@@ -21,6 +21,9 @@ namespace Account.Features;
 public sealed class AllowedAiClientProvidersUpdated(string allowedProviders)
     : TelemetryEvent(("allowed_providers", allowedProviders));
 
+public sealed class AuthorizationConnectionRevoked(string provider)
+    : TelemetryEvent(("provider", provider));
+
 public sealed class AuthorizationConsentDeclined
     : TelemetryEvent;
 
@@ -29,6 +32,12 @@ public sealed class AuthorizationConsentGiven
 
 public sealed class AuthorizationSignInRequired
     : TelemetryEvent;
+
+public sealed class AuthorizationTokenIssued(string provider)
+    : TelemetryEvent(("provider", provider));
+
+public sealed class AuthorizationTokenRefreshed(string provider)
+    : TelemetryEvent(("provider", provider));
 
 public sealed class BillingDriftSkippedDueToStripeUnavailable(SubscriptionId subscriptionId)
     : TelemetryEvent(("subscription_id", subscriptionId));

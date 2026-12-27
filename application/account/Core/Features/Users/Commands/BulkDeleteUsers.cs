@@ -1,3 +1,4 @@
+using Account.Features.AuthorizationServer.Shared;
 using Account.Features.Users.Domain;
 using FluentValidation;
 using JetBrains.Annotations;
@@ -25,6 +26,7 @@ public sealed class BulkDeleteUsersValidator : AbstractValidator<BulkDeleteUsers
 
 public sealed class BulkDeleteUsersHandler(
     IUserRepository userRepository,
+    ClientConnections clientConnections,
     IExecutionContext executionContext,
     ITelemetryEventsCollector events
 ) : IRequestHandler<BulkDeleteUsersCommand, Result>
@@ -48,6 +50,9 @@ public sealed class BulkDeleteUsersHandler(
         {
             return Result.NotFound($"Users with ids '{string.Join(", ", missingUserIds.Select(id => id.ToString()))}' not found.");
         }
+
+        // Deleted users can no longer sign in, so the AI clients they connected are disconnected at once.
+        await clientConnections.RevokeAllAsync(usersToDelete.Select(user => user.Id).ToArray(), cancellationToken);
 
         userRepository.RemoveRange(usersToDelete);
         foreach (var user in usersToDelete)

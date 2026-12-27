@@ -91,6 +91,9 @@ msgstr "Accepter invitation"
 msgid "Accepting..."
 msgstr "Accepterer..."
 
+msgid "Access"
+msgstr "Adgang"
+
 msgid "Access denied"
 msgstr "Adgang nægtet"
 
@@ -151,6 +154,9 @@ msgstr "Aktive brugere"
 msgid "Active users in the past 30 days"
 msgstr "Aktive brugere i de sidste 30 dage"
 
+msgid "Acts on your behalf in this account"
+msgstr "Handler på dine vegne i denne konto"
+
 msgid "Add billing information"
 msgstr "Tilføj faktureringsoplysninger"
 
@@ -178,11 +184,17 @@ msgstr "Admin"
 msgid "Advanced analytics"
 msgstr "Avanceret analyse"
 
+msgid "AI client disconnected successfully"
+msgstr "AI-klient afbrudt succesfuldt"
+
 msgid "AI clients"
 msgstr "AI-klienter"
 
 msgid "AI clients updated successfully"
 msgstr "AI-klienter opdateret succesfuldt"
+
+msgid "AI clients you have allowed to act on your behalf in this account. Disconnect any you no longer use or do not recognize."
+msgstr "AI-klienter, du har tilladt at handle på dine vegne i denne konto. Afbryd dem, du ikke længere bruger eller ikke genkender."
 
 msgid "All traffic passes through a managed web application firewall, with TLS everywhere"
 msgstr "Al trafik går gennem en administreret webapplikations-firewall, med TLS overalt"
@@ -436,6 +448,12 @@ msgstr "Bekræft nedgradering"
 msgid "Connect {0}?"
 msgstr "Forbind {0}?"
 
+msgid "Connected"
+msgstr "Forbundet"
+
+msgid "Connected AI clients"
+msgstr "Forbundne AI-klienter"
+
 msgid "Contact support"
 msgstr "Kontakt support"
 
@@ -550,6 +568,15 @@ msgstr "Enheder, der har logget ind på din konto. Tilbagekald alle sessioner, d
 
 msgid "Different user logged in"
 msgstr "En anden bruger loggede ind"
+
+msgid "Disconnect"
+msgstr "Afbryd"
+
+msgid "Disconnect {clientName}?"
+msgstr "Afbryd {clientName}?"
+
+msgid "Disconnecting..."
+msgstr "Afbryder..."
 
 msgid "Do you already have an account?"
 msgstr "Har du allerede en konto?"
@@ -803,6 +830,9 @@ msgstr "Efternavn"
 msgid "Last seen"
 msgstr "Sidst set"
 
+msgid "Last used"
+msgstr "Sidst brugt"
+
 msgid "Least-privilege access"
 msgstr "Least-privilege-adgang"
 
@@ -922,6 +952,9 @@ msgstr "Ingen betalingsmetode registreret"
 
 msgid "No users found"
 msgstr "Ingen brugere fundet"
+
+msgid "Not verified"
+msgstr "Ikke bekræftet"
 
 msgid "OK"
 msgstr "OK"
@@ -1123,6 +1156,9 @@ msgstr "Gendanner..."
 msgid "Retry pending payment"
 msgstr "Prøv afventende betaling igen"
 
+msgid "Returns to"
+msgstr "Vender tilbage til"
+
 msgid "Revoke"
 msgstr "Tilbagekald"
 
@@ -1314,6 +1350,9 @@ msgstr "Aftalen der styrer din brug af vores service, inklusive acceptabel brug 
 
 msgid "The authentication request was invalid. Please try again."
 msgstr "Godkendelsesanmodningen var ugyldig. Prøv venligst igen."
+
+msgid "The client loses its access to this account at once. To use it again, you connect it again and allow access."
+msgstr "Klienten mister straks sin adgang til denne konto. For at bruge den igen skal du forbinde den igen og tillade adgang."
 
 msgid "The client only gets access to the account you choose here."
 msgstr "Klienten får kun adgang til den konto, du vælger her."
@@ -1576,6 +1615,9 @@ msgstr "Du har {invitationCount} afventende invitationer."
 #. placeholder {0}: tenant.tenantName
 msgid "You have been invited to join <0>{0}</0>."
 msgstr "Du er blevet inviteret til at deltage i <0>{0}</0>."
+
+msgid "You have not connected any AI clients to this account."
+msgstr "Du har ikke forbundet nogen AI-klienter til denne konto."
 
 msgid "You have unsaved changes. If you leave now, your changes will be lost."
 msgstr "Du har ugemte ændringer. Hvis du forlader nu, vil dine ændringer gå tabt."

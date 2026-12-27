@@ -22,6 +22,7 @@ using OpenIddict.Server.AspNetCore;
 using SharedKernel.Configuration;
 using SharedKernel.Domain;
 using SharedKernel.SinglePageApp;
+using SharedKernel.Telemetry;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Account.Features.AuthorizationServer;
@@ -138,6 +139,8 @@ public static class TenantUserAuthorizationServer
             .AddSingleton<AuthorizationRequestProtector>()
             .AddScoped<AiClientProviderLookup>()
             .AddScoped<UnusedClientRegistrations>()
+            .AddScoped<ClientConnections>()
+            .AddScoped<StaleAuthorizationRecords>()
             .AddScoped<AuthorizationGrants>();
     }
 
@@ -207,6 +210,7 @@ public static class TenantUserAuthorizationServer
         IUserRepository userRepository,
         ITenantRepository tenantRepository,
         AiClientProviderLookup providerLookup,
+        TelemetryClient telemetryClient,
         IConfiguration configuration,
         CancellationToken cancellationToken
     )
@@ -226,10 +230,15 @@ public static class TenantUserAuthorizationServer
         // The account's owner may have stopped allowing the client's provider since the user allowed the client.
         var request = context.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OAuth request cannot be retrieved.");
         var tenant = await tenantRepository.GetByIdUnfilteredAsync(user.TenantId, cancellationToken);
-        if (tenant?.Allows(await providerLookup.IdentifyAsync(request.ClientId!, cancellationToken)) != true)
+        var provider = await providerLookup.IdentifyAsync(request.ClientId!, cancellationToken);
+        if (tenant?.Allows(provider) != true)
         {
             return Refuse(Errors.InvalidGrant, "The account no longer allows this client to connect.");
         }
+
+        // Only the provider is recorded: which kind of client connects and how often it comes back, never who.
+        TelemetryEvent tokenEvent = request.IsRefreshTokenGrantType() ? new AuthorizationTokenRefreshed(provider.Key) : new AuthorizationTokenIssued(provider.Key);
+        telemetryClient.TrackEvent(tokenEvent.GetType().Name, tokenEvent.Properties);
 
         return Results.SignIn(CreatePrincipal(user, authorizationId, configuration), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }

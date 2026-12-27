@@ -9,7 +9,14 @@ import { Button } from "@repo/ui/components/Button";
 import { overlayContext } from "@repo/ui/components/Sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDownIcon, LogOutIcon, MonitorSmartphoneIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
+import {
+  BotIcon,
+  ChevronDownIcon,
+  LogOutIcon,
+  MonitorSmartphoneIcon,
+  SlidersHorizontalIcon,
+  UserIcon
+} from "lucide-react";
 import { useContext, useState } from "react";
 
 import { logoutApi, type TenantInfo } from "../common/tenantUtils";
@@ -120,6 +127,17 @@ export function MobileMenuContent({
                   <MonitorSmartphoneIcon className="size-5 stroke-current" />
                 </div>
                 <Trans>Sessions</Trans>
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => navigateTo("/user/ai-clients")}
+                className={menuItemClassName(pathname, "/user/ai-clients")}
+                aria-label={t`Connected AI clients`}
+              >
+                <div className="flex size-6 shrink-0 items-center justify-center">
+                  <BotIcon className="size-5 stroke-current" />
+                </div>
+                <Trans>AI clients</Trans>
               </Button>
               <Button
                 variant="ghost"

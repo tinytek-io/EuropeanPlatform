@@ -17,6 +17,7 @@ import {
 } from "@repo/ui/components/Sidebar";
 import { Link as RouterLink, useRouter } from "@tanstack/react-router";
 import {
+  BotIcon,
   Building2Icon,
   CreditCardIcon,
   HomeIcon,
@@ -95,6 +96,20 @@ export function AccountSideMenu() {
                       <MonitorSmartphoneIcon />
                       <span>
                         <Trans>Sessions</Trans>
+                      </span>
+                    </RouterLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild={true}
+                    isActive={isActive("/user/ai-clients")}
+                    tooltip={t`Connected AI clients`}
+                  >
+                    <RouterLink to="/user/ai-clients" aria-label={t`Connected AI clients`}>
+                      <BotIcon />
+                      <span>
+                        <Trans>AI clients</Trans>
                       </span>
                     </RouterLink>
                   </SidebarMenuButton>
