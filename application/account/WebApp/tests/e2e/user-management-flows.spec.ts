@@ -674,7 +674,8 @@ test.describe("@comprehensive", () => {
       await page.getByRole("textbox", { name: "Last name" }).fill(user1.lastName);
       await page.getByRole("button", { name: "Continue" }).click();
 
-      await expect(page).toHaveURL("/account/users");
+      // A login returns to the address the previous user logged out from, with its filter.
+      await expect(page).toHaveURL("/account/users?userStatus=Active");
     })();
 
     await step("Logout from user1 & login as user2 to confirm email")(async () => {
@@ -701,7 +702,7 @@ test.describe("@comprehensive", () => {
       await page.getByRole("textbox", { name: "Last name" }).fill(user2.lastName);
       await page.getByRole("button", { name: "Continue" }).click();
 
-      await expect(page).toHaveURL("/account/users");
+      await expect(page).toHaveURL("/account/users?userStatus=Active");
     })();
 
     await step("Logout from user2 & login back as owner")(async () => {
@@ -722,7 +723,7 @@ test.describe("@comprehensive", () => {
       await expect(page.getByRole("heading", { name: "Enter your verification code" })).toBeVisible();
       await typeOneTimeCode(page, getVerificationCode());
 
-      await expect(page).toHaveURL("/account/users");
+      await expect(page).toHaveURL("/account/users?userStatus=Active");
       await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
     })();
 
