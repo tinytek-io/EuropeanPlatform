@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using Account.Features.AuthorizationServer.Shared;
 using FluentAssertions;
@@ -192,16 +193,47 @@ public sealed class ClientConnectionTests(AuthorizationServerWebApplicationFacto
         var tokensBefore = Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM openiddict_tokens WHERE status <> 'valid'", []);
 
         // Act
-        using (var scope = WebApplicationServices.CreateScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<StaleAuthorizationRecords>().RemoveAsync(CancellationToken.None);
-        }
+        await RemoveStaleRecords();
 
         // Assert
         tokensBefore.Should().BePositive();
         Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM openiddict_tokens WHERE status <> 'valid'", []).Should().Be(0);
-        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM openiddict_authorizations WHERE id = @revokedGrantId", [new { revokedGrantId }]).Should().Be(0);
+        CountGrants(revokedGrantId).Should().Be(0);
         (await GetConnections(await AuthenticatedOwnerHttpClient.GetAsync(ConnectionsUrl))).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Prune_WhenAnOldGrantStillHasRecentTokens_ShouldKeepItUntilItsTokensAreStale()
+    {
+        // Arrange
+        var (clientId, tokens) = await Connect("recently-disconnected");
+        (await Refresh(clientId, tokens.GetProperty("refresh_token").GetString()!)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var connectionId = await GetOnlyConnectionId(AuthenticatedOwnerHttpClient);
+        (await AuthenticatedOwnerHttpClient.DeleteAsync($"{ConnectionsUrl}/{connectionId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        var longAgo = TimeProvider.GetUtcNow().AddDays(-60).UtcDateTime;
+        Connection.ExecuteScalar<long>("UPDATE openiddict_authorizations SET creation_date = @longAgo WHERE id = @connectionId RETURNING 1", [new { longAgo, connectionId }]);
+
+        // Act
+        await RemoveStaleRecords();
+        var grantsWhileTokensAreRecent = CountGrants(connectionId);
+        Connection.ExecuteScalar<long>("UPDATE openiddict_tokens SET creation_date = @longAgo WHERE authorization_id = @connectionId RETURNING 1", [new { longAgo, connectionId }]);
+        await RemoveStaleRecords();
+
+        // Assert
+        grantsWhileTokensAreRecent.Should().Be(1);
+        CountGrants(connectionId).Should().Be(0);
+        Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM openiddict_tokens WHERE authorization_id = @connectionId", [new { connectionId }]).Should().Be(0);
+    }
+
+    private async Task RemoveStaleRecords()
+    {
+        using var scope = WebApplicationServices.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<StaleAuthorizationRecords>().RemoveAsync(CancellationToken.None);
+    }
+
+    private long CountGrants(string grantId)
+    {
+        return Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM openiddict_authorizations WHERE id = @grantId", [new { grantId }]);
     }
 
     // A client the user has allowed, with the tokens it holds.
@@ -259,7 +291,7 @@ public sealed class ClientConnectionTests(AuthorizationServerWebApplicationFacto
 
     private Task<HttpResponseMessage> PostToMcp(string accessToken)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent(ListToolsRequest, System.Text.Encoding.UTF8, "application/json") };
+        var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent(ListToolsRequest, Encoding.UTF8, "application/json") };
         request.Headers.Accept.ParseAdd("application/json, text/event-stream");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return CreateClient().SendAsync(request);

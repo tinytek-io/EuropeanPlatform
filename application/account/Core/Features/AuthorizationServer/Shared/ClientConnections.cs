@@ -9,7 +9,15 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 namespace Account.Features.AuthorizationServer.Shared;
 
 /// <summary>A client a user has connected, as the user's settings show it.</summary>
-public sealed record ClientConnection(string Id, string ClientId, string ClientName, string[] RedirectUris, string[] Scopes, DateTimeOffset ConnectedAt, DateTimeOffset LastUsedAt);
+public sealed record ClientConnection(
+    string Id,
+    string ClientId,
+    string ClientName,
+    string[] RedirectUris,
+    string[] Scopes,
+    DateTimeOffset ConnectedAt,
+    DateTimeOffset LastUsedAt
+);
 
 /// <summary>
 ///     The clients a user has connected. A connection is a user and a client with at least one valid grant. Nothing in
@@ -53,7 +61,10 @@ public sealed class ClientConnections(AccountDbContext dbContext, IOpenIddictAut
             .ToArray();
     }
 
-    /// <summary>Disconnects the client of one of the user's connections, and returns it. Null when the user has no such connection.</summary>
+    /// <summary>
+    ///     Disconnects the client of one of the user's connections, and returns it. Null when the user has no such
+    ///     connection.
+    /// </summary>
     public async Task<ClientConnection?> RevokeAsync(UserId userId, string connectionId, CancellationToken cancellationToken)
     {
         var connection = (await GetAsync(userId, cancellationToken)).SingleOrDefault(connection => connection.Id == connectionId);
