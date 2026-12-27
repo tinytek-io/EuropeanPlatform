@@ -74,6 +74,8 @@ function ConnectedAiClientsPage() {
               isDisconnecting={
                 disconnectMutation.isPending && disconnectMutation.variables.params.path.id === connection.id
               }
+              // One disconnect at a time, so every button reflects the only request in flight.
+              isDisconnectDisabled={disconnectMutation.isPending}
               onDisconnect={handleDisconnect}
             />
           ))}

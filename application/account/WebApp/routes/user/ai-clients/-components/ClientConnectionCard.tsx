@@ -13,10 +13,12 @@ export type ClientConnectionInfo = components["schemas"]["ClientConnectionInfo"]
 export function ClientConnectionCard({
   connection,
   isDisconnecting,
+  isDisconnectDisabled,
   onDisconnect
 }: Readonly<{
   connection: ClientConnectionInfo;
   isDisconnecting: boolean;
+  isDisconnectDisabled: boolean;
   onDisconnect: (connection: ClientConnectionInfo) => void;
 }>) {
   const formatDate = useFormatDate();
@@ -38,7 +40,7 @@ export function ClientConnectionCard({
             <Button
               variant="secondary"
               onClick={() => onDisconnect(connection)}
-              disabled={isDisconnecting}
+              disabled={isDisconnectDisabled}
               className="shrink-0"
             >
               {isDisconnecting ? <Trans>Disconnecting...</Trans> : <Trans>Disconnect</Trans>}
