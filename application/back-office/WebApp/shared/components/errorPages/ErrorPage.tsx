@@ -95,7 +95,7 @@ function GeneralErrorPage({ error }: Readonly<ErrorComponentProps>) {
             </Button>
           </div>
 
-          {error?.message && (
+          {error instanceof Error && error.message && (
             <div className="mt-4 w-full">
               <Button
                 variant="ghost"

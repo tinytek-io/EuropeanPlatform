@@ -85,7 +85,7 @@ export function ChartBarInteractivePreview() {
                 <ChartTooltipContent
                   className="w-[9.375rem]"
                   nameKey="views"
-                  labelFormatter={(value) => fullDateFormatter.format(new Date(value))}
+                  labelFormatter={(value) => fullDateFormatter.format(new Date(String(value)))}
                 />
               }
             />
