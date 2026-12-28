@@ -1,0 +1,48 @@
+import { expect, test } from "@rstest/core";
+
+import { createQueryHooks } from "../client/queryHooks";
+import { createTestClient, stubFetch, type User } from "./fixture";
+
+/**
+ * The type safety of the client. Each `@ts-expect-error` below is a call that must NOT compile: if the types ever
+ * stop catching it, the build's type check fails on the unused directive. The function is never called.
+ */
+export function typeChecks() {
+  const client = createTestClient();
+  const api = createQueryHooks(client);
+
+  // @ts-expect-error an unknown path
+  void client.GET("/does-not-exist");
+  // @ts-expect-error a method the path does not have
+  void client.POST("/users");
+  // @ts-expect-error a required path parameter is missing
+  void client.DELETE("/users/{id}");
+  // @ts-expect-error an unknown query parameter
+  void client.GET("/users", { params: { query: { NotAParameter: 1 } } });
+  // @ts-expect-error a body property of the wrong name
+  void client.PUT("/users/{id}", { params: { path: { id: "1" } }, body: { title: "Ada" } });
+  // @ts-expect-error a body on an operation that takes none
+  void client.DELETE("/users/{id}", { params: { path: { id: "1" } }, body: { name: "Ada" } });
+
+  // @ts-expect-error an unknown path
+  api.useQuery("get", "/does-not-exist");
+  // @ts-expect-error a required path parameter is missing
+  api.useMutation("delete", "/users/{id}").mutate({});
+
+  // What compiles is typed from the API.
+  const users: User[] | undefined = api.useQuery("get", "/users").data?.users;
+  const selected: number | undefined = api.useQuery("get", "/users", {}, { select: (data) => data.users.length }).data;
+  api.useMutation("put", "/users/{id}").mutate({ params: { path: { id: "1" } }, body: { name: "Ada" } });
+  return [users, selected];
+}
+
+test("the data and the error of a call are typed from the API", async () => {
+  stubFetch();
+
+  const result = await createTestClient().GET("/users");
+  const users: User[] | undefined = result.data?.users;
+  const title: string | null | undefined = result.error?.title;
+
+  expect(users).toEqual([]);
+  expect(title).toBeUndefined();
+});

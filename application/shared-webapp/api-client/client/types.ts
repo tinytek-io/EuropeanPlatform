@@ -1,0 +1,64 @@
+/**
+ * The types that turn the generated `paths` of an API into typed calls. Everything here is compile-time only.
+ *
+ * The generated shape they read: `paths[url][method]` is an operation with `parameters`, `requestBody` and
+ * `responses`, and whatever an operation does not have is declared as an optional `never`.
+ */
+
+export type HttpMethod = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace";
+
+type SuccessStatus = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | "2XX";
+
+/** The keys of an object type that must be given. */
+export type RequiredKeysOf<T> = { [K in keyof T]-?: object extends Pick<T, K> ? never : K }[keyof T];
+
+/** The URLs of an API that can be called with the given method. */
+export type PathsWithMethod<Paths, Method extends HttpMethod> = {
+  [Path in keyof Paths]: Paths[Path] extends Record<Method, unknown> ? Path : never;
+}[keyof Paths];
+
+/** The operation behind a URL and a method. */
+export type OperationOf<Paths, Path extends keyof Paths, Method extends HttpMethod> =
+  Paths[Path] extends Record<Method, infer Operation> ? Operation : never;
+
+// The body of whichever media type the operation declares. The APIs declare one per operation.
+type ContentOf<Container> = Container extends { content: infer Content } ? Content[keyof Content] : undefined;
+
+type ParametersOption<Operation> = Operation extends { parameters: infer Parameters }
+  ? RequiredKeysOf<Parameters> extends never
+    ? { params?: Parameters }
+    : { params: Parameters }
+  : { params?: never };
+
+type BodyOption<Operation> = Operation extends { requestBody: infer RequestBody }
+  ? { body: ContentOf<RequestBody> }
+  : Operation extends { requestBody?: infer RequestBody }
+    ? [RequestBody] extends [never | undefined]
+      ? { body?: never }
+      : { body?: ContentOf<Exclude<RequestBody, undefined>> }
+    : { body?: never };
+
+/** What a call to an operation is given: its parameters and its body, typed from the API. */
+export type RequestInitOf<Operation> = ParametersOption<Operation> &
+  BodyOption<Operation> & {
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+  };
+
+/** What an operation answers with when it succeeds. */
+export type SuccessDataOf<Operation> = Operation extends { responses: infer Responses }
+  ? ContentOf<Responses[keyof Responses & SuccessStatus]>
+  : unknown;
+
+/** What an operation answers with when it fails. */
+export type ErrorDataOf<Operation> = Operation extends { responses: infer Responses }
+  ? ContentOf<Responses[Exclude<keyof Responses, SuccessStatus>]>
+  : unknown;
+
+/** The result of a call: the data of a successful answer or the error of a failed one, never both. */
+export type FetchResult<Operation> =
+  | { data: SuccessDataOf<Operation>; error?: never; response: Response }
+  | { data?: never; error: ErrorDataOf<Operation>; response: Response };
+
+/** The arguments after the URL: the init may be left out when nothing in it is required. */
+export type InitArguments<Init> = RequiredKeysOf<Init> extends never ? [init?: Init] : [init: Init];

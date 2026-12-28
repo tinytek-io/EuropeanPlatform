@@ -1,4 +1,4 @@
-import type { Middleware } from "openapi-fetch";
+import type { Middleware } from "@repo/api-client/client/fetchClient";
 
 import { loginPath } from "./constants";
 import { createLoginUrlWithReturnPath } from "./util";

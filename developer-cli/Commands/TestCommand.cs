@@ -11,9 +11,10 @@ namespace DeveloperCli.Commands;
 
 public class TestCommand : Command
 {
-    public TestCommand() : base("test", "Runs tests from a solution")
+    public TestCommand() : base("test", "Runs backend and frontend unit tests")
     {
-        var backendOption = new Option<bool>("--backend", "-b") { Description = "This command is always only backend. The option is only here for consistency." };
+        var backendOption = new Option<bool>("--backend", "-b") { Description = "Run backend tests" };
+        var frontendOption = new Option<bool>("--frontend", "-f") { Description = "Run frontend unit tests" };
         var selfContainedSystemOption = new Option<string?>("<self-contained-system>", "--self-contained-system", "-s") { Description = "The name of the self-contained system to test (e.g., main, account, back-office)" };
         var gatewayOption = new Option<bool>("--gateway", "-g") { Description = "Scope tests to AppGateway.Tests" };
         var noBuildOption = new Option<bool>("--no-build") { Description = "Skip building and restoring the solution before running tests" };
@@ -22,6 +23,7 @@ public class TestCommand : Command
         var excludeCategoryOption = new Option<string?>("--exclude-category") { Description = "Exclude tests by category (e.g., 'Noisy', 'RequiresDocker'). Defaults to 'Noisy'." };
 
         Options.Add(backendOption);
+        Options.Add(frontendOption);
         Options.Add(selfContainedSystemOption);
         Options.Add(gatewayOption);
         Options.Add(noBuildOption);
@@ -30,6 +32,8 @@ public class TestCommand : Command
         Options.Add(excludeCategoryOption);
 
         SetAction(parseResult => Execute(
+                parseResult.GetValue(backendOption),
+                parseResult.GetValue(frontendOption),
                 parseResult.GetValue(selfContainedSystemOption),
                 parseResult.GetValue(gatewayOption),
                 parseResult.GetValue(noBuildOption),
@@ -40,7 +44,29 @@ public class TestCommand : Command
         );
     }
 
-    private void Execute(string? selfContainedSystem, bool gateway, bool noBuild, bool quiet, string? filter, string? excludeCategory)
+    private void Execute(bool backend, bool frontend, string? selfContainedSystem, bool gateway, bool noBuild, bool quiet, string? filter, string? excludeCategory)
+    {
+        // Without --backend or --frontend both run, unless an option that only scopes backend tests was given.
+        var isBackendScoped = selfContainedSystem is not null || gateway || filter is not null;
+        var noFlags = !backend && !frontend;
+        var testBackend = backend || noFlags;
+        var testFrontend = frontend || (noFlags && !isBackendScoped);
+
+        if (testFrontend) RunFrontendTests(quiet);
+        if (testBackend) RunBackendTests(selfContainedSystem, gateway, noBuild, quiet, filter, excludeCategory);
+    }
+
+    private static void RunFrontendTests(bool quiet)
+    {
+        Prerequisite.Ensure(Prerequisite.Node);
+
+        if (!quiet) AnsiConsole.MarkupLine("[blue]Running frontend tests...[/]");
+        var startTime = Stopwatch.GetTimestamp();
+        ProcessHelper.Run("npm test", Configuration.ApplicationFolder, "Frontend tests", quiet);
+        Console.WriteLine($"Frontend tests passed in {Stopwatch.GetElapsedTime(startTime).TotalSeconds:F1}s.");
+    }
+
+    private void RunBackendTests(string? selfContainedSystem, bool gateway, bool noBuild, bool quiet, string? filter, string? excludeCategory)
     {
         Prerequisite.Ensure(Prerequisite.Dotnet);
 

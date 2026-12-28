@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "EuropeanPlatform build configuration",
+  "extends": "@repo/config/typescript/react-library.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "dist"
+  },
+  "exclude": ["node_modules", "dist", "rslib.config.ts", "rstest.config.ts"]
+}

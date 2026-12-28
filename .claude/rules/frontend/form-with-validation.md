@@ -84,4 +84,4 @@ function InviteUserDialogBody({ onClose }: { onClose: () => void }) {
 }
 ```
 
-Note: .NET endpoints generate `*.Api.json` on backend build; `openapi-typescript` turns it into `api.generated.d.ts`. Backend contract changes need both builds.
+Note: .NET endpoints generate `*.Api.json` on backend build; the `@repo/api-client` generator turns it into `api.generated.d.ts`. Backend contract changes need both builds.

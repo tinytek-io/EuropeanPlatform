@@ -37,8 +37,6 @@
     "input-otp": "1.5.0",
     "lucide-react": "1.96.0",
     "next-themes": "0.4.6",
-    "openapi-fetch": "0.17.0",
-    "openapi-react-query": "0.5.4",
     "react": "19.3.1",
     "react-day-picker": "10.0.3",
     "react-dom": "19.3.1",
@@ -60,14 +58,13 @@
     "@rsbuild/plugin-type-check": "2.0.0",
     "@rslib/core": "1.1.4",
     "@rspack/binding": "2.3.7",
+    "@rstest/core": "1.0.0-rc.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tanstack/router-devtools": "1.167.7",
     "@tanstack/router-plugin": "1.170.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "openapi-typescript": "7.13.0",
-    "openapi-typescript-helpers": "0.1.0",
     "oxfmt": "0.56.0",
     "oxlint": "1.71.0",
     "playwright": "1.66.1",
@@ -75,11 +72,6 @@
     "tailwindcss": "4.3.5",
     "turbo": "2.11.17",
     "typescript": "6.0.3"
-  },
-  "overrides": {
-    "openapi-typescript": {
-      "typescript": "$typescript"
-    }
   },
   "browserslist": [
     "last 1 version",
