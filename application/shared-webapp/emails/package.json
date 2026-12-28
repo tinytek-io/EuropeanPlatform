@@ -19,13 +19,13 @@
   },
   "dependencies": {
     "@react-email/components": "1.0.12",
-    "@react-email/render": "2.0.9",
-    "react-email": "6.6.4"
+    "@react-email/render": "2.3.2",
+    "react-email": "6.11.23"
   },
   "devDependencies": {
     "@repo/build": "*",
     "@repo/config": "*",
     "@repo/infrastructure": "*",
-    "tsx": "4.22.4"
+    "tsx": "4.23.16"
   }
 }

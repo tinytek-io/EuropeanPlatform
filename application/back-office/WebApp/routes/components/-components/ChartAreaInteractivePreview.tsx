@@ -105,7 +105,7 @@ export function ChartAreaInteractivePreview() {
               cursor={false}
               content={
                 <ChartTooltipContent
-                  labelFormatter={(value) => shortDateFormatter.format(new Date(value))}
+                  labelFormatter={(value) => shortDateFormatter.format(new Date(String(value)))}
                   indicator="dot"
                 />
               }
