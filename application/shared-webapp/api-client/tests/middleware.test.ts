@@ -114,3 +114,41 @@ test("a connection that fails while the body is read goes to the error middlewar
   await expect(client.GET("/users")).rejects.toThrow("The server could not be reached.");
   expect(onRequestError.mock.calls).toHaveLength(1);
 });
+
+test("the first middleware that answers a request error ends it, and the response middleware sees the answer", async () => {
+  rs.stubGlobal("fetch", rs.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+  const client = createTestClient();
+  const seen: number[] = [];
+  client.use({
+    onRequestError: () => {
+      throw new Error("The server could not be reached.");
+    },
+    onResponse: ({ response }) => {
+      seen.push(response.status);
+    }
+  });
+  client.use({ onRequestError: () => json({ users: [] }) });
+
+  const result = await client.GET("/users");
+
+  expect(result.data).toEqual({ users: [] });
+  expect(seen).toEqual([200]);
+});
+
+test("an answer given after the body could not be read passes through the response middleware", async () => {
+  const brokenBody = new ReadableStream({ start: (controller) => controller.error(new TypeError("network error")) });
+  rs.stubGlobal("fetch", rs.fn().mockResolvedValue(new Response(brokenBody, { status: 200 })));
+  const client = createTestClient();
+  const seen: number[] = [];
+  client.use({
+    onRequestError: () => json({ title: "Unauthorized" }, 401),
+    onResponse: ({ response }) => {
+      seen.push(response.status);
+    }
+  });
+
+  const result = await client.GET("/users");
+
+  expect(result.error).toEqual({ title: "Unauthorized" });
+  expect(seen).toEqual([200, 401]);
+});

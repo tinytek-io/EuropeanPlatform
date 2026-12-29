@@ -54,9 +54,16 @@ export type paths = {
       parameters: { query?: never; header?: never; path?: never; cookie?: never };
       requestBody: {
         content: {
-          "multipart/form-data": { files: Blob[]; title: string; pages: number; note?: string | null };
+          "multipart/form-data": { cover: Blob; files: Blob[]; title: string; pages: number; note?: string | null };
         };
       };
+      responses: { 200: { headers: { [name: string]: unknown }; content?: never } };
+    };
+  };
+  "/attachments": {
+    post: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody: { content: { "multipart/form-data": { files: Blob[] } } };
       responses: { 200: { headers: { [name: string]: unknown }; content?: never } };
     };
   };

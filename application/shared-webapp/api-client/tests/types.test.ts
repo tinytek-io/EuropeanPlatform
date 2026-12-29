@@ -30,6 +30,8 @@ export function typeChecks() {
   void client.POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: { file: "avatar.png" } });
   // @ts-expect-error an upload without its file would not be sent as multipart
   void client.POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: { file: null } });
+  // @ts-expect-error a list of files may be empty, so a form with only a list is given as form data
+  void client.POST("/attachments", { body: { files: [new File([], "a.txt")] } });
   // @ts-expect-error form data for an operation that takes JSON
   void client.PUT("/users/{id}", { params: { path: { id: "1" } }, body: new FormData() });
   // @ts-expect-error a form without a file field is only sent as multipart when it is given as form data

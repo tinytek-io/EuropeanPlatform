@@ -50,6 +50,9 @@ function collectEnums(schemas: Record<string, Schema>): Map<string, EnumMember[]
   const enums = new Map<string, EnumMember[]>();
   for (const [name, schema] of Object.entries(schemas)) {
     if (!Array.isArray(schema.enum)) continue;
+    if (!identifierPattern.test(name)) {
+      throw new Error(`The enum '${name}' cannot be used as an identifier.`);
+    }
     const values = schema.enum.filter((member) => typeof member === "string");
     if (schema.type !== "string" || values.length !== schema.enum.length) {
       throw new Error(`The enum '${name}' is not a string enum. Only string enums are supported.`);

@@ -97,7 +97,8 @@ describe("an upload", () => {
     const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
     const files = [new File(["a"], "a.txt"), new File(["b"], "b.txt")];
 
-    await createTestClient().POST("/documents", { body: { files, title: "Report", pages: 2, note: null } });
+    const body = { cover: avatar, files, title: "Report", pages: 2, note: null };
+    await createTestClient().POST("/documents", { body });
 
     const formData = await sentRequest().formData();
     expect(formData.getAll("files").map((file) => (file as File).name)).toEqual(["a.txt", "b.txt"]);

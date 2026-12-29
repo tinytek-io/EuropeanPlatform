@@ -126,3 +126,9 @@ test("a nullable named enum keeps its null, and its schema is checked like any o
     "Unsupported schema keywords: maxLength"
   );
 });
+
+test("an enum whose name cannot be an identifier stops the generation", () => {
+  expect(() => generate({ "user-role": { type: "string", enum: ["Member"] } })).toThrow(
+    "The enum 'user-role' cannot be used as an identifier"
+  );
+});

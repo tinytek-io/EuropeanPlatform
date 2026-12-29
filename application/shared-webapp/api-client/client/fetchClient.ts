@@ -77,21 +77,24 @@ export function createFetchClient<Paths>(options: { baseUrl: string }): FetchCli
     );
 
     const responders = [...middlewares].reverse();
+    const respond = (answer: Response) =>
+      inOrder(responders, answer, (middleware, current) =>
+        middleware.onResponse?.({ request, schemaPath, response: current })
+      );
     // A failure of the connection, whether before the answer arrives or while its body is read, goes to the error
-    // hooks. The call fails with it unless one of them answers with a response.
+    // hooks. The first one that answers with a response ends the failure, and that response is handled like any
+    // other answer. Without one the call fails with the error.
     const recover = async (error: unknown) => {
-      const recovered = await inOrder<Response | undefined>(responders, undefined, (middleware) =>
-        middleware.onRequestError?.({ request, schemaPath, error })
+      const recovered = await inOrder<Response | undefined>(
+        responders,
+        undefined,
+        (middleware, current) => current ?? middleware.onRequestError?.({ request, schemaPath, error })
       );
       if (recovered === undefined) throw error;
-      return recovered;
+      return respond(recovered);
     };
 
-    let response = await fetch(request).catch(recover);
-    response = await inOrder(responders, response, (middleware, current) =>
-      middleware.onResponse?.({ request, schemaPath, response: current })
-    );
-
+    let response = await fetch(request).then(respond, recover);
     let text: string;
     try {
       text = await response.text();

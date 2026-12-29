@@ -30,10 +30,10 @@ export type OperationOf<Paths, Path extends keyof Paths, Method extends HttpMeth
 type ContentOf<Container> = Container extends { content: infer Content } ? Content[keyof Content] : undefined;
 
 // The fields of an upload are given as an object or as form data. The client only sends an object as multipart when
-// it holds a file, so the object must hold every file of the form, and a form without a file field must be given as
-// form data.
+// it holds a file, so the object must hold every single file of the form. A form that has none, or only lists of
+// files, which may be empty, must be given as form data.
 type FileFieldsOf<Fields> = {
-  [Name in keyof Fields]-?: [Extract<Fields[Name], Blob | Blob[]>] extends [never] ? never : Name;
+  [Name in keyof Fields]-?: [Extract<Fields[Name], Blob>] extends [never] ? never : Name;
 }[keyof Fields];
 
 type BodyOf<RequestBody> = RequestBody extends { content: { "multipart/form-data": infer Fields } }
