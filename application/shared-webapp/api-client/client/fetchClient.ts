@@ -65,7 +65,7 @@ export function createFetchClient<Paths>(options: { baseUrl: string }): FetchCli
     if (body instanceof FormData) {
       // The runtime writes the content type of form data itself, as only it knows the boundary between the parts.
       headers.delete("Content-Type");
-    } else if (body !== undefined && !headers.has("Content-Type")) {
+    } else if (typeof body === "string" && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -132,10 +132,10 @@ function inOrder<T>(
   }, Promise.resolve(initial));
 }
 
-// A body that holds a file is an upload and is sent as multipart form data, as is form data itself. Any other body
-// is sent as JSON.
-function serializeBody(body: unknown): FormData | string | undefined {
-  if (body === undefined || body instanceof FormData) return body;
+// A body that holds a file is an upload and is sent as multipart form data, as is form data itself. A body that is
+// a file is sent as it is. Any other body is sent as JSON.
+function serializeBody(body: unknown): FormData | Blob | string | undefined {
+  if (body === undefined || body instanceof FormData || body instanceof Blob) return body;
   if (typeof body !== "object" || body === null) return JSON.stringify(body);
   const fields = Object.entries(body).map(([name, value]) => [name, Array.isArray(value) ? value : [value]] as const);
   if (!fields.some(([, items]) => items.some((item) => item instanceof Blob))) return JSON.stringify(body);

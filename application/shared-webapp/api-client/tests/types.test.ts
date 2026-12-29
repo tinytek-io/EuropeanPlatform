@@ -28,6 +28,8 @@ export function typeChecks() {
   void client.DELETE("/users/{id}", { params: { path: { id: "1" } }, body: { name: "Ada" } });
   // @ts-expect-error a file field that is given a text
   void client.POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: { file: "avatar.png" } });
+  // @ts-expect-error an upload without its file would not be sent as multipart
+  void client.POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: { file: null } });
   // @ts-expect-error form data for an operation that takes JSON
   void client.PUT("/users/{id}", { params: { path: { id: "1" } }, body: new FormData() });
   // @ts-expect-error a form without a file field is only sent as multipart when it is given as form data

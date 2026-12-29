@@ -106,6 +106,16 @@ describe("an upload", () => {
     expect(formData.has("note")).toBe(false);
   });
 
+  test("sends a body that is a file as it is, with the type of the file", async () => {
+    const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
+    const client = createTestClient() as unknown as Record<string, (path: string, init?: object) => Promise<unknown>>;
+
+    await client.POST("/notes", { body: avatar });
+
+    expect(sentRequest().headers.get("Content-Type")).toBe("image/png");
+    await expect(sentRequest().text()).resolves.toBe("png");
+  });
+
   test("takes form data as it is and lets the runtime set the boundary", async () => {
     const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
     const formData = new FormData();
