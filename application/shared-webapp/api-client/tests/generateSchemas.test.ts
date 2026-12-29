@@ -131,3 +131,54 @@ test("an enum whose name cannot be an identifier stops the generation", () => {
     "The enum 'user-role' cannot be used as an identifier"
   );
 });
+
+test("an enum with another number of member names than values stops the generation", () => {
+  expect(() => generate({ Role: { type: "string", enum: ["a", "b"], "x-enumNames": ["A"] } })).toThrow(
+    "The enum 'Role' has 2 values but 1 names"
+  );
+});
+
+test("a composition that also declares properties of its own adds them to its parts", () => {
+  const types = generate({
+    Base: { type: "object", properties: { id: { type: "string" } } },
+    Derived: {
+      allOf: [{ $ref: "#/components/schemas/Base" }],
+      nullable: true,
+      required: ["name"],
+      properties: { name: { type: "string" } }
+    }
+  });
+
+  // An intersection binds tighter than a union, so the null stands beside the whole composition.
+  expect(types).toContain(
+    ['        Derived: components["schemas"]["Base"] & {', "            name: string;", "        } | null;"].join("\n")
+  );
+});
+
+test("a list without an item type, and an object without a declared type, are still written", () => {
+  const types = generateApiTypes({ openapi: "3.0.0" });
+  const schemas = generate({
+    Batch: {
+      properties: {
+        items: { type: "array" },
+        settings: { type: "object", additionalProperties: true, properties: { name: { type: "string" } } },
+        labels: { additionalProperties: { type: "string" } }
+      }
+    }
+  });
+
+  expect(types).toContain("    schemas: never;");
+  expect(schemas).toContain("            items: unknown[];");
+  expect(schemas).toContain(
+    [
+      "            labels: {",
+      "                [key: string]: string;",
+      "            };",
+      "            settings: {",
+      "                name: string;",
+      "            } & {",
+      "                [key: string]: unknown;",
+      "            };"
+    ].join("\n")
+  );
+});

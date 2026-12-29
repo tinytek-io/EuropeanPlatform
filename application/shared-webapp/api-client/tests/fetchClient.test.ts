@@ -12,6 +12,25 @@ describe("the request", () => {
     expect(sentRequest().method).toBe("GET");
   });
 
+  test("leaves the empty items of a list out of the query", async () => {
+    const { sentRequest } = stubFetch();
+    const roles = ["Owner", null, undefined] as unknown as string[];
+
+    await createTestClient().GET("/users", { params: { query: { Roles: roles } } });
+
+    expect(sentRequest().url).toBe("https://api.test/users?Roles=Owner");
+  });
+
+  test("sends a body that is not an object as JSON", async () => {
+    const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
+    const body = "Ada" as unknown as { name: string };
+
+    await createTestClient().PUT("/users/{id}", { params: { path: { id: "7" } }, body });
+
+    expect(await sentRequest().text()).toBe('"Ada"');
+    expect(sentRequest().headers.get("Content-Type")).toBe("application/json");
+  });
+
   test("fills in and encodes path parameters", async () => {
     const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
 
@@ -196,6 +215,15 @@ describe("the result", () => {
     const result = await createTestClient().GET("/users");
 
     expect(result.error).toBe("Bad gateway");
+  });
+
+  test("is the text of a failed answer that claims another format but is not JSON", async () => {
+    const headers = { "Content-Type": "text/html" };
+    stubFetch(new Response("<h1>Bad gateway</h1>", { status: 502, headers }));
+
+    const result = await createTestClient().GET("/users");
+
+    expect(result.error).toBe("<h1>Bad gateway</h1>");
   });
 
   test("is the unchanged text of a plain text answer, even when it reads as JSON", async () => {

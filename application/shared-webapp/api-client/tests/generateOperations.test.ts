@@ -197,3 +197,60 @@ test("an upload is typed with a Blob for each file, which a File is", () => {
     ].join("\n")
   );
 });
+
+test("a response that is not a status code is quoted, and one without content says so", () => {
+  const types = generate({
+    "/api/a": { get: { operationId: "GetA", responses: { "2XX": problem, default: { description: "" } } } }
+  });
+
+  expect(types).toContain(
+    [
+      '            "2XX": {',
+      "                headers: {",
+      "                    [name: string]: unknown;",
+      "                };",
+      "                content: {",
+      '                    "application/json": components["schemas"]["Problem"];',
+      "                };",
+      "            };",
+      '            "default": {',
+      "                headers: {",
+      "                    [name: string]: unknown;",
+      "                };",
+      "                content?: never;",
+      "            };"
+    ].join("\n")
+  );
+});
+
+test("a parameter or a media type without a schema is unknown, and a parameter name is quoted when needed", () => {
+  const types = generate({
+    "/api/a": {
+      post: {
+        operationId: "PostA",
+        parameters: [
+          { name: "X-Trace-Id", in: "header", required: true },
+          { name: "filter", in: "query" }
+        ],
+        requestBody: { content: { "application/octet-stream": {} } },
+        responses: {}
+      }
+    }
+  });
+
+  expect(types).toContain(["            query?: {", "                filter?: unknown;", "            };"].join("\n"));
+  expect(types).toContain(
+    ["            header: {", '                "X-Trace-Id": unknown;', "            };"].join("\n")
+  );
+  expect(types).toContain(
+    ["        requestBody?: {", "            content: {", '                "application/octet-stream": unknown;'].join(
+      "\n"
+    )
+  );
+});
+
+test("an operation without responses or parameters is still written", () => {
+  const types = generate({ "/api/a": { get: { operationId: "GetA" } } });
+
+  expect(types).toContain(["        requestBody?: never;", "        responses: {", "        };"].join("\n"));
+});
