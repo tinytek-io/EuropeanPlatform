@@ -139,10 +139,7 @@ test("a path the generator cannot type correctly stops the generation", () => {
   const operation = { responses: { 200: { description: "" } } };
 
   expect(() => generate({ "/api/a": { get: operation } })).toThrow("The operation 'get /api/a' has no operationId");
-  expect(() => generate({ "/api/a": { parameters: [], get: { operationId: "A", ...operation } } })).toThrow(
-    "declares parameters on the path itself"
-  );
-  expect(() => generate({ "/api/a": { summary: "A" } })).toThrow("has unsupported entries: summary");
+  expect(() => generate({ "/api/a": { $ref: "#/a" } })).toThrow("has unsupported entries: $ref");
 });
 
 test("a parameter, request body or response the generator would leave out stops the generation", () => {

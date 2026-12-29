@@ -9,12 +9,13 @@ export type Schema = {
   description?: string;
   enum?: unknown[];
   format?: string;
-  items?: Schema;
+  items?: Schema | Schema[];
   nullable?: boolean;
   oneOf?: Schema[];
   properties?: Record<string, Schema>;
   required?: string[];
   type?: string;
+  "x-enumFlags"?: boolean;
   "x-enumNames"?: string[];
 };
 
@@ -37,8 +38,9 @@ export type Operation = {
 
 export type NamedOperation = Operation & { operationId: string };
 
-// A path item holds one operation per HTTP method, next to entries the generator does not support.
-export type PathItem = Record<string, Operation | undefined>;
+// A path item holds one operation per HTTP method and the parameters all of them share, next to entries the
+// generator leaves out or rejects.
+export type PathItem = { parameters?: Parameter[] } & Record<string, unknown>;
 
 export type OpenApiDocument = {
   openapi?: unknown;
@@ -46,10 +48,14 @@ export type OpenApiDocument = {
   components?: { schemas?: Record<string, Schema> };
 };
 
-export type EnumMember = { name: string; value: string };
+export type EnumMember = { name: string; value: string | number };
+
+// A flags enum is written as an enum for its members, but a value of it may combine several, so it is typed by the
+// kind of its values.
+export type NamedEnum = { members: EnumMember[]; valueType: "string" | "number"; isFlags: boolean };
 
 // What is collected while the types are written: the named enums, and the operations the paths point to.
 export type GenerationContext = {
-  enums: Map<string, EnumMember[]>;
+  enums: Map<string, NamedEnum>;
   operations: NamedOperation[];
 };

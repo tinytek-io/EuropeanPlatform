@@ -16,9 +16,32 @@ const knownSchemaKeywords = new Set([
   "oneOf",
   "properties",
   "required",
-  "type",
-  "x-abstract",
-  "x-enumNames"
+  "type"
+]);
+// Keywords that validate or describe a value without changing its type. NSwag writes them for validation attributes,
+// default values, obsolete members and inheritance. Extensions, which start with `x-`, are left out the same way.
+const keywordsWithoutType = new Set([
+  "default",
+  "deprecated",
+  "discriminator",
+  "example",
+  "exclusiveMaximum",
+  "exclusiveMinimum",
+  "maxItems",
+  "maxLength",
+  "maxProperties",
+  "maximum",
+  "minItems",
+  "minLength",
+  "minProperties",
+  "minimum",
+  "multipleOf",
+  "pattern",
+  "readOnly",
+  "title",
+  "uniqueItems",
+  "writeOnly",
+  "xml"
 ]);
 
 // One `name: type;` member with its comment, where the type may span several lines.
@@ -30,23 +53,26 @@ export function writeMember(
   context: GenerationContext,
   enumName?: string
 ): string[] {
-  const isEnum = enumName !== undefined && context.enums.has(enumName);
-  const lines = writeComment(schema, depth, isEnum);
-  // The schema of a named enum is checked like any other; only its values are replaced with the name of the enum.
+  const namedEnum = enumName === undefined ? undefined : context.enums.get(enumName);
+  const isEnum = namedEnum !== undefined && !namedEnum.isFlags;
+  const lines = writeComment(schema, depth, isEnum ? namedEnum.valueType : undefined);
+  // The schema of a named enum is checked like any other; only its values are replaced with the name of the enum,
+  // or with the kind of its values when they can be combined.
   const writtenType = writeType(schema, depth, context);
-  const type = isEnum ? (schema.nullable === true ? `${enumName} | null` : enumName) : writtenType;
+  const enumType = isEnum ? enumName : namedEnum?.valueType;
+  const type = enumType === undefined ? writtenType : schema.nullable === true ? `${enumType} | null` : enumType;
   const key = identifierPattern.test(name) ? name : JSON.stringify(name);
   lines.push(`${indent(depth)}${key}${isOptional ? "?" : ""}: ${type};`);
   return lines;
 }
 
-function writeComment(schema: Schema, depth: number, isEnum: boolean): string[] {
+function writeComment(schema: Schema, depth: number, enumValueType: string | undefined): string[] {
   const notes: string[] = [];
   if (typeof schema.format === "string") notes.push(`Format: ${schema.format}`);
   if (typeof schema.description === "string" && schema.description !== "")
     // A description may hold the characters that end a comment.
     notes.push(`@description ${schema.description.replaceAll("*/", "*\\/")}`);
-  if (isEnum) notes.push("@enum {string}");
+  if (enumValueType !== undefined) notes.push(`@enum {${enumValueType}}`);
   if (notes.length === 0) return [];
   if (notes.length === 1 && !notes[0].includes("\n")) return [`${indent(depth)}/** ${notes[0]} */`];
   return [
@@ -57,7 +83,9 @@ function writeComment(schema: Schema, depth: number, isEnum: boolean): string[] 
 }
 
 export function writeType(schema: Schema, depth: number, context: GenerationContext): string {
-  const unknownKeywords = Object.keys(schema).filter((keyword) => !knownSchemaKeywords.has(keyword));
+  const unknownKeywords = Object.keys(schema).filter(
+    (keyword) => !knownSchemaKeywords.has(keyword) && !keywordsWithoutType.has(keyword) && !keyword.startsWith("x-")
+  );
   if (unknownKeywords.length > 0) {
     throw new Error(`Unsupported schema keywords: ${unknownKeywords.join(", ")}.`);
   }
@@ -101,6 +129,9 @@ function writeNonNullableType(schema: Schema, depth: number, context: Generation
     case "boolean":
       return "boolean";
     case "array": {
+      if (Array.isArray(schema.items)) {
+        throw new Error("Unsupported schema keywords: items that is a list of schemas.");
+      }
       const itemType = writeType(schema.items ?? {}, depth, context);
       return `${parenthesize(itemType)}[]`;
     }

@@ -105,8 +105,7 @@ test("in a composition a property is optional unless the part requires it", () =
 
 test("an unsupported document or construct stops the generation with an error that names it", () => {
   expect(() => generateApiTypes({ openapi: "3.1.0" })).toThrow("Only OpenAPI 3.0 documents are supported");
-  expect(() => generate({ Level: { type: "integer", enum: [1, 2] } })).toThrow("The enum 'Level' is not a string enum");
-  expect(() => generate({ Range: { type: "integer", minimum: 1 } })).toThrow("Unsupported schema keywords: minimum");
+  expect(() => generate({ Range: { type: "integer", not: {} } })).toThrow("Unsupported schema keywords: not");
   expect(() => generate({ Link: { $ref: "other.json#/Link" } })).toThrow("Unsupported reference 'other.json#/Link'");
   expect(() => generate({ Nothing: { type: "null" } })).toThrow("Unsupported schema type 'null'");
   expect(() => generate({ Role: { type: "string", enum: ["not-a-name"] } })).toThrow("cannot be used as an identifier");
@@ -122,8 +121,8 @@ test("a nullable named enum keeps its null, and its schema is checked like any o
   const types = generate({ UserRole: { type: "string", enum: ["Member", "Owner"], nullable: true } });
 
   expect(types).toContain("        UserRole: UserRole | null;");
-  expect(() => generate({ UserRole: { type: "string", enum: ["Member"], maxLength: 6 } })).toThrow(
-    "Unsupported schema keywords: maxLength"
+  expect(() => generate({ UserRole: { type: "string", enum: ["Member"], not: {} } })).toThrow(
+    "Unsupported schema keywords: not"
   );
 });
 

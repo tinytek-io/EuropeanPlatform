@@ -3,13 +3,15 @@
 // the TypeScript compiler, so it keeps working whatever compiler the frontends use. Node runs these files as they
 // are, so they only use TypeScript syntax that can be erased.
 //
-// It covers what the platform's own APIs publish (NSwag output), not all of OpenAPI. A construct it does not know
-// stops the generation with an error that names it, so nothing is ever typed wrongly in silence.
+// It covers what NSwag writes for an API, not all of OpenAPI. Keywords that only validate or describe a value are
+// left out. Any other construct it does not know stops the generation with an error that names it, so nothing is
+// ever typed wrongly in silence.
 import type {
-  EnumMember,
   GenerationContext,
+  NamedEnum,
   NamedOperation,
   OpenApiDocument,
+  Operation,
   PathItem,
   Schema
 } from "./openApiDocument.ts";
@@ -19,6 +21,8 @@ import { compareNames, identifierPattern, indent, writeMember } from "./writeSch
 
 const httpMethods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 const parameterLocations = ["query", "header", "path", "cookie"];
+// Entries of a path that say nothing about its operations. Extensions, which start with `x-`, are left out too.
+const pathEntriesWithoutType = ["description", "parameters", "servers", "summary"];
 
 /** Turns a parsed OpenAPI 3.0 document into the content of the generated TypeScript file. */
 export function generateApiTypes(document: OpenApiDocument): string {
@@ -45,26 +49,32 @@ export function generateApiTypes(document: OpenApiDocument): string {
   return `${lines.join("\n")}\n`;
 }
 
-// A named string enum becomes a real `enum`, so the frontends can use its members as values.
-function collectEnums(schemas: Record<string, Schema>): Map<string, EnumMember[]> {
-  const enums = new Map<string, EnumMember[]>();
+// A named enum becomes a real `enum`, so the frontends can use its members as values. Its values are all strings or
+// all numbers, depending on how the API serializes the enum.
+function collectEnums(schemas: Record<string, Schema>): Map<string, NamedEnum> {
+  const enums = new Map<string, NamedEnum>();
   for (const [name, schema] of Object.entries(schemas)) {
     if (!Array.isArray(schema.enum)) continue;
     if (!identifierPattern.test(name)) {
       throw new Error(`The enum '${name}' cannot be used as an identifier.`);
     }
-    const values = schema.enum.filter((member) => typeof member === "string");
-    if (schema.type !== "string" || values.length !== schema.enum.length) {
-      throw new Error(`The enum '${name}' is not a string enum. Only string enums are supported.`);
+    const values = schema.enum.filter((member) => typeof member === "string" || typeof member === "number");
+    const valueType = typeof values[0] === "number" ? "number" : "string";
+    if (values.length !== schema.enum.length || values.some((value) => typeof value !== valueType)) {
+      throw new Error(`The enum '${name}' mixes kinds of values. Its values must all be strings or all be numbers.`);
     }
-    const memberNames = schema["x-enumNames"] ?? values;
+    const memberNames = schema["x-enumNames"] ?? (valueType === "string" ? values.map(String) : undefined);
+    if (memberNames === undefined) {
+      throw new Error(`The enum '${name}' has no member names, which an enum of numbers needs.`);
+    }
     if (memberNames.length !== values.length) {
       throw new Error(`The enum '${name}' has ${values.length} values but ${memberNames.length} names.`);
     }
-    enums.set(
-      name,
-      values.map((value, index) => ({ name: memberNames[index], value }))
-    );
+    enums.set(name, {
+      members: values.map((value, index) => ({ name: memberNames[index], value })),
+      valueType,
+      isFlags: schema["x-enumFlags"] === true
+    });
   }
   return enums;
 }
@@ -76,16 +86,13 @@ function writePaths(paths: Record<string, PathItem>, context: GenerationContext)
   const lines = ["export type paths = {"];
   for (const url of urls) {
     const pathItem = paths[url];
-    if (pathItem.parameters !== undefined) {
-      throw new Error(`The path '${url}' declares parameters on the path itself, which is not supported.`);
-    }
 
     lines.push(`${indent(1)}${JSON.stringify(url)}: {`);
     lines.push(`${indent(2)}parameters: {`);
     for (const location of parameterLocations) lines.push(`${indent(3)}${location}?: never;`);
     lines.push(`${indent(2)}};`);
     for (const method of httpMethods) {
-      const operation = pathItem[method];
+      const operation = pathItem[method] as Operation | undefined;
       if (operation === undefined) {
         lines.push(`${indent(2)}${method}?: never;`);
         continue;
@@ -96,10 +103,16 @@ function writePaths(paths: Record<string, PathItem>, context: GenerationContext)
       if (method === "trace") {
         throw new Error(`The operation 'trace ${url}' cannot be called: browsers do not send TRACE requests.`);
       }
-      context.operations.push(operation);
+      // The parameters of the path come first, so the operation's own win when it declares one again.
+      context.operations.push({
+        ...operation,
+        parameters: [...(pathItem.parameters ?? []), ...(operation.parameters ?? [])]
+      });
       lines.push(`${indent(2)}${method}: operations[${JSON.stringify(operation.operationId)}];`);
     }
-    const unknownKeys = Object.keys(pathItem).filter((key) => !httpMethods.includes(key));
+    const unknownKeys = Object.keys(pathItem).filter(
+      (key) => !httpMethods.includes(key) && !pathEntriesWithoutType.includes(key) && !key.startsWith("x-")
+    );
     if (unknownKeys.length > 0) {
       throw new Error(`The path '${url}' has unsupported entries: ${unknownKeys.join(", ")}.`);
     }
@@ -134,7 +147,7 @@ function writeComponents(schemas: Record<string, Schema>, context: GenerationCon
 
 function writeOperationsAndEnums(context: GenerationContext): string[] {
   const enumLines: string[] = [];
-  for (const [name, members] of [...context.enums].sort(([left], [right]) => compareNames(left, right))) {
+  for (const [name, { members }] of [...context.enums].sort(([left], [right]) => compareNames(left, right))) {
     enumLines.push(`export enum ${name} {`);
     members.forEach((member, index) => {
       if (!identifierPattern.test(member.name)) {
