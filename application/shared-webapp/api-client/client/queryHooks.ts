@@ -14,6 +14,7 @@ import type {
   HttpMethod,
   OperationOf,
   PathsWithMethod,
+  QueryDataOf,
   RequestInitOf,
   RequiredKeysOf,
   SuccessDataOf
@@ -40,13 +41,13 @@ export type QueryHooks<Paths> = {
   useQuery: <
     Method extends HttpMethod,
     Path extends PathsWithMethod<Paths, Method>,
-    SelectedData = SuccessDataOf<OperationOf<Paths, Path, Method>>
+    SelectedData = QueryDataOf<OperationOf<Paths, Path, Method>>
   >(
     method: Method,
     path: Path,
     ...rest: QueryArguments<
       RequestInitOf<OperationOf<Paths, Path, Method>>,
-      SuccessDataOf<OperationOf<Paths, Path, Method>>,
+      QueryDataOf<OperationOf<Paths, Path, Method>>,
       ErrorDataOf<OperationOf<Paths, Path, Method>>,
       SelectedData
     >

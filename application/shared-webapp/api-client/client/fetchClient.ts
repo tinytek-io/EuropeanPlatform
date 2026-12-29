@@ -14,7 +14,8 @@ export type MiddlewareErrorContext = MiddlewareRequestContext & { error: unknown
 
 /**
  * Hooks around every call. `onRequest` may replace the request, `onResponse` may replace the response, and
- * `onRequestError` sees a request that failed before any response arrived. Throwing from any of them fails the call.
+ * `onRequestError` sees a request that failed before its response was fully read, and may answer with a response of
+ * its own. Throwing from any of them fails the call.
  */
 export type Middleware = {
   onRequest?: (context: MiddlewareRequestContext) => MaybePromise<Request | undefined | void>;
@@ -44,6 +45,8 @@ export type FetchClient<Paths> = {
   POST: MethodFunction<Paths, "post">;
   DELETE: MethodFunction<Paths, "delete">;
   PATCH: MethodFunction<Paths, "patch">;
+  HEAD: MethodFunction<Paths, "head">;
+  OPTIONS: MethodFunction<Paths, "options">;
   /** Registers middleware. Requests pass through in the order registered, responses in the reverse order. */
   use: (...middleware: Middleware[]) => void;
 };
@@ -76,22 +79,30 @@ export function createFetchClient<Paths>(options: { baseUrl: string }): FetchCli
     );
 
     const responders = [...middlewares].reverse();
-    let response: Response;
-    try {
-      response = await fetch(request);
-    } catch (error) {
+    // A failure of the connection, whether before the answer arrives or while its body is read, goes to the error
+    // hooks. The call fails with it unless one of them answers with a response.
+    const recover = async (error: unknown) => {
       const recovered = await inOrder<Response | undefined>(responders, undefined, (middleware) =>
         middleware.onRequestError?.({ request, schemaPath, error })
       );
       if (recovered === undefined) throw error;
-      response = recovered;
-    }
+      return recovered;
+    };
 
+    let response = await fetch(request).catch(recover);
     response = await inOrder(responders, response, (middleware, current) =>
       middleware.onResponse?.({ request, schemaPath, response: current })
     );
 
-    const content = await readContent(response);
+    let text: string;
+    try {
+      text = await response.text();
+    } catch (error) {
+      response = await recover(error);
+      text = await response.text();
+    }
+
+    const content = parseContent(response, text);
     return response.ok ? { data: content, response } : { error: content, response };
   }
 
@@ -103,6 +114,8 @@ export function createFetchClient<Paths>(options: { baseUrl: string }): FetchCli
     POST: call("POST"),
     DELETE: call("DELETE"),
     PATCH: call("PATCH"),
+    HEAD: call("HEAD"),
+    OPTIONS: call("OPTIONS"),
     use: (...middleware: Middleware[]) => {
       middlewares.push(...middleware);
     }
@@ -142,13 +155,13 @@ function buildQuery(queryParameters: Record<string, unknown> = {}): string {
   return query === "" ? "" : `?${query}`;
 }
 
-// An answer without a body (204, or an empty 200) is undefined. A failed answer that is not JSON is returned as
-// text, as a proxy or gateway may have written it. A successful answer must be JSON: anything else (the HTML of a
-// fallback page, say) is not the data the types promise, so it fails the call.
-async function readContent(response: Response): Promise<unknown> {
-  if (response.status === 204) return undefined;
-  const text = await response.text();
-  if (text === "") return undefined;
+// An answer without a body (204, or an empty 200) is undefined, and plain text is returned as it is. A failed answer
+// that is not JSON is returned as text, as a proxy or gateway may have written it. Any other successful answer must
+// be JSON: anything else (the HTML of a fallback page, say) is not the data the types promise, so it fails the call.
+function parseContent(response: Response, text: string): unknown {
+  if (response.status === 204 || text === "") return undefined;
+  const mediaType = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+  if (mediaType === "text/plain") return text;
   try {
     return JSON.parse(text);
   } catch {

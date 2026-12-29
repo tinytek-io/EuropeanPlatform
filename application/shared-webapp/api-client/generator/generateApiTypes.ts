@@ -90,6 +90,9 @@ function writePaths(paths: Record<string, PathItem>, context: GenerationContext)
       if (!isNamed(operation)) {
         throw new Error(`The operation '${method} ${url}' has no operationId.`);
       }
+      if (method === "trace") {
+        throw new Error(`The operation 'trace ${url}' cannot be called: browsers do not send TRACE requests.`);
+      }
       context.operations.push(operation);
       lines.push(`${indent(2)}${method}: operations[${JSON.stringify(operation.operationId)}];`);
     }

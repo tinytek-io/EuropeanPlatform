@@ -65,6 +65,16 @@ describe("the request", () => {
   });
 });
 
+test("HEAD and OPTIONS requests can be sent", async () => {
+  const { fetchMock } = stubFetch(new Response(null, { status: 200 }));
+  const client = createTestClient() as unknown as Record<string, (path: string) => Promise<unknown>>;
+
+  await client.HEAD("/users");
+  await client.OPTIONS("/users");
+
+  expect(fetchMock.mock.calls.map(([request]) => request.method)).toEqual(["HEAD", "OPTIONS"]);
+});
+
 describe("the result", () => {
   test("is the parsed data of a successful answer", async () => {
     stubFetch(json({ users: [{ id: "1", name: "Ada" }] }));
@@ -101,8 +111,17 @@ describe("the result", () => {
     expect(result.error).toBe("Bad gateway");
   });
 
+  test("is the unchanged text of a plain text answer, even when it reads as JSON", async () => {
+    stubFetch(new Response("123", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } }));
+
+    const result = await createTestClient().GET("/users");
+
+    expect(result.data).toBe("123");
+  });
+
   test("fails the call when a successful answer is not JSON", async () => {
-    stubFetch(new Response("<!doctype html><title>App</title>", { status: 200 }));
+    const headers = { "Content-Type": "text/html" };
+    stubFetch(new Response("<!doctype html><title>App</title>", { status: 200, headers }));
 
     await expect(createTestClient().GET("/users")).rejects.toThrow("is not JSON");
   });

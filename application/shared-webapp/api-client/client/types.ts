@@ -6,7 +6,7 @@
  */
 
 /** The methods the client can send. */
-export type HttpMethod = "get" | "put" | "post" | "delete" | "patch";
+export type HttpMethod = "get" | "put" | "post" | "delete" | "patch" | "head" | "options";
 
 type SuccessStatus = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | "2XX";
 
@@ -54,6 +54,11 @@ export type RequestInitOf<Operation> = ParametersOption<Operation> &
 export type SuccessDataOf<Operation> = Operation extends { responses: infer Responses }
   ? ContentOf<Responses[keyof Responses & SuccessStatus]>
   : unknown;
+
+/** The data of a query. TanStack Query does not accept undefined as data, so an answer without a body is null. */
+export type QueryDataOf<Operation> =
+  | Exclude<SuccessDataOf<Operation>, undefined>
+  | (undefined extends SuccessDataOf<Operation> ? null : never);
 
 /** What an operation answers with when it fails. */
 export type ErrorDataOf<Operation> = Operation extends { responses: infer Responses }

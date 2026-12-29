@@ -101,3 +101,16 @@ test("a middleware can answer a request error with a response", async () => {
 
   expect(result.data).toEqual({ users: [] });
 });
+
+test("a connection that fails while the body is read goes to the error middleware", async () => {
+  const brokenBody = new ReadableStream({ start: (controller) => controller.error(new TypeError("network error")) });
+  rs.stubGlobal("fetch", rs.fn().mockResolvedValue(new Response(brokenBody, { status: 200 })));
+  const client = createTestClient();
+  const onRequestError = rs.fn(() => {
+    throw new Error("The server could not be reached.");
+  });
+  client.use({ onRequestError });
+
+  await expect(client.GET("/users")).rejects.toThrow("The server could not be reached.");
+  expect(onRequestError.mock.calls).toHaveLength(1);
+});

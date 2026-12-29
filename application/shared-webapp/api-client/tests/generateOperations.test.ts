@@ -160,3 +160,16 @@ test("a parameter, request body or response the generator would leave out stops 
     "The response 200 of 'GetA' is a reference"
   );
 });
+
+test("an operation whose id is not an identifier is written with a quoted name", () => {
+  const types = generate({ "/api/a": { get: { operationId: "get-a", responses: { 200: { description: "" } } } } });
+
+  expect(types).toContain('get: operations["get-a"];');
+  expect(types).toContain('    "get-a": {');
+});
+
+test("a TRACE operation stops the generation, as a browser cannot send it", () => {
+  const trace = { operationId: "TraceA", responses: { 200: { description: "" } } };
+
+  expect(() => generate({ "/api/a": { trace } })).toThrow("The operation 'trace /api/a' cannot be called");
+});

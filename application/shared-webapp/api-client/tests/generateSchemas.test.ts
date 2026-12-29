@@ -117,3 +117,12 @@ test("a description cannot end the comment it is written in", () => {
 
   expect(types).toContain("/** @description a *\\/ b */");
 });
+
+test("a nullable named enum keeps its null, and its schema is checked like any other", () => {
+  const types = generate({ UserRole: { type: "string", enum: ["Member", "Owner"], nullable: true } });
+
+  expect(types).toContain("        UserRole: UserRole | null;");
+  expect(() => generate({ UserRole: { type: "string", enum: ["Member"], maxLength: 6 } })).toThrow(
+    "Unsupported schema keywords: maxLength"
+  );
+});

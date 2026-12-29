@@ -32,7 +32,9 @@ export function writeMember(
 ): string[] {
   const isEnum = enumName !== undefined && context.enums.has(enumName);
   const lines = writeComment(schema, depth, isEnum);
-  const type = isEnum ? enumName : writeType(schema, depth, context);
+  // The schema of a named enum is checked like any other; only its values are replaced with the name of the enum.
+  const writtenType = writeType(schema, depth, context);
+  const type = isEnum ? (schema.nullable === true ? `${enumName} | null` : enumName) : writtenType;
   const key = identifierPattern.test(name) ? name : JSON.stringify(name);
   lines.push(`${indent(depth)}${key}${isOptional ? "?" : ""}: ${type};`);
   return lines;

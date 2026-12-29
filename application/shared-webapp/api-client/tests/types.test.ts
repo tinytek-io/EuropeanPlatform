@@ -36,7 +36,9 @@ export function typeChecks() {
   const users: User[] | undefined = api.useQuery("get", "/users").data?.users;
   const selected: number | undefined = api.useQuery("get", "/users", {}, { select: (data) => data.users.length }).data;
   api.useMutation("put", "/users/{id}").mutate({ params: { path: { id: "1" } }, body: { name: "Ada" } });
-  return [users, selected];
+  // A query of an operation that answers without a body holds null, not undefined.
+  const empty: null | undefined = api.useQuery("delete", "/users/{id}", { params: { path: { id: "1" } } }).data;
+  return [users, selected, empty];
 }
 
 test("the data and the error of a call are typed from the API", async () => {

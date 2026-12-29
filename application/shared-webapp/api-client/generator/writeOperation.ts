@@ -7,7 +7,10 @@ const parameterLocations = ["query", "header", "path", "cookie"];
 
 export function writeOperation(operation: NamedOperation, context: GenerationContext): string[] {
   rejectUnsupported(operation);
-  const lines = [`${indent(1)}${operation.operationId}: {`, `${indent(2)}parameters: {`];
+  const name = identifierPattern.test(operation.operationId)
+    ? operation.operationId
+    : JSON.stringify(operation.operationId);
+  const lines = [`${indent(1)}${name}: {`, `${indent(2)}parameters: {`];
 
   for (const location of parameterLocations) {
     // A document can list one parameter twice in the same location; it is one member.
