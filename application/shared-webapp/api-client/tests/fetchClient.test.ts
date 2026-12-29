@@ -40,14 +40,90 @@ describe("the request", () => {
     await expect(sentRequest().json()).resolves.toEqual({ name: "Ada" });
   });
 
-  test("sends form data as multipart and lets the runtime set the boundary", async () => {
+  test("keeps the content type the caller chose for a body", async () => {
     const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
-    const formData = new FormData();
-    formData.append("name", "Ada");
 
     await createTestClient().PUT("/users/{id}", {
       params: { path: { id: "1" } },
-      body: formData as unknown as { name: string }
+      body: { name: "Ada" },
+      headers: { "Content-Type": "application/merge-patch+json" }
+    });
+
+    expect(sentRequest().headers.get("Content-Type")).toBe("application/merge-patch+json");
+  });
+
+  test("sends header parameters as headers and leaves empty ones out", async () => {
+    const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
+    const upload = { params: { path: { id: "1" }, header: { "X-Upload-Token": "abc" } }, body: new FormData() };
+
+    await createTestClient().POST("/users/{id}/avatar", upload);
+    expect(sentRequest().headers.get("X-Upload-Token")).toBe("abc");
+
+    const { sentRequest: second } = stubFetch(new Response(null, { status: 200 }));
+    await createTestClient().POST("/users/{id}/avatar", {
+      params: { path: { id: "1" }, header: { "X-Upload-Token": undefined } },
+      body: new FormData()
+    });
+    expect(second().headers.has("X-Upload-Token")).toBe(false);
+  });
+
+  test("fails the call when a path parameter has no value, instead of sending the placeholder", async () => {
+    const { fetchMock } = stubFetch();
+    const client = createTestClient() as unknown as Record<string, (path: string, init?: object) => Promise<unknown>>;
+
+    await expect(client.DELETE("/users/{id}", { params: { path: {} } })).rejects.toThrow(
+      "The path parameter 'id' of '/users/{id}' has no value."
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("an upload", () => {
+  const avatar = new File(["png"], "avatar.png", { type: "image/png" });
+
+  test("is sent as multipart when the body holds a file, which keeps its name and type", async () => {
+    const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
+
+    await createTestClient().POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: { file: avatar } });
+
+    expect(sentRequest().headers.get("Content-Type")).toMatch(/^multipart\/form-data; boundary=/);
+    const file = (await sentRequest().formData()).get("file") as File;
+    expect(file.name).toBe("avatar.png");
+    expect(file.type).toBe("image/png");
+    await expect(file.text()).resolves.toBe("png");
+  });
+
+  test("sends a list as one part per item and the other fields as text, and leaves empty fields out", async () => {
+    const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
+    const files = [new File(["a"], "a.txt"), new File(["b"], "b.txt")];
+
+    await createTestClient().POST("/documents", { body: { files, title: "Report", pages: 2, note: null } });
+
+    const formData = await sentRequest().formData();
+    expect(formData.getAll("files").map((file) => (file as File).name)).toEqual(["a.txt", "b.txt"]);
+    expect(formData.get("title")).toBe("Report");
+    expect(formData.get("pages")).toBe("2");
+    expect(formData.has("note")).toBe(false);
+  });
+
+  test("takes form data as it is and lets the runtime set the boundary", async () => {
+    const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
+    const formData = new FormData();
+    formData.append("title", "Report");
+
+    await createTestClient().POST("/notes", { body: formData });
+
+    expect(sentRequest().headers.get("Content-Type")).toMatch(/^multipart\/form-data; boundary=/);
+    expect((await sentRequest().formData()).get("title")).toBe("Report");
+  });
+
+  test("does not let a content type of the caller hide the boundary", async () => {
+    const { sentRequest } = stubFetch(new Response(null, { status: 200 }));
+
+    await createTestClient().POST("/users/{id}/avatar", {
+      params: { path: { id: "1" } },
+      body: { file: avatar },
+      headers: { "Content-Type": "multipart/form-data" }
     });
 
     expect(sentRequest().headers.get("Content-Type")).toMatch(/^multipart\/form-data; boundary=/);

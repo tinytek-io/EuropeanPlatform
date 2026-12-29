@@ -29,6 +29,18 @@ export type OperationOf<Paths, Path extends keyof Paths, Method extends HttpMeth
 // The body of whichever media type the operation declares. The APIs declare one per operation.
 type ContentOf<Container> = Container extends { content: infer Content } ? Content[keyof Content] : undefined;
 
+// The fields of an upload are given as an object or as form data. The client only sends an object as multipart when
+// it holds a file, so a form without a file field must be given as form data.
+type FileFieldsOf<Fields> = {
+  [Name in keyof Fields]-?: [Extract<Fields[Name], Blob | Blob[]>] extends [never] ? never : Name;
+}[keyof Fields];
+
+type BodyOf<RequestBody> = RequestBody extends { content: { "multipart/form-data": infer Fields } }
+  ? [FileFieldsOf<Fields>] extends [never]
+    ? FormData
+    : Fields | FormData
+  : ContentOf<RequestBody>;
+
 type ParametersOption<Operation> = Operation extends { parameters: infer Parameters }
   ? RequiredKeysOf<Parameters> extends never
     ? { params?: Parameters }
@@ -36,11 +48,11 @@ type ParametersOption<Operation> = Operation extends { parameters: infer Paramet
   : { params?: never };
 
 type BodyOption<Operation> = Operation extends { requestBody: infer RequestBody }
-  ? { body: ContentOf<RequestBody> }
+  ? { body: BodyOf<RequestBody> }
   : Operation extends { requestBody?: infer RequestBody }
     ? [RequestBody] extends [never | undefined]
       ? { body?: never }
-      : { body?: ContentOf<Exclude<RequestBody, undefined>> }
+      : { body?: BodyOf<Exclude<RequestBody, undefined>> }
     : { body?: never };
 
 /** What a call to an operation is given: its parameters and its body, typed from the API. */

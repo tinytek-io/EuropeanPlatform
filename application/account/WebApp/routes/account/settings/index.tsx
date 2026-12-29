@@ -1,5 +1,3 @@
-import type { FileUploadMutation } from "@repo/ui/types/FileUpload";
-
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { AppLayout } from "@repo/ui/components/AppLayout";
@@ -72,9 +70,7 @@ export function AccountSettings() {
   >({
     mutationFn: async (data) => {
       if (selectedLogoFile) {
-        const formData = new FormData();
-        formData.append("file", selectedLogoFile);
-        await (updateTenantLogoMutation as unknown as FileUploadMutation).mutateAsync({ body: formData });
+        await updateTenantLogoMutation.mutateAsync({ body: { file: selectedLogoFile } });
       } else if (removeLogoFlag) {
         await removeTenantLogoMutation.mutateAsync({});
       }

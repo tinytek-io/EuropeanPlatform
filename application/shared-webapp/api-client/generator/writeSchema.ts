@@ -93,7 +93,8 @@ function writeNonNullableType(schema: Schema, depth: number, context: Generation
 
   switch (schema.type) {
     case "string":
-      return "string";
+      // A file, as an upload sends it. A File is a Blob.
+      return schema.format === "binary" ? "Blob" : "string";
     case "integer":
     case "number":
       return "number";

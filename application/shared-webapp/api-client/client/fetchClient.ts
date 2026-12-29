@@ -61,18 +61,16 @@ export function createFetchClient<Paths>(options: { baseUrl: string }): FetchCli
       if (value !== undefined && value !== null) headers.set(name, String(value));
     }
 
-    const isFormData = init.body instanceof FormData;
-    if (init.body !== undefined && !isFormData && !headers.has("Content-Type")) {
+    const body = serializeBody(init.body);
+    if (body instanceof FormData) {
+      // The runtime writes the content type of form data itself, as only it knows the boundary between the parts.
+      headers.delete("Content-Type");
+    } else if (body !== undefined && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
 
-    let request = new Request(baseUrl + buildPath(schemaPath, init.params?.path) + buildQuery(init.params?.query), {
-      method,
-      headers,
-      // The browser sets the multipart boundary itself for form data.
-      body: init.body === undefined ? undefined : isFormData ? (init.body as FormData) : JSON.stringify(init.body),
-      signal: init.signal
-    });
+    const url = baseUrl + buildPath(schemaPath, init.params?.path) + buildQuery(init.params?.query);
+    let request = new Request(url, { method, headers, body, signal: init.signal });
 
     request = await inOrder(middlewares, request, (middleware, current) =>
       middleware.onRequest?.({ request: current, schemaPath })
@@ -134,11 +132,32 @@ function inOrder<T>(
   }, Promise.resolve(initial));
 }
 
+// A body that holds a file is an upload and is sent as multipart form data, as is form data itself. Any other body
+// is sent as JSON.
+function serializeBody(body: unknown): FormData | string | undefined {
+  if (body === undefined || body instanceof FormData) return body;
+  if (typeof body !== "object" || body === null) return JSON.stringify(body);
+  const fields = Object.entries(body).map(([name, value]) => [name, Array.isArray(value) ? value : [value]] as const);
+  if (!fields.some(([, items]) => items.some((item) => item instanceof Blob))) return JSON.stringify(body);
+
+  // Empty fields are left out, a list is sent as one part per item, and what is not a file is sent as text.
+  const formData = new FormData();
+  for (const [name, items] of fields) {
+    for (const item of items) {
+      if (item !== undefined && item !== null) formData.append(name, item instanceof Blob ? item : String(item));
+    }
+  }
+  return formData;
+}
+
 // "/users/{id}" with { id: "usr_1" } becomes "/users/usr_1".
 function buildPath(schemaPath: string, pathParameters: Record<string, unknown> = {}): string {
-  return schemaPath.replace(/\{([^}]+)\}/g, (placeholder, name: string) => {
+  return schemaPath.replace(/\{([^}]+)\}/g, (_placeholder, name: string) => {
     const value = pathParameters[name];
-    return value === undefined || value === null ? placeholder : encodeURIComponent(String(value));
+    if (value === undefined || value === null) {
+      throw new Error(`The path parameter '${name}' of '${schemaPath}' has no value.`);
+    }
+    return encodeURIComponent(String(value));
   });
 }
 

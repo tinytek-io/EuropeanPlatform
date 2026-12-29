@@ -42,6 +42,31 @@ export type paths = {
       };
     };
   };
+  "/users/{id}/avatar": {
+    post: {
+      parameters: { query?: never; header?: { "X-Upload-Token"?: string }; path: { id: string }; cookie?: never };
+      requestBody: { content: { "multipart/form-data": { file: Blob | null } } };
+      responses: { 200: { headers: { [name: string]: unknown }; content?: never } };
+    };
+  };
+  "/documents": {
+    post: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody: {
+        content: {
+          "multipart/form-data": { files: Blob[]; title: string; pages: number; note?: string | null };
+        };
+      };
+      responses: { 200: { headers: { [name: string]: unknown }; content?: never } };
+    };
+  };
+  "/notes": {
+    post: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody: { content: { "multipart/form-data": { title: string } } };
+      responses: { 200: { headers: { [name: string]: unknown }; content?: never } };
+    };
+  };
 };
 
 export type User = { id: string; name: string };

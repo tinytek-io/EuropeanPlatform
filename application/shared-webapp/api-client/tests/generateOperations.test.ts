@@ -173,3 +173,30 @@ test("a TRACE operation stops the generation, as a browser cannot send it", () =
 
   expect(() => generate({ "/api/a": { trace } })).toThrow("The operation 'trace /api/a' cannot be called");
 });
+
+test("an upload is typed with a Blob for each file, which a File is", () => {
+  const types = generate({
+    "/api/users/me/update-avatar": {
+      post: {
+        operationId: "UpdateAvatar",
+        requestBody: {
+          content: {
+            "multipart/form-data": {
+              schema: { type: "object", properties: { file: { type: "string", format: "binary", nullable: true } } }
+            }
+          }
+        },
+        responses: { 200: { description: "" } }
+      }
+    }
+  });
+
+  expect(types).toContain(
+    [
+      '                "multipart/form-data": {',
+      "                    /** Format: binary */",
+      "                    file: Blob | null;",
+      "                };"
+    ].join("\n")
+  );
+});

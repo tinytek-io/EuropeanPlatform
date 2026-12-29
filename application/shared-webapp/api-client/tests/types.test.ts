@@ -26,6 +26,12 @@ export function typeChecks() {
   void client.PUT("/users/{id}", { params: { path: { id: "1" } }, body: { title: "Ada" } });
   // @ts-expect-error a body on an operation that takes none
   void client.DELETE("/users/{id}", { params: { path: { id: "1" } }, body: { name: "Ada" } });
+  // @ts-expect-error a file field that is given a text
+  void client.POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: { file: "avatar.png" } });
+  // @ts-expect-error form data for an operation that takes JSON
+  void client.PUT("/users/{id}", { params: { path: { id: "1" } }, body: new FormData() });
+  // @ts-expect-error a form without a file field is only sent as multipart when it is given as form data
+  void client.POST("/notes", { body: { title: "Report" } });
 
   // @ts-expect-error an unknown path
   api.useQuery("get", "/does-not-exist");
@@ -36,6 +42,11 @@ export function typeChecks() {
   const users: User[] | undefined = api.useQuery("get", "/users").data?.users;
   const selected: number | undefined = api.useQuery("get", "/users", {}, { select: (data) => data.users.length }).data;
   api.useMutation("put", "/users/{id}").mutate({ params: { path: { id: "1" } }, body: { name: "Ada" } });
+  // An upload takes its fields as an object, or as form data.
+  const file = new File([], "avatar.png");
+  void client.POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: { file } });
+  void client.POST("/users/{id}/avatar", { params: { path: { id: "1" } }, body: new FormData() });
+  api.useMutation("post", "/users/{id}/avatar").mutate({ params: { path: { id: "1" } }, body: { file } });
   // A query of an operation that answers without a body holds null, not undefined.
   const empty: null | undefined = api.useQuery("delete", "/users/{id}", { params: { path: { id: "1" } } }).data;
   return [users, selected, empty];
