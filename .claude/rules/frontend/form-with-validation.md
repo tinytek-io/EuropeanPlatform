@@ -84,4 +84,4 @@ function InviteUserDialogBody({ onClose }: { onClose: () => void }) {
 }
 ```
 
-Note: .NET endpoints generate `*.Api.json` on backend build; the `@repo/api-client` generator turns it into `api.generated.d.ts`. Backend contract changes need both builds.
+Note: the backend build writes `<system>.openapi.jsonc`, and the frontend reads its API types straight from it through the `@repo/api-client` content mapper. A backend contract change shows up in the frontend type check after the backend build.

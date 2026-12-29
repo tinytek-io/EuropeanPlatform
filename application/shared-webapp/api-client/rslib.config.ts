@@ -4,7 +4,15 @@ import { defineConfig } from "@rslib/core";
 export default defineConfig({
   source: {
     entry: {
-      index: ["./**/*.tsx", "./**/*.ts", "!*.config.ts", "!tests/**", "!generator/**", "!node_modules/**", "!dist/**"]
+      index: [
+        "./**/*.tsx",
+        "./**/*.ts",
+        "!*.config.ts",
+        "!tests/**",
+        "!generator/contentMapper.ts",
+        "!node_modules/**",
+        "!dist/**"
+      ]
     }
   },
   lib: [

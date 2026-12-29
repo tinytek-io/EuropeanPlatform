@@ -4,7 +4,7 @@
   "globalDependencies": ["platform-settings.jsonc"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "shared/lib/api/*.Api.json", "shared/lib/api/*.Api_*.json"],
+      "inputs": ["$TURBO_DEFAULT$", "shared/lib/api/*.openapi.jsonc"],
       "outputs": ["dist/**", "tests/test-results/**"],
       "dependsOn": ["^build", "update-translations"]
     },
@@ -39,8 +39,8 @@
     },
     "dev:setup": {
       "dependsOn": ["^dev:setup", "@repo/emails#build"],
-      "inputs": ["$TURBO_DEFAULT$", "shared/lib/api/*.Api.json", "shared/lib/api/*.Api_*.json"],
-      "outputs": ["dist/**", "shared/lib/api/*.generated.d.ts"]
+      "inputs": ["$TURBO_DEFAULT$", "shared/lib/api/*.openapi.jsonc"],
+      "outputs": ["dist/**"]
     },
     "format": {
       "dependsOn": ["^format"],

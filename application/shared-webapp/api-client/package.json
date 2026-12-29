@@ -3,9 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "bin": {
-    "generate-api-types": "./generator/cli.ts"
-  },
   "files": [
     "dist",
     "generator"
@@ -29,5 +26,16 @@
   },
   "devDependencies": {
     "@repo/config": "*"
+  },
+  "typescript": {
+    "contentMapper": {
+      "exec": [
+        "node",
+        "./generator/contentMapper.ts"
+      ],
+      "extensions": [
+        ".openapi.jsonc"
+      ]
+    }
   }
 }

@@ -20,9 +20,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import type { components } from "@/shared/lib/api/api.generated";
-
-import { api } from "@/shared/lib/api/client";
+import { type components, api } from "@/shared/lib/api/client";
 
 import { BillingInfoFormFields } from "./BillingInfoFormFields";
 import { useCountryOptions } from "./CountrySelect";

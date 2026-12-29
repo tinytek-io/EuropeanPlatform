@@ -2,6 +2,7 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "display": "WebApp configuration",
   "extends": "./base.json",
+  "contentMappers": [{ "package": "@repo/api-client" }],
   "compilerOptions": {
     "allowJs": true,
     "declaration": false,

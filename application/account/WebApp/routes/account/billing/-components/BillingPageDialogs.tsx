@@ -1,7 +1,6 @@
 import { t } from "@lingui/core/macro";
 
-import type { components } from "@/shared/lib/api/api.generated";
-import type { SubscriptionPlan } from "@/shared/lib/api/client";
+import type { components, SubscriptionPlan } from "@/shared/lib/api/client";
 
 import { CancelDowngradeDialog } from "./CancelDowngradeDialog";
 import { CheckoutDialog } from "./CheckoutDialog";

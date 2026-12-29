@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { HashIcon, MailIcon, MapPinIcon, UserIcon } from "lucide-react";
 
-import type { components } from "@/shared/lib/api/api.generated";
+import type { components } from "@/shared/lib/api/client";
 
 type BillingInfo = components["schemas"]["BillingInfo"];
 

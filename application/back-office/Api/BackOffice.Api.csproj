@@ -6,9 +6,9 @@
         <RootNamespace>BackOffice.Api</RootNamespace>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <!-- The back-office owns its SPA contract: the single OpenAPI document feeds the WebApp's
-             API types generation. -->
-        <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)\..\WebApp\shared\lib\api\</OpenApiDocumentsDirectory>
+        <!-- The back-office owns its SPA contract: the single OpenAPI document gives the WebApp its
+             API types. -->
+        <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)\obj\openapi\</OpenApiDocumentsDirectory>
         <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
         <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
         <!-- Aspire's container publish is a self-contained linux-x64 build, whose assembly layout the
@@ -56,5 +56,13 @@
             <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
         </Content>
     </ItemGroup>
+
+    <!--
+        The WebApp reads its API types straight from this document through the TypeScript content mapper,
+        which the compiler does not run for a file ending in .json.
+    -->
+    <Target Name="CopyOpenApiDocumentToWebApp" AfterTargets="GenerateOpenApiDocuments" Condition="'$(OpenApiGenerateDocuments)' == 'true'">
+        <Copy SourceFiles="$(OpenApiDocumentsDirectory)BackOffice.Api.json" DestinationFiles="..\WebApp\shared\lib\api\back-office.openapi.jsonc" SkipUnchangedFiles="true"/>
+    </Target>
 
 </Project>

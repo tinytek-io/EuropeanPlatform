@@ -218,7 +218,7 @@ public sealed partial class DeployCommand : Command
 
         // The SPA builds type their API clients from the OpenAPI documents the backend build writes, which are
         // git-ignored, so a fresh checkout builds the backend first (found live: the first deploy from a fresh worktree
-        // stopped here on a missing Main.Api.json). The Aspire pipeline builds the container images itself later.
+        // stopped here on a missing API document). The Aspire pipeline builds the container images itself later.
         var solutionFile = SelfContainedSystemHelper.GetSolutionFile(null);
         var backendBuildResult = await ProcessHelper.ExecuteQuietlyAsync($"dotnet build {solutionFile.Name}", solutionFile.Directory?.FullName);
         if (!backendBuildResult.Success)

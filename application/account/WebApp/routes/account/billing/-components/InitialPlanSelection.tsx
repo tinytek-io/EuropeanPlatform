@@ -1,10 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { AppLayout } from "@repo/ui/components/AppLayout";
 
-import type { components } from "@/shared/lib/api/api.generated";
-import type { SubscriptionPlan } from "@/shared/lib/api/client";
-
-import { SubscriptionPlan as Plans } from "@/shared/lib/api/client";
+import { type components, type SubscriptionPlan, SubscriptionPlan as Plans } from "@/shared/lib/api/client";
 
 import { getFormattedPrice, PlanCard } from "./PlanCard";
 import { StripeNotConfiguredBanner } from "./SubscriptionBanner";
