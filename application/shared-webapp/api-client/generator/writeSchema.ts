@@ -42,7 +42,8 @@ function writeComment(schema: Schema, depth: number, isEnum: boolean): string[] 
   const notes: string[] = [];
   if (typeof schema.format === "string") notes.push(`Format: ${schema.format}`);
   if (typeof schema.description === "string" && schema.description !== "")
-    notes.push(`@description ${schema.description}`);
+    // A description may hold the characters that end a comment.
+    notes.push(`@description ${schema.description.replaceAll("*/", "*\\/")}`);
   if (isEnum) notes.push("@enum {string}");
   if (notes.length === 0) return [];
   if (notes.length === 1 && !notes[0].includes("\n")) return [`${indent(depth)}/** ${notes[0]} */`];

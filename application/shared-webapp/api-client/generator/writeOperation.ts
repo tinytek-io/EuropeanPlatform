@@ -6,10 +6,11 @@ import { compareNames, identifierPattern, indent, writeType } from "./writeSchem
 const parameterLocations = ["query", "header", "path", "cookie"];
 
 export function writeOperation(operation: NamedOperation, context: GenerationContext): string[] {
+  rejectUnsupported(operation);
   const lines = [`${indent(1)}${operation.operationId}: {`, `${indent(2)}parameters: {`];
 
   for (const location of parameterLocations) {
-    // A document can list one parameter twice (a route value that is also bound to a query object); it is one member.
+    // A document can list one parameter twice in the same location; it is one member.
     const byName = new Map<string, Parameter>();
     for (const parameter of operation.parameters ?? []) {
       if (parameter.in === location) byName.set(parameter.name, parameter);
@@ -51,6 +52,30 @@ export function writeOperation(operation: NamedOperation, context: GenerationCon
   }
   lines.push(`${indent(2)}};`, `${indent(1)}};`);
   return lines;
+}
+
+// Parameters, request bodies and responses must be written out in the operation. One that points elsewhere, or a
+// parameter in a place the types have no member for, would be left out of the types without a word.
+function rejectUnsupported(operation: NamedOperation): void {
+  const name = operation.operationId;
+  for (const parameter of operation.parameters ?? []) {
+    if (parameter.$ref !== undefined) {
+      throw new Error(`The operation '${name}' has a parameter that is a reference, which is not supported.`);
+    }
+    if (!parameterLocations.includes(parameter.in)) {
+      throw new Error(
+        `The parameter '${parameter.name}' of '${name}' is in '${parameter.in}', which is not supported.`
+      );
+    }
+  }
+  if (operation.requestBody?.$ref !== undefined) {
+    throw new Error(`The operation '${name}' has a request body that is a reference, which is not supported.`);
+  }
+  for (const [statusCode, response] of Object.entries(operation.responses ?? {})) {
+    if (response.$ref !== undefined) {
+      throw new Error(`The response ${statusCode} of '${name}' is a reference, which is not supported.`);
+    }
+  }
 }
 
 function writeContent(content: Content, depth: number, context: GenerationContext): string[] {

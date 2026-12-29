@@ -48,6 +48,12 @@ public class TestCommand : Command
     {
         // Without --backend or --frontend both run, unless an option that only scopes backend tests was given.
         var isBackendScoped = selfContainedSystem is not null || gateway || filter is not null;
+        if (frontend && !backend && isBackendScoped)
+        {
+            AnsiConsole.MarkupLine("[red]Error: --self-contained-system, --gateway and --filter only apply to backend tests and cannot be combined with --frontend alone.[/]");
+            Environment.Exit(1);
+        }
+
         var noFlags = !backend && !frontend;
         var testBackend = backend || noFlags;
         var testFrontend = frontend || (noFlags && !isBackendScoped);

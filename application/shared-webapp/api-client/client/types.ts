@@ -5,16 +5,21 @@
  * `responses`, and whatever an operation does not have is declared as an optional `never`.
  */
 
-export type HttpMethod = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace";
+/** The methods the client can send. */
+export type HttpMethod = "get" | "put" | "post" | "delete" | "patch";
 
 type SuccessStatus = 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | "2XX";
 
 /** The keys of an object type that must be given. */
 export type RequiredKeysOf<T> = { [K in keyof T]-?: object extends Pick<T, K> ? never : K }[keyof T];
 
-/** The URLs of an API that can be called with the given method. */
+/** The URLs of an API that can be called with the given method. An API without paths has none. */
 export type PathsWithMethod<Paths, Method extends HttpMethod> = {
-  [Path in keyof Paths]: Paths[Path] extends Record<Method, unknown> ? Path : never;
+  [Path in keyof Paths]: [Paths[Path]] extends [never]
+    ? never
+    : Paths[Path] extends Record<Method, unknown>
+      ? Path
+      : never;
 }[keyof Paths];
 
 /** The operation behind a URL and a method. */

@@ -93,11 +93,17 @@ describe("the result", () => {
     expect((await createTestClient().GET("/users")).data).toBeUndefined();
   });
 
-  test("is the text of an answer that is not JSON", async () => {
+  test("is the text of a failed answer that is not JSON", async () => {
     stubFetch(new Response("Bad gateway", { status: 502 }));
 
     const result = await createTestClient().GET("/users");
 
     expect(result.error).toBe("Bad gateway");
+  });
+
+  test("fails the call when a successful answer is not JSON", async () => {
+    stubFetch(new Response("<!doctype html><title>App</title>", { status: 200 }));
+
+    await expect(createTestClient().GET("/users")).rejects.toThrow("is not JSON");
   });
 });

@@ -144,3 +144,19 @@ test("a path the generator cannot type correctly stops the generation", () => {
   );
   expect(() => generate({ "/api/a": { summary: "A" } })).toThrow("has unsupported entries: summary");
 });
+
+test("a parameter, request body or response the generator would leave out stops the generation", () => {
+  const responses = { 200: { description: "" } };
+  const get = (operation: Record<string, unknown>) => ({ "/api/a": { get: { operationId: "GetA", ...operation } } });
+
+  expect(() => generate(get({ parameters: [{ $ref: "#/components/parameters/Id" }], responses }))).toThrow(
+    "has a parameter that is a reference"
+  );
+  expect(() => generate(get({ parameters: [{ name: "id", in: "body" }], responses }))).toThrow("is in 'body'");
+  expect(() => generate(get({ requestBody: { $ref: "#/components/requestBodies/A" }, responses }))).toThrow(
+    "has a request body that is a reference"
+  );
+  expect(() => generate(get({ responses: { 200: { $ref: "#/components/responses/A" } } }))).toThrow(
+    "The response 200 of 'GetA' is a reference"
+  );
+});

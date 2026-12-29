@@ -19,6 +19,7 @@ export type Schema = {
 };
 
 export type Parameter = {
+  $ref?: string;
   name: string;
   in: string;
   required?: boolean;
@@ -30,8 +31,8 @@ export type Content = Record<string, { schema?: Schema }>;
 export type Operation = {
   operationId?: string;
   parameters?: Parameter[];
-  requestBody?: { required?: boolean; content: Content };
-  responses?: Record<string, { content?: Content }>;
+  requestBody?: { $ref?: string; required?: boolean; content: Content };
+  responses?: Record<string, { $ref?: string; content?: Content }>;
 };
 
 export type NamedOperation = Operation & { operationId: string };

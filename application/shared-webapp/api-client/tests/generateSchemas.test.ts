@@ -111,3 +111,9 @@ test("an unsupported document or construct stops the generation with an error th
   expect(() => generate({ Nothing: { type: "null" } })).toThrow("Unsupported schema type 'null'");
   expect(() => generate({ Role: { type: "string", enum: ["not-a-name"] } })).toThrow("cannot be used as an identifier");
 });
+
+test("a description cannot end the comment it is written in", () => {
+  const types = generate({ User: { type: "object", properties: { name: { type: "string", description: "a */ b" } } } });
+
+  expect(types).toContain("/** @description a *\\/ b */");
+});

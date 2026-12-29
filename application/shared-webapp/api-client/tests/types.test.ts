@@ -1,5 +1,6 @@
 import { expect, test } from "@rstest/core";
 
+import { createFetchClient } from "../client/fetchClient";
 import { createQueryHooks } from "../client/queryHooks";
 import { createTestClient, stubFetch, type User } from "./fixture";
 
@@ -13,6 +14,8 @@ export function typeChecks() {
 
   // @ts-expect-error an unknown path
   void client.GET("/does-not-exist");
+  // @ts-expect-error no path can be called on an API without paths
+  void createFetchClient<Record<string, never>>({ baseUrl: "https://api.test" }).GET("/anything");
   // @ts-expect-error a method the path does not have
   void client.POST("/users");
   // @ts-expect-error a required path parameter is missing
