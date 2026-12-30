@@ -19,6 +19,7 @@ export default defineConfig({
         "!theme.css",
         "!tailwind.css",
         "!rslib.config.ts",
+        "!scripts/**",
         "!node_modules/**",
         "!dist/**"
       ]

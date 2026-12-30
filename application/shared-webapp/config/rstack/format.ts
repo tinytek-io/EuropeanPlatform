@@ -10,8 +10,8 @@ export const formatConfig: FmtConfig = {
   printWidth: 120,
   trailingComma: "none",
   sortPackageJson: true,
-  // Styles, pages and plain scripts are indented by four spaces, as .editorconfig says.
-  overrides: [{ files: ["*.css", "*.html", "*.mjs"], options: { tabWidth: 4 } }],
+  // Styles and pages are indented by four spaces, as .editorconfig says.
+  overrides: [{ files: ["*.css", "*.html"], options: { tabWidth: 4 } }],
   plugins: [fromHere("prettier-plugin-tailwindcss")],
   tailwindStylesheet: fromHere("../../ui/tailwind.css"),
   tailwindFunctions: ["clsx", "cva", "cn", "tv"],
