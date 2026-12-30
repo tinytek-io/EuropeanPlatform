@@ -16,11 +16,7 @@
         "!../../account/WebApp/emails/dist/**",
         "!../../main/WebApp/emails/dist/**"
       ],
-      "outputs": [
-        "dist/**",
-        "../../account/WebApp/emails/dist/**",
-        "../../main/WebApp/emails/dist/**"
-      ],
+      "outputs": ["dist/**", "../../account/WebApp/emails/dist/**", "../../main/WebApp/emails/dist/**"],
       "dependsOn": ["^build", "update-translations"]
     },
     "update-translations": {

@@ -14,9 +14,7 @@ function readBasePort(): number {
   const repoRoot = resolve(import.meta.dirname, "..", "..", "..", "..", "..");
   const portFile = join(repoRoot, ".workspace", "port.txt");
   if (!existsSync(portFile)) {
-    throw new Error(
-      "E2E tests require .workspace/port.txt to exist. Start Aspire AppHost first to bootstrap it."
-    );
+    throw new Error("E2E tests require .workspace/port.txt to exist. Start Aspire AppHost first to bootstrap it.");
   }
   const content = readFileSync(portFile, "utf8").trim();
   const parsed = Number.parseInt(content, 10);

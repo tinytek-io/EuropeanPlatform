@@ -25,8 +25,7 @@ function BreadcrumbList({ className, children, separator, ...props }: Breadcrumb
     .filter((child) => child.type !== BreadcrumbSeparator)
     .map((child) => (child.type === BreadcrumbItem ? child : <BreadcrumbItem key={child.key}>{child}</BreadcrumbItem>));
   const customSeparator = childArray.find((child) => child.type === BreadcrumbSeparator) as
-    | React.ReactElement
-    | undefined;
+    React.ReactElement | undefined;
   const separatorContent =
     separator ?? (customSeparator ? (customSeparator.props as { children?: React.ReactNode }).children : undefined);
   const renderSeparator = (key: string) => <BreadcrumbSeparator key={key}>{separatorContent}</BreadcrumbSeparator>;

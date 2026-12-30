@@ -70,8 +70,7 @@ export type SuccessDataOf<Operation> = Operation extends { responses: infer Resp
 
 /** The data of a query. TanStack Query does not accept undefined as data, so an answer without a body is null. */
 export type QueryDataOf<Operation> =
-  | Exclude<SuccessDataOf<Operation>, undefined>
-  | (undefined extends SuccessDataOf<Operation> ? null : never);
+  Exclude<SuccessDataOf<Operation>, undefined> | (undefined extends SuccessDataOf<Operation> ? null : never);
 
 /** What an operation answers with when it fails. */
 export type ErrorDataOf<Operation> = Operation extends { responses: infer Responses }
