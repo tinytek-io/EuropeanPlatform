@@ -16,12 +16,13 @@ Guidelines for integrating with backend APIs in the frontend using TanStack Quer
 5. Use `api.useMutation` for data modification operations
 6. Use `mutationSubmitter` for form submissions with mutations
 7. Use mutation's `onSuccess` callback for success toasts—never `useEffect` with `isSuccess` (causes duplicate toasts on re-renders)
+8. Upload a file by giving it in the body: `mutation.mutateAsync({ body: { file } })`. A body that holds a `File` is sent as multipart form data; never build `FormData` by hand or cast the mutation
 
-Note: All .NET API endpoints are available as strongly typed API contracts in the frontend—when compiling the .NET backend, an OpenApi.json file is generated and the frontend build uses `openapi-typescript` to generate the API contracts.
+Note: All .NET API endpoints are available as strongly typed API contracts in the frontend—when compiling the .NET backend, an OpenApi.json file is generated and the frontend build uses the generator in `@repo/api-client` to generate the API contracts. The typed client and the `api.useQuery` / `api.useMutation` hooks come from the same package.
 
 ```json
 "scripts": {
-  "swagger": "openapi-typescript shared/lib/api/Account.Api.json -o shared/lib/api/api.generated.d.ts --properties-required-by-default -t --enum --alphabetize",
+  "swagger": "generate-api-types shared/lib/api/Account.Api_account.json shared/lib/api/api.generated.d.ts",
 },
 ```
 

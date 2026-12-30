@@ -1,6 +1,5 @@
 // Catches TanStack Query options accidentally placed in the init argument (3rd arg) of api.useQuery()
-// instead of the options argument (4th arg). The openapi-react-query InitWithUnknowns type silently
-// accepts any extra keys via { [key: string]: unknown }, so TypeScript will not catch this mistake.
+// instead of the options argument (4th arg), and reports the mistake by name whatever the init type accepts.
 //
 // Correct:   api.useQuery("get", "/api/path", { params: {...} }, { enabled: true })
 // Incorrect: api.useQuery("get", "/api/path", { params: {...}, enabled: true })

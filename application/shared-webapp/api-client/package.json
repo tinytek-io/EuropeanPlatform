@@ -1,0 +1,33 @@
+{
+  "name": "@repo/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "bin": {
+    "generate-api-types": "./generator/cli.ts"
+  },
+  "files": [
+    "dist",
+    "generator"
+  ],
+  "type": "module",
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rslib build",
+    "check": "oxfmt --check && oxlint",
+    "dev": "rslib build --watch --no-clean",
+    "dev:setup": "rslib build",
+    "format": "oxfmt && (oxlint --fix || true)",
+    "lint": "oxlint --deny-warnings",
+    "test": "rstest run"
+  },
+  "devDependencies": {
+    "@repo/config": "*"
+  }
+}

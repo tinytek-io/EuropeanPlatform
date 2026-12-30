@@ -183,6 +183,10 @@ jobs:
         working-directory: application
         run: npm run build
 
+      - name: Run Frontend Unit Tests
+        working-directory: developer-cli
+        run: dotnet run -- test --frontend
+
       - name: Run Frontend Linting
         working-directory: developer-cli
         run: dotnet run -- lint --frontend

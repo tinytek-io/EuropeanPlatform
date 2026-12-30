@@ -1,5 +1,3 @@
-import type { FileUploadMutation } from "@repo/ui/types/FileUpload";
-
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { AuthenticationContext } from "@repo/infrastructure/auth/AuthenticationProvider";
@@ -43,9 +41,7 @@ function ProfilePage() {
   >({
     mutationFn: async (data) => {
       if (selectedAvatarFile) {
-        const formData = new FormData();
-        formData.append("file", selectedAvatarFile);
-        await (updateAvatarMutation as unknown as FileUploadMutation).mutateAsync({ body: formData });
+        await updateAvatarMutation.mutateAsync({ body: { file: selectedAvatarFile } });
       } else if (removeAvatarFlag) {
         await removeAvatarMutation.mutateAsync({});
       }

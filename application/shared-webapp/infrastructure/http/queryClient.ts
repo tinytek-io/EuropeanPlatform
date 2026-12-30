@@ -1,18 +1,18 @@
 /**
- * TanStack Query integration with strongly-typed OpenAPI client configuration
+ * TanStack Query integration with the strongly-typed API client
  *
  * This module provides a type-safe API layer for interacting with backend services:
  * 1. Configures TanStack Query with consistent caching and error handling
- * 2. Sets up OpenAPI client middleware for strongly-typed API calls
- * 3. Handles antiforgery tokens and timeout for OpenAPI requests
+ * 2. Sets up the API client's middleware for strongly-typed API calls
+ * 3. Handles antiforgery tokens and timeout for API requests
  * 4. Provides centralized API client creation for all applications
  *
  * Use this module when working with endpoints that have OpenAPI/strongly-typed definitions
  */
 
+import { createFetchClient } from "@repo/api-client/client/fetchClient";
+import { createQueryHooks } from "@repo/api-client/client/queryHooks";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import createFetchClient from "openapi-fetch";
-import createClient from "openapi-react-query";
 
 import { createAuthenticationMiddleware } from "../auth/AuthenticationMiddleware";
 import { getHasPendingAuthSync } from "../auth/AuthSyncService";
@@ -22,7 +22,7 @@ import { type HttpError, normalizeError } from "./errorHandler";
 import { DEFAULT_TIMEOUT } from "./httpClient";
 
 /**
- * Creates HTTP middleware for the OpenAPI client
+ * Creates HTTP middleware for the API client
  * Handles antiforgery tokens, request timeouts, and error processing
  * Used by the strongly-typed API client to ensure consistent behavior
  */
@@ -150,7 +150,7 @@ export function createApiClient<P extends Record<string, unknown>>() {
   apiClient.use(createAuthenticationMiddleware());
 
   // Create the TanStack Query client
-  const api = createClient(apiClient);
+  const api = createQueryHooks(apiClient);
 
   return { api, apiClient, queryClient };
 }

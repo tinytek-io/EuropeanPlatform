@@ -1,5 +1,3 @@
-import type { FileUploadMutation } from "@repo/ui/types/FileUpload";
-
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { AuthenticationContext } from "@repo/infrastructure/auth/AuthenticationProvider";
@@ -75,9 +73,7 @@ function AccountSetupForm({ onComplete }: AccountSetupFormProps) {
     mutationFn: async (data) => {
       // Upload logo if selected
       if (selectedLogoFile) {
-        const logoFormData = new FormData();
-        logoFormData.append("file", selectedLogoFile);
-        await (updateTenantLogoMutation as unknown as FileUploadMutation).mutateAsync({ body: logoFormData });
+        await updateTenantLogoMutation.mutateAsync({ body: { file: selectedLogoFile } });
       }
 
       // Update tenant name
@@ -154,9 +150,7 @@ function ProfileSetupForm() {
 
       // Upload avatar if selected
       if (selectedAvatarFile) {
-        const avatarFormData = new FormData();
-        avatarFormData.append("file", selectedAvatarFile);
-        await (updateAvatarMutation as unknown as FileUploadMutation).mutateAsync({ body: avatarFormData });
+        await updateAvatarMutation.mutateAsync({ body: { file: selectedAvatarFile } });
       }
 
       // Update user profile

@@ -28,7 +28,7 @@ Guidelines for implementing minimal API endpoints in the backend, including stru
    - Return `ApiResult<T>` for queries and `ApiResult` for commands
    - Use `[AsParameters]` for query parameters
    - Use `with { Id = id }` syntax to bind route parameters to commands and queries
-7. After changing the API, run `build --backend` to generate the OpenAPI JSON contract, then `build --frontend` to trigger `openapi-typescript`
+7. After changing the API, run `build --backend` to generate the OpenAPI JSON contract, then `build --frontend` to regenerate the frontend API types
 8. `IEndpoints` are automatically registered in the SharedKernel
 
 ## Examples

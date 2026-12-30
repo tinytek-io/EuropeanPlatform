@@ -40,7 +40,7 @@ Guidelines for implementing CQRS queries, including structure, validation, respo
    - Prefer Mapster for mapping; use manual mapping for complex cases
    - Never do N+1 operations—load all entities and process in memory
    - Queries should rarely track TelemetryEvents
-7. After changing the API, run `build --backend` to generate the OpenAPI JSON contract, then `build --frontend` to trigger `openapi-typescript`
+7. After changing the API, run `build --backend` to generate the OpenAPI JSON contract, then `build --frontend` to regenerate the frontend API types
 
 Note: Queries run through MediatR pipeline behaviors in this order: Validation → Query → PublishTelemetryEvents.
 
