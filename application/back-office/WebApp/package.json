@@ -3,14 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "npm run swagger && rsbuild build",
+    "build": "rsbuild build",
     "check": "oxfmt --check && oxlint",
     "dev": "rsbuild dev",
-    "dev:setup": "npm run update-translations && npm run swagger",
+    "dev:setup": "npm run update-translations",
     "format": "oxfmt && (oxlint --fix || true)",
     "lint": "oxlint --deny-warnings",
     "publish": "npm run build && mkdir -p ../Api/publish/WebApp/dist/ && rsync -r ./dist/ ../Api/publish/WebApp/dist/",
-    "swagger": "generate-api-types shared/lib/api/BackOffice.Api.json shared/lib/api/api.generated.d.ts",
     "update-translations": "lingui extract --clean && lingui compile --typescript"
   },
   "devDependencies": {

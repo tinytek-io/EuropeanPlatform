@@ -2,9 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { Button } from "@repo/ui/components/Button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/components/Dialog";
 
-import type { components } from "@/shared/lib/api/api.generated";
-
-import { api } from "@/shared/lib/api/client";
+import { type components, api } from "@/shared/lib/api/client";
 
 type TenantInfo = components["schemas"]["TenantInfo"];
 

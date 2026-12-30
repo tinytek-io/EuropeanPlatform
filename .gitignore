@@ -393,8 +393,7 @@ FodyWeavers.xsd
 **/*.generated.ts
 **/*.generated.json
 **/Api/swagger.json
-**/lib/api/*.Api.json
-**/lib/api/*.Api_*.json
+**/lib/api/*.openapi.jsonc
 
 # Frontend builds
 .swc/

@@ -1,9 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { formatCurrency } from "@repo/utils/currency/formatCurrency";
 
-import type { components } from "@/shared/lib/api/api.generated";
-
-import { SubscriptionPlan } from "@/shared/lib/api/client";
+import { type components, SubscriptionPlan } from "@/shared/lib/api/client";
 
 type PlanPriceItem = components["schemas"]["PlanPriceItem"];
 

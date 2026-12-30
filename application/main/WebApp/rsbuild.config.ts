@@ -1,4 +1,5 @@
 import { loadPlatformSettings } from "@repo/build/platformSettings";
+import { ApiTypesPlugin } from "@repo/build/plugin/ApiTypesPlugin";
 import { BrandSubstitutionPlugin } from "@repo/build/plugin/BrandSubstitutionPlugin";
 import { DevelopmentServerPlugin } from "@repo/build/plugin/DevelopmentServerPlugin";
 import { FileSystemRouterPlugin } from "@repo/build/plugin/FileSystemRouterPlugin";
@@ -42,6 +43,7 @@ export default defineConfig({
     FileSystemRouterPlugin(),
     RunTimeEnvironmentPlugin(customBuildEnv),
     LinguiPlugin(),
+    ApiTypesPlugin(),
     DevelopmentServerPlugin({ port: mainStaticPort }),
     ModuleFederationPlugin({
       remotes: {

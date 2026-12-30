@@ -6,10 +6,8 @@ import { Button } from "@repo/ui/components/Button";
 import { MailIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { components } from "@/shared/lib/api/api.generated";
-
 import { useSwitchTenant } from "@/shared/hooks/useSwitchTenant";
-import { api } from "@/shared/lib/api/client";
+import { type components, api } from "@/shared/lib/api/client";
 
 import { AcceptInvitationDialog } from "../common/AcceptInvitationDialog";
 import { SwitchingAccountLoader } from "../common/SwitchingAccountLoader";

@@ -1,6 +1,4 @@
-import type { components } from "@/shared/lib/api/api.generated";
-
-import { type SubscriptionPlan, SubscriptionPlan as Plans } from "@/shared/lib/api/client";
+import { type components, type SubscriptionPlan, SubscriptionPlan as Plans } from "@/shared/lib/api/client";
 
 import { getCatalogUnitAmount, getFormattedPrice, PlanCard } from "./PlanCard";
 

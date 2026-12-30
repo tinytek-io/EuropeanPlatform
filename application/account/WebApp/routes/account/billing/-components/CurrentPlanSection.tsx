@@ -9,8 +9,7 @@ import { formatCurrency } from "@repo/utils/currency/formatCurrency";
 import { useNavigate } from "@tanstack/react-router";
 import { PencilIcon } from "lucide-react";
 
-import type { components } from "@/shared/lib/api/api.generated";
-import type { SubscriptionPlan } from "@/shared/lib/api/client";
+import type { components, SubscriptionPlan } from "@/shared/lib/api/client";
 
 import { getPlanLabel } from "@/shared/lib/api/subscriptionPlan";
 

@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { TextAreaField } from "@repo/ui/components/TextAreaField";
 import { TextField } from "@repo/ui/components/TextField";
 
-import type { components } from "@/shared/lib/api/api.generated";
+import type { components } from "@/shared/lib/api/client";
 
 import type { CountryOption } from "./CountrySelect";
 

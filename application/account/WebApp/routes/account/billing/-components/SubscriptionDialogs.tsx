@@ -1,7 +1,6 @@
 import { t } from "@lingui/core/macro";
 
-import type { components } from "@/shared/lib/api/api.generated";
-import type { CancellationReason, SubscriptionPlan } from "@/shared/lib/api/client";
+import type { components, CancellationReason, SubscriptionPlan } from "@/shared/lib/api/client";
 
 import { CancelDowngradeDialog } from "./CancelDowngradeDialog";
 import { CancelSubscriptionDialog } from "./CancelSubscriptionDialog";

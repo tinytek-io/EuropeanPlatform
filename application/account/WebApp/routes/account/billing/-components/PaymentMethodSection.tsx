@@ -6,7 +6,7 @@ import { Separator } from "@repo/ui/components/Separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/Tooltip";
 import { PencilIcon } from "lucide-react";
 
-import type { components } from "@/shared/lib/api/api.generated";
+import type { components } from "@/shared/lib/api/client";
 
 import { PaymentMethodDisplay } from "./PaymentMethodDisplay";
 

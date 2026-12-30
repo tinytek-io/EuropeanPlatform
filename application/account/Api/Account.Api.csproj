@@ -6,7 +6,7 @@
         <RootNamespace>Account.Api</RootNamespace>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)\..\WebApp\shared\lib\api\</OpenApiDocumentsDirectory>
+        <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)\obj\openapi\</OpenApiDocumentsDirectory>
         <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
         <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
         <!-- Aspire's container publish is a self-contained linux-x64 build, whose assembly layout the
@@ -17,8 +17,8 @@
         <!--
             Emit only the 'account' document via the built-in pipeline. The 'back-office' group now
             covers only the internal API routes (the staff-facing SPA contract moved to the
-            back-office system), and no document is emitted for it — the account SPA consumes
-            Account.Api_account.json.
+            back-office system), and no document is emitted for it — the account SPA consumes the
+            'account' document.
         -->
         <OpenApiGenerateDocumentsOptions>--document-name account</OpenApiGenerateDocumentsOptions>
         <DefaultItemExcludes>$(DefaultItemExcludes);publish\**;Dockerfile</DefaultItemExcludes>
@@ -89,6 +89,14 @@
         <Message Importance="high" Text="  Writing $(_FeatureFlagsManifestPath)" />
         <Exec Command="dotnet &quot;$(TargetPath)&quot; --emit-feature-flags-manifest &quot;$(_FeatureFlagsManifestPath)&quot;" LogStandardErrorAsError="true" />
         <Exec Command="node &quot;$(_FeatureFlagsCodegenScriptPath)&quot;" LogStandardErrorAsError="true" />
+    </Target>
+
+    <!--
+        The WebApp reads its API types straight from this document through the TypeScript content mapper,
+        which the compiler does not run for a file ending in .json.
+    -->
+    <Target Name="CopyOpenApiDocumentToWebApp" AfterTargets="GenerateOpenApiDocuments" Condition="'$(OpenApiGenerateDocuments)' == 'true'">
+        <Copy SourceFiles="$(OpenApiDocumentsDirectory)Account.Api_account.json" DestinationFiles="..\WebApp\shared\lib\api\account.openapi.jsonc" SkipUnchangedFiles="true"/>
     </Target>
 
 </Project>

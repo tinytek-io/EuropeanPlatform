@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { CreditCardIcon } from "lucide-react";
 
-import type { components } from "@/shared/lib/api/api.generated";
+import type { components } from "@/shared/lib/api/client";
 
 type PaymentMethod = components["schemas"]["PaymentMethod"];
 

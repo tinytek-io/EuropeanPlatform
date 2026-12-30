@@ -24,6 +24,7 @@
     "lint": "oxlint --deny-warnings"
   },
   "devDependencies": {
+    "@repo/api-client": "*",
     "@repo/config": "*"
   }
 }

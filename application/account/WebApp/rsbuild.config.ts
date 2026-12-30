@@ -1,4 +1,5 @@
 import { loadPlatformSettings } from "@repo/build/platformSettings";
+import { ApiTypesPlugin } from "@repo/build/plugin/ApiTypesPlugin";
 import { DevelopmentServerPlugin } from "@repo/build/plugin/DevelopmentServerPlugin";
 import { FileSystemRouterPlugin } from "@repo/build/plugin/FileSystemRouterPlugin";
 import { LinguiPlugin } from "@repo/build/plugin/LinguiPlugin";
@@ -47,6 +48,7 @@ export default defineConfig({
     FileSystemRouterPlugin(),
     RunTimeEnvironmentPlugin(customBuildEnv, { federationOnly: true }),
     LinguiPlugin(),
+    ApiTypesPlugin(),
     DevelopmentServerPlugin({ port: accountStaticPort, liveReload: false, hmrPath: "/account/rsbuild-hmr" }),
     ModuleFederationPlugin({
       exposes: {
