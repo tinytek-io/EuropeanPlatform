@@ -7,6 +7,6 @@ export default defineConfig({
   extends: libraryTestConfig,
   coverage: {
     include: ["client/**/*.ts", "generator/**/*.ts"],
-    exclude: ["client/types.ts", "generator/openApiDocument.ts", "generator/cli.ts"]
+    exclude: ["client/types.ts", "generator/openApiDocument.ts", "generator/contentMapper.ts"]
   }
 });
