@@ -181,7 +181,9 @@ function block(lines: string[], depth: number): string {
 function writeReference(reference: string): string {
   const prefix = "#/components/schemas/";
   if (!reference.startsWith(prefix)) throw new Error(`Unsupported reference '${reference}'.`);
-  return `components["schemas"][${JSON.stringify(reference.slice(prefix.length))}]`;
+  // A reference is a JSON Pointer in a URI fragment, so the name may be percent-encoded and has `/` and `~` escaped.
+  const name = decodeURIComponent(reference.slice(prefix.length)).replaceAll("~1", "/").replaceAll("~0", "~");
+  return `components["schemas"][${JSON.stringify(name)}]`;
 }
 
 function parenthesize(type: string): string {

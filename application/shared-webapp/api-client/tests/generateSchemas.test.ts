@@ -182,3 +182,13 @@ test("a list without an item type, and an object without a declared type, are st
     ].join("\n")
   );
 });
+
+test("a reference to a schema whose name is escaped in the pointer is written with the name itself", () => {
+  const types = generate({
+    "A/B~C D": { type: "object", properties: {} },
+    Holder: { type: "object", properties: { value: { $ref: "#/components/schemas/A~1B~0C%20D" } } }
+  });
+
+  expect(types).toContain('        "A/B~C D": Record<string, never>;');
+  expect(types).toContain('            value: components["schemas"]["A/B~C D"];');
+});
