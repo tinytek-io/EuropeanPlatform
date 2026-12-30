@@ -30,7 +30,7 @@ export function AvatarUpload({ onChange }: Readonly<AvatarUploadProps>) {
         aria-label={t`Upload profile picture`}
       >
         {previewUrl ? (
-          <img src={previewUrl} className="size-full object-cover" alt={t`Profile picture preview`} />
+          <img src={previewUrl} className="size-full object-cover" alt={t`Avatar preview`} />
         ) : (
           <CameraIcon className="size-6 text-muted-foreground" />
         )}

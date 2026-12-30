@@ -16,7 +16,7 @@ const DEV_ADMIN_EMAIL = "dev-admin@dev.localhost";
 
 // Mailpit's HTTP API listens on the base port + 5 (PortAllocation.MailpitHttp).
 function mailpitBaseUrl(): string {
-  const portFile = join(resolve(__dirname, "..", "..", "..", "..", ".."), ".workspace", "port.txt");
+  const portFile = join(resolve(import.meta.dirname, "..", "..", "..", "..", ".."), ".workspace", "port.txt");
   if (!existsSync(portFile)) {
     throw new Error("E2E tests require .workspace/port.txt to exist. Start Aspire AppHost first to bootstrap it.");
   }

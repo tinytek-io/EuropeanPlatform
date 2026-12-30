@@ -3,10 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "files": [
-    "dist",
-    "generator"
-  ],
   "type": "module",
   "exports": {
     "./*": {
@@ -15,13 +11,14 @@
     },
     "./package.json": "./package.json"
   },
+  "files": [
+    "dist",
+    "generator"
+  ],
   "scripts": {
     "build": "rslib build",
-    "check": "oxfmt --check && oxlint",
     "dev": "rslib build --watch --no-clean",
     "dev:setup": "rslib build",
-    "format": "oxfmt && (oxlint --fix || true)",
-    "lint": "oxlint --deny-warnings",
     "test": "rstest run"
   },
   "devDependencies": {

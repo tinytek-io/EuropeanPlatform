@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 function getMailpitBaseUrl(): string {
-  const repoRoot = resolve(__dirname, "..", "..", "..", "..", "..");
+  const repoRoot = resolve(import.meta.dirname, "..", "..", "..", "..", "..");
   const portFile = join(repoRoot, ".workspace", "port.txt");
   if (!existsSync(portFile)) return "http://localhost:9005";
   const basePort = Number.parseInt(readFileSync(portFile, "utf8").trim(), 10);

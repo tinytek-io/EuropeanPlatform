@@ -1,0 +1,10 @@
+{
+  "rstack.rstackCli.packagePath": "application/node_modules/rstack",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.rslint": "explicit"
+  },
+  "[typescript][typescriptreact][javascript][json][jsonc][css][html]": {
+    "editor.defaultFormatter": "rstack.rstack",
+    "editor.formatOnSave": true
+  }
+}

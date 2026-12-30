@@ -1,9 +1,9 @@
 {
   "name": "application",
   "version": "1.0.0",
-  "description": "Application",
   "private": true,
-  "packageManager": "npm@11.6.1",
+  "description": "Application",
+  "type": "module",
   "workspaces": [
     "back-office/WebApp",
     "account/WebApp",
@@ -12,14 +12,19 @@
     "shared-webapp/*"
   ],
   "scripts": {
-    "start": "npm install && turbo dev",
-    "dev": "turbo dev",
     "build": "turbo build",
-    "test": "turbo test",
-    "format": "turbo format --continue",
-    "lint": "turbo lint --continue",
-    "check": "turbo check --continue"
+    "check": "rs check",
+    "dev": "turbo dev",
+    "format": "(rs lint --fix || true) && rs fmt",
+    "lint": "rs lint --max-warnings 0",
+    "start": "npm install && turbo dev",
+    "test": "turbo test"
   },
+  "browserslist": [
+    "last 1 version",
+    "> 1%",
+    "not dead"
+  ],
   "dependencies": {
     "@base-ui/react": "1.10.0",
     "@fontsource/inter": "5.3.2",
@@ -66,17 +71,13 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "oxfmt": "0.56.0",
-    "oxlint": "1.71.0",
     "playwright": "1.66.1",
+    "prettier-plugin-tailwindcss": "0.8.1",
     "rimraf": "6.1.6",
+    "rstack": "0.10.2",
     "tailwindcss": "4.3.5",
     "turbo": "2.11.17",
     "typescript": "7.1.2"
   },
-  "browserslist": [
-    "last 1 version",
-    "> 1%",
-    "not dead"
-  ]
+  "packageManager": "npm@11.6.1"
 }

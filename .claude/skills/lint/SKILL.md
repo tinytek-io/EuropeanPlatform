@@ -1,6 +1,6 @@
 ---
 name: lint
-description: Lint code via the developer CLI - backend (.NET via JetBrains inspectcode), frontend (oxlint), and the developer CLI itself.
+description: Lint code via the developer CLI - backend (.NET via JetBrains inspectcode), frontend (Rslint through `rs lint`), and the developer CLI itself.
 ---
 
 # Lint
@@ -12,7 +12,7 @@ dotnet run --project developer-cli -- lint [--backend] [--frontend] [--cli] [--s
 Use `developer-cli` exactly as written - do not expand to an absolute worktree path.
 
 - `--backend` - .NET (JetBrains inspectcode)
-- `--frontend` - React/TypeScript (oxlint)
+- `--frontend` - React/TypeScript (Rslint through `rs lint`, configured in `application/shared-webapp/config/rstack/lint.ts`)
 - `--cli` - the developer CLI itself
 - `--self-contained-system <name>` - narrows backend linting to one SCS (e.g. `account`, `main`)
 - `--no-build` - skip the rebuild step (faster after a recent build)

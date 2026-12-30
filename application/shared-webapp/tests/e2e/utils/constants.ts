@@ -11,7 +11,7 @@ function readBasePort(): number {
   // Walk up from this file (application/shared-webapp/tests/e2e/utils) to the repo root and read
   // .workspace/port.txt. E2E tests must have an explicit port file — silent defaulting would mask
   // setup problems in deterministic test environments.
-  const repoRoot = resolve(__dirname, "..", "..", "..", "..", "..");
+  const repoRoot = resolve(import.meta.dirname, "..", "..", "..", "..", "..");
   const portFile = join(repoRoot, ".workspace", "port.txt");
   if (!existsSync(portFile)) {
     throw new Error(
@@ -32,7 +32,7 @@ const DEFAULT_BASE_URL = `https://app.dev.localhost:${BASE_PORT}`;
 function readProductName(): string {
   // E2E tests must read the brand name from the same JSONC the backend and frontend build use,
   // so a downstream rebrand only needs to edit platform-settings.jsonc (no test churn).
-  const repositoryRoot = resolve(__dirname, "..", "..", "..", "..", "..");
+  const repositoryRoot = resolve(import.meta.dirname, "..", "..", "..", "..", "..");
   const settingsPath = join(repositoryRoot, "application", "platform-settings.jsonc");
   const rawSettings = readFileSync(settingsPath, "utf8");
   // Strip whole-line // comments (platform-settings.jsonc guarantees comments stay on their own

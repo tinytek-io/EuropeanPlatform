@@ -54,7 +54,7 @@ function InputGroupAddon({
   return (
     // The addon only forwards focus to the fully-accessible sibling input (mirrors native <label> click-to-focus), so promoting
     // it to an interactive role would wrongly add it to the tab order.
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    // rslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       role="group"
       data-slot="input-group-addon"
