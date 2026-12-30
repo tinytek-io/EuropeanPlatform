@@ -65,7 +65,15 @@ federation remotes. Understand these constraints before changing any `rslib.conf
    `builtin:swc-loader` `jsc.transform.reactCompiler`), and validate the component set. The federation
    singletons in step 4 are already the prerequisite.
 
-7. **After changing rules under `.claude/`, run `dotnet run --project developer-cli -- sync-ai-rules --quiet`.**
+7. **Type check inside the build, with `pluginTypeCheck()` and nothing else.** Every `rsbuild.config.ts` and
+   `rslib.config.ts` lists `pluginTypeCheck()` from `@rsbuild/plugin-type-check`, so a type error fails the
+   build and shows up in the watch output. There is no separate `tsc --noEmit` script and no other checker;
+   do not add one. Use the CLIs only through the package scripts (`rsbuild build`, `rsbuild dev`,
+   `rslib build`), run by the **build** skill and by Aspire, and configure through first-class Rsbuild
+   options or a plugin in `application/shared-webapp/build/plugin` — reach for `tools.rspack` only when no
+   such option exists. To find out why a build is slow, use the **trace-frontend-build** skill.
+
+8. **After changing rules under `.claude/`, run `dotnet run --project developer-cli -- sync-ai-rules --quiet`.**
 
 ## Examples
 

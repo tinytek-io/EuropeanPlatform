@@ -20,7 +20,7 @@ Use `developer-cli` exactly as written - do not expand to an absolute worktree p
 
 No arguments runs the frontend unit tests and every backend test across every SCS. An option that scopes backend tests (`--self-contained-system`, `--filter`, `--gateway`) runs backend tests only.
 
-Frontend unit tests live in a package's `tests/` folder as `*.test.ts` and import their test API from `@rstest/core`. A package opts in with a `test` script (`rstest run`) and an `rstest.config.ts`; see `application/shared-webapp/api-client`.
+Frontend unit tests live in a package's `tests/` folder as `*.test.ts` and import their test API from `@rstest/core`. A package opts in with a `test` script (`rstest run`) and an `rstest.config.ts`; see `.claude/rules/frontend/unit-tests.md` for how to set a package up and write the tests.
 
 After `build` succeeds, run `format`, `lint`, `test` in parallel with `--no-build`.
 
