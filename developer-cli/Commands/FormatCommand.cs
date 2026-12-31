@@ -188,6 +188,14 @@ public class FormatCommand : Command
             "Format",
             quiet
         );
+
+        // Applies the fix of every code-style rule that .editorconfig sets to warning.
+        ProcessHelper.Run(
+            $"dotnet format style {solutionFile.FullName} --no-restore --severity warn{includeArgument}",
+            solutionFile.Directory!.FullName,
+            "Format",
+            quiet
+        );
     }
 
     private static void RunFrontendFormat(bool quiet)

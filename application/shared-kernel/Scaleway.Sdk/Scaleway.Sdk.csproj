@@ -15,10 +15,10 @@
         <!-- The package ships its XML docs, and CS1591 makes the documentation standard the compiler's job rather
              than review's: a new public member without a doc comment fails the build. Every member the SDK has today
              states a fact its declaration does not — the schema's own description, the component or operation it came
-             from, or the wire value — so the gate is satisfied without filler. Note the compiler only checks that a
-             comment exists; `inspectcode` is what checks that a method documents all its parameters or none. -->
+             from, or the wire value — so the gate is satisfied without filler. CS1591 only checks that a comment
+             exists; CS1573 checks that a method documents all its parameters or none. The other projects turn both off. -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+        <NoWarn>$(NoWarn.Replace('CS1591', '').Replace('CS1573', ''))</NoWarn>
     </PropertyGroup>
 
     <PropertyGroup>

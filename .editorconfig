@@ -22,3 +22,52 @@ csharp_space_between_method_call_parameter_list_parentheses = false
 csharp_space_between_method_declaration_parameter_list_parentheses = false
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
+
+# Code style. Every style rule of the SDK is a warning, apart from the ones turned off below.
+dotnet_analyzer_diagnostic.category-Style.severity = warning
+csharp_style_var_for_built_in_types = true:warning
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_elsewhere = true:warning
+csharp_preferred_modifier_order = public, protected, required, private, file, new, internal, static, override, abstract, sealed, virtual, extern, unsafe, volatile, async, readonly:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+csharp_prefer_braces = when_multiline:warning
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_expression_bodied_properties = when_on_single_line:warning
+csharp_style_expression_bodied_accessors = when_on_single_line:warning
+csharp_style_prefer_primary_constructors = true:warning
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_method = false:warning
+
+# Rules that are turned off
+
+# Layout is fixed by the format command and checked in CI, so a misplaced space does not fail the build
+dotnet_diagnostic.IDE0055.severity = none
+# A call whose return value is not used, such as a fluent builder call, is fine
+dotnet_diagnostic.IDE0058.severity = none
+# An if statement or a switch statement is often easier to read than the expression form
+dotnet_diagnostic.IDE0045.severity = none
+dotnet_diagnostic.IDE0046.severity = none
+dotnet_diagnostic.IDE0066.severity = none
+# A switch does not have to list every case
+dotnet_diagnostic.IDE0010.severity = none
+dotnet_diagnostic.IDE0072.severity = none
+# Type arguments and qualified names that the compiler could infer are often written out on purpose
+dotnet_diagnostic.IDE0001.severity = none
+dotnet_diagnostic.IDE0002.severity = none
+# 'new()' with Add calls, and ToArray() or ToList() at the end of a query, stay as they are
+dotnet_diagnostic.IDE0017.severity = none
+dotnet_diagnostic.IDE0028.severity = none
+dotnet_diagnostic.IDE0305.severity = none
+# A tuple can be kept in one variable
+dotnet_diagnostic.IDE0042.severity = none
+# '== false' and '&&' between comparisons are allowed where they read better than '!' and a combined pattern
+dotnet_diagnostic.IDE0078.severity = none
+dotnet_diagnostic.IDE0100.severity = none
+# A lambda does not have to be shortened to a method group or lose its parameter types, and Substring is fine
+dotnet_diagnostic.IDE0057.severity = none
+dotnet_diagnostic.IDE0200.severity = none
+dotnet_diagnostic.IDE0350.severity = none
+# Arithmetic does not need parentheses that only repeat the operator precedence
+dotnet_diagnostic.IDE0048.severity = none
+# A string that looks like JSON does not need a language comment
+dotnet_diagnostic.JSON002.severity = none

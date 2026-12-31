@@ -14,6 +14,11 @@
         <AssemblyMetadata Include="DeploymentGithubActionId" Value="$(DeploymentGithubActionId)" Condition="'$(DeploymentGithubActionId)' != ''" />
     </ItemGroup>
 
+    <!-- The code-style rules in .editorconfig are checked in every build, not only in the editor. -->
+    <PropertyGroup>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    </PropertyGroup>
+
     <!-- The platform's own analyzers run in every build of every project. -->
     <ItemGroup>
         <ProjectReference Include="$(MSBuildThisFileDirectory)shared-kernel/CodeAnalyzers/CodeAnalyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
