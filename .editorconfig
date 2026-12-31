@@ -38,7 +38,44 @@ csharp_style_prefer_primary_constructors = true:warning
 dotnet_style_qualification_for_field = false:warning
 dotnet_style_qualification_for_method = false:warning
 
+# Every Roslynator rule is a warning as well
+dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+
 # Rules that are turned off
+
+# Documentation comments are optional
+dotnet_diagnostic.RCS1139.severity = none
+dotnet_diagnostic.RCS1140.severity = none
+dotnet_diagnostic.RCS1141.severity = none
+dotnet_diagnostic.RCS1142.severity = none
+dotnet_diagnostic.RCS1181.severity = none
+# A lambda parameter or an implementation may name a parameter differently from its base
+dotnet_diagnostic.RCS1168.severity = none
+# Locals are declared with 'var', also when the value never changes
+dotnet_diagnostic.RCS1118.severity = none
+# Enum members do not need explicit values
+dotnet_diagnostic.RCS1161.severity = none
+dotnet_diagnostic.RCS1257.severity = none
+# Entities keep a private setter for Entity Framework
+dotnet_diagnostic.RCS1170.severity = none
+# Statement form, block lambdas, named locals and separate calls are allowed where they read better
+dotnet_diagnostic.RCS1021.severity = none
+dotnet_diagnostic.RCS1112.severity = none
+dotnet_diagnostic.RCS1124.severity = none
+dotnet_diagnostic.RCS1201.severity = none
+dotnet_diagnostic.RCS1238.severity = none
+# The same exceptions as for the SDK rules above: parentheses, '== false', unused parameters (reported as IDE0060)
+dotnet_diagnostic.RCS1049.severity = none
+dotnet_diagnostic.RCS1123.severity = none
+dotnet_diagnostic.RCS1163.severity = none
+# Named arguments and type constraints may be written in the order that reads best
+dotnet_diagnostic.RCS1205.severity = none
+dotnet_diagnostic.RCS1209.severity = none
+# Static Regex methods cache their patterns, and First() is as clear as [0]
+dotnet_diagnostic.RCS1186.severity = none
+dotnet_diagnostic.RCS1246.severity = none
+# An interpolated string is preferred over concatenation
+dotnet_diagnostic.RCS1217.severity = none
 
 # Layout is fixed by the format command and checked in CI, so a misplaced space does not fail the build
 dotnet_diagnostic.IDE0055.severity = none
@@ -71,3 +108,43 @@ dotnet_diagnostic.IDE0350.severity = none
 dotnet_diagnostic.IDE0048.severity = none
 # A string that looks like JSON does not need a language comment
 dotnet_diagnostic.JSON002.severity = none
+# Nested conditional expressions are allowed (also RCS1238 above), and so are locals that could be constants
+dotnet_diagnostic.S3358.severity = none
+dotnet_diagnostic.S3353.severity = none
+# Assembly.GetExecutingAssembly() is how every self-contained system registers its own assembly
+dotnet_diagnostic.S3902.severity = none
+# A private method does not have to move into the nested type that calls it
+dotnet_diagnostic.S3398.severity = none
+# An async method may validate its arguments itself
+dotnet_diagnostic.S4457.severity = none
+# Explicit interface implementations are used on purpose to keep members off the public surface
+dotnet_diagnostic.S4039.severity = none
+# A test class may hold a disposable that its fixture or factory disposes
+dotnet_diagnostic.CA2213.severity = none
+# Awaiting a task started elsewhere is only a deadlock risk with a synchronization context, which ASP.NET Core lacks
+dotnet_diagnostic.VSTHRD003.severity = none
+# An implementation may offer default values that its interface does not
+dotnet_diagnostic.S1006.severity = none
+# A TODO comment is allowed
+dotnet_diagnostic.S1135.severity = none
+# Logging and rethrowing is how a failed data migration is reported
+dotnet_diagnostic.S2139.severity = none
+# ToList() after Select, a MemoryStream in a 'using', a raw string and a comparison with "" stay as they are
+dotnet_diagnostic.RCS1077.severity = none
+dotnet_diagnostic.RCS1156.severity = none
+dotnet_diagnostic.RCS1190.severity = none
+dotnet_diagnostic.RCS1261.severity = none
+dotnet_diagnostic.RCS1262.severity = none
+# A generic comparer or result type does not need the non-generic interface or a type parameter on every static member
+dotnet_diagnostic.RCS1158.severity = none
+dotnet_diagnostic.RCS1241.severity = none
+# A file may hold only comments, as a placeholder in a new self-contained system
+dotnet_diagnostic.RCS1093.severity = none
+
+# The validation tier is looked up per service and resource group, although every one has the same tier today
+[**/Scaleway.Sdk.Generator/SchemaSource.cs]
+dotnet_diagnostic.IDE0060.severity = none
+
+# These two implement synchronous framework interfaces, so they have to wait on a task
+[{**/ScalewaySecretManagerConfigurationProvider.cs,**/BlobStorageDataProtectionRepository.cs}]
+dotnet_diagnostic.VSTHRD002.severity = none
