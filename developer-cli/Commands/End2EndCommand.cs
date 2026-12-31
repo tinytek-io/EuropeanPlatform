@@ -15,11 +15,12 @@ public partial class End2EndCommand : Command
     private static readonly string[] AvailableSelfContainedSystems = SelfContainedSystemHelper.GetAvailableSelfContainedSystems();
 
     private static readonly HttpClient HttpClient = new(new HttpClientHandler
-        {
-            AllowAutoRedirect = true,
-            ServerCertificateCustomValidationCallback = (_, _, _, _) => true
-        }
-    ) { Timeout = TimeSpan.FromSeconds(5) };
+    {
+        AllowAutoRedirect = true,
+        ServerCertificateCustomValidationCallback = (_, _, _, _) => true
+    }
+    )
+    { Timeout = TimeSpan.FromSeconds(5) };
 
     public End2EndCommand() : base("e2e", "Run end-to-end tests using Playwright")
     {

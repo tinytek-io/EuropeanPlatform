@@ -284,7 +284,7 @@ void AddMcpInspector()
 void AddStripeCliContainer()
 {
     // stripe-cli forwards webhook events to localhost; staging uses a real Stripe webhook endpoint, so
-// the forwarder stays out of the published topology.
+    // the forwarder stays out of the published topology.
     if (stripeConfigured && !isPublishMode)
     {
         builder

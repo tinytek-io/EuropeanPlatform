@@ -42,13 +42,13 @@ public static class SslCertificateManager
         }
 
         Process.Start(new ProcessStartInfo
-            {
-                FileName = "dotnet",
-                Arguments = $"dev-certs https --trust --export-path {certificateLocation} --password {password}",
-                RedirectStandardOutput = false,
-                RedirectStandardError = false,
-                UseShellExecute = false
-            }
+        {
+            FileName = "dotnet",
+            Arguments = $"dev-certs https --trust --export-path {certificateLocation} --password {password}",
+            RedirectStandardOutput = false,
+            RedirectStandardError = false,
+            UseShellExecute = false
+        }
         )!.WaitForExit();
     }
 
@@ -61,13 +61,13 @@ public static class SslCertificateManager
     private static void CleanExistingDeveloperCertificates()
     {
         Process.Start(new ProcessStartInfo
-            {
-                FileName = "dotnet",
-                Arguments = "dev-certs https --clean",
-                RedirectStandardOutput = false,
-                RedirectStandardError = false,
-                UseShellExecute = false
-            }
+        {
+            FileName = "dotnet",
+            Arguments = "dev-certs https --clean",
+            RedirectStandardOutput = false,
+            RedirectStandardError = false,
+            UseShellExecute = false
+        }
         )!.WaitForExit();
     }
 

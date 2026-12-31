@@ -55,14 +55,14 @@ public class TrackEndpoints : IEndpoints
                     telemetryClient.TrackInteraction(name, url, Limit(trackRequest.Properties, value => Truncate(value, MaxAttributeValueLength)));
                     break;
                 case "exception":
-                {
-                    var error = trackRequest.Error;
-                    telemetryClient.TrackClientException(
-                        Truncate(error?.Name, MaxAttributeValueLength), Truncate(error?.Message, MaxAttributeValueLength),
-                        Truncate(error?.Stack, MaxStackLength), Truncate(error?.ComponentStack, MaxStackLength), url
-                    );
-                    break;
-                }
+                    {
+                        var error = trackRequest.Error;
+                        telemetryClient.TrackClientException(
+                            Truncate(error?.Name, MaxAttributeValueLength), Truncate(error?.Message, MaxAttributeValueLength),
+                            Truncate(error?.Stack, MaxStackLength), Truncate(error?.ComponentStack, MaxStackLength), url
+                        );
+                        break;
+                    }
                 default:
                     logger.LogWarning("Unsupported telemetry type: {Type}", trackRequest.Type);
                     break;

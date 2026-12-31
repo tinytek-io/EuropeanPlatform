@@ -141,10 +141,10 @@ public sealed class S3BlobStorageClient(IAmazonS3 s3Client, S3BlobStorageOptions
         };
 
         await s3Client.PutBucketPolicyAsync(new PutBucketPolicyRequest
-            {
-                BucketName = bucketName,
-                Policy = JsonSerializer.Serialize(policy)
-            }, cancellationToken
+        {
+            BucketName = bucketName,
+            Policy = JsonSerializer.Serialize(policy)
+        }, cancellationToken
         );
     }
 }

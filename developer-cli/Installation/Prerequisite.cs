@@ -118,12 +118,12 @@ file sealed record CommandLineToolPrerequisite(string Command, string DisplayNam
 
         // Get the version of the command line tool
         var output = ProcessHelper.StartProcess(new ProcessStartInfo
-            {
-                FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
-                Arguments = Configuration.IsWindows ? $"/c {Command} {VersionArguments}" : $"-c \"{Command} {VersionArguments}\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            }
+        {
+            FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
+            Arguments = Configuration.IsWindows ? $"/c {Command} {VersionArguments}" : $"-c \"{Command} {VersionArguments}\"",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        }
         );
 
         var versionRegex = new Regex(@"\d+\.\d+\.\d+(\.\d+)?");
@@ -150,12 +150,12 @@ file sealed record CommandLineToolPrerequisite(string Command, string DisplayNam
     protected override bool CheckExists()
     {
         var checkOutput = ProcessHelper.StartProcess(new ProcessStartInfo
-            {
-                FileName = Configuration.IsWindows ? "where" : "which",
-                Arguments = Command,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            },
+        {
+            FileName = Configuration.IsWindows ? "where" : "which",
+            Arguments = Command,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        },
             exitOnError: false
         );
 
@@ -186,12 +186,12 @@ file sealed record NodePrerequisite : Prerequisite
             {
                 AnsiConsole.MarkupLine($"[yellow]NodeJS [bold]{requiredVersionText}[/] not found. Installing with fnm...[/]");
                 ProcessHelper.StartProcess(new ProcessStartInfo
-                    {
-                        FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
-                        Arguments = Configuration.IsWindows ? $"/c fnm install {requiredVersionText}" : $"-c \"fnm install {requiredVersionText}\"",
-                        RedirectStandardOutput = false,
-                        RedirectStandardError = false
-                    }
+                {
+                    FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
+                    Arguments = Configuration.IsWindows ? $"/c fnm install {requiredVersionText}" : $"-c \"fnm install {requiredVersionText}\"",
+                    RedirectStandardOutput = false,
+                    RedirectStandardError = false
+                }
                 );
                 nodeDirectory = FindFnmNodeDirectory(requiredVersionText);
             }
@@ -212,13 +212,13 @@ file sealed record NodePrerequisite : Prerequisite
     private static bool IsCompatibleVersion(Version requiredVersion)
     {
         var output = ProcessHelper.StartProcess(new ProcessStartInfo
-            {
-                FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
-                Arguments = Configuration.IsWindows ? "/c node --version" : "-c \"node --version\"",
-                WorkingDirectory = Configuration.ApplicationFolder,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            },
+        {
+            FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
+            Arguments = Configuration.IsWindows ? "/c node --version" : "-c \"node --version\"",
+            WorkingDirectory = Configuration.ApplicationFolder,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        },
             exitOnError: false
         ).Trim();
 
@@ -235,13 +235,13 @@ file sealed record NodePrerequisite : Prerequisite
     {
         var command = $"fnm exec --using={versionText} node -p process.execPath";
         var output = ProcessHelper.StartProcess(new ProcessStartInfo
-            {
-                FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
-                Arguments = Configuration.IsWindows ? $"/c {command}" : $"-c \"{command}\"",
-                WorkingDirectory = Configuration.ApplicationFolder,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            },
+        {
+            FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
+            Arguments = Configuration.IsWindows ? $"/c {command}" : $"-c \"{command}\"",
+            WorkingDirectory = Configuration.ApplicationFolder,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        },
             exitOnError: false
         ).Trim();
 
@@ -252,12 +252,12 @@ file sealed record NodePrerequisite : Prerequisite
     private static bool IsFnmInstalled()
     {
         var output = ProcessHelper.StartProcess(new ProcessStartInfo
-            {
-                FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
-                Arguments = Configuration.IsWindows ? "/c fnm --version" : "-c \"fnm --version\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            },
+        {
+            FileName = Configuration.IsWindows ? "cmd.exe" : "/bin/bash",
+            Arguments = Configuration.IsWindows ? "/c fnm --version" : "-c \"fnm --version\"",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        },
             exitOnError: false
         ).Trim();
 

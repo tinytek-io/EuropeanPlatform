@@ -84,13 +84,13 @@ public static class TenantUserMcpServer
     private static IResult DescribeProtectedResource(IConfiguration configuration)
     {
         return Results.Json(new
-            {
-                resource = TenantUserAuthorizationServer.GetMcpResource(configuration).AbsoluteUri,
-                authorization_servers = new[] { TenantUserAuthorizationServer.GetIssuer(configuration) },
-                scopes_supported = new[] { TenantUserAuthorizationServer.McpScope },
-                bearer_methods_supported = new[] { "header" },
-                resource_name = Settings.Current.Branding.ProductName
-            }
+        {
+            resource = TenantUserAuthorizationServer.GetMcpResource(configuration).AbsoluteUri,
+            authorization_servers = new[] { TenantUserAuthorizationServer.GetIssuer(configuration) },
+            scopes_supported = new[] { TenantUserAuthorizationServer.McpScope },
+            bearer_methods_supported = new[] { "header" },
+            resource_name = Settings.Current.Branding.ProductName
+        }
         );
     }
 }

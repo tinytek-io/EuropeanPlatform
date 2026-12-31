@@ -207,11 +207,11 @@ public sealed class UpdatePackagesCommand : Command
         // and should be updated together to maintain compatibility
         var packageFamiliesByVersion = packageElements
             .Select(p => new
-                {
-                    Name = p.Attribute("Include")?.Value,
-                    Version = p.Attribute("Version")?.Value,
-                    Element = p
-                }
+            {
+                Name = p.Attribute("Include")?.Value,
+                Version = p.Attribute("Version")?.Value,
+                Element = p
+            }
             )
             .Where(p => !string.IsNullOrEmpty(p.Name) && !string.IsNullOrEmpty(p.Version))
             .GroupBy(p => p.Version)

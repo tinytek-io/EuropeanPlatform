@@ -31,17 +31,17 @@ public sealed class ClientConnections(AccountDbContext dbContext, IOpenIddictAut
     {
         var grants = await ValidGrants([userId])
             .Select(grant => new
-                {
-                    grant.Id,
-                    ApplicationId = grant.Application!.Id,
-                    grant.Application.ClientId,
-                    grant.Application.DisplayName,
-                    grant.Application.RedirectUris,
-                    grant.Scopes,
-                    grant.CreationDate,
-                    // A token is stored each time the client gets new ones, so the newest one tells when it was last used.
-                    LastTokenCreationDate = grant.Tokens.Max(token => token.CreationDate)
-                }
+            {
+                grant.Id,
+                ApplicationId = grant.Application!.Id,
+                grant.Application.ClientId,
+                grant.Application.DisplayName,
+                grant.Application.RedirectUris,
+                grant.Scopes,
+                grant.CreationDate,
+                // A token is stored each time the client gets new ones, so the newest one tells when it was last used.
+                LastTokenCreationDate = grant.Tokens.Max(token => token.CreationDate)
+            }
             )
             .ToArrayAsync(cancellationToken);
 

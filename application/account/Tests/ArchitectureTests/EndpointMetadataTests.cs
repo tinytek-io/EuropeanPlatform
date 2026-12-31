@@ -94,10 +94,10 @@ public sealed class EndpointMetadataTests : IDisposable
                 builder.ConfigureLogging(logging => logging.AddFilter(_ => false));
                 builder.ConfigureAppConfiguration((_, configuration) =>
                     configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                        {
-                            ["Hostnames:App"] = AppHost,
-                            ["BackOffice:Host"] = BackOfficeHost
-                        }
+                    {
+                        ["Hostnames:App"] = AppHost,
+                        ["BackOffice:Host"] = BackOfficeHost
+                    }
                     )
                 );
             }

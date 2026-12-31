@@ -285,10 +285,10 @@ public sealed class EdgeHealthCommand : Command
                 static (_, _, _, _) => true
             );
             await sslStream.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
-                {
-                    TargetHost = hostname,
-                    EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
-                }
+            {
+                TargetHost = hostname,
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
+            }
             );
 
             var certificate = new X509Certificate2(sslStream.RemoteCertificate!);

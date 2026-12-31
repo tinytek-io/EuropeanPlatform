@@ -204,9 +204,9 @@ public static partial class ScalewayEnvironment
     public static ScalewayClient CreateClient(ScalewayCredentials credentials, string organizationId)
     {
         return new ScalewayClient(new ScalewayCredentialConfig
-            {
-                AccessKey = credentials.AccessKey, SecretKey = credentials.SecretKey, OrganizationId = OrganizationId.Parse(organizationId)
-            }
+        {
+            AccessKey = credentials.AccessKey, SecretKey = credentials.SecretKey, OrganizationId = OrganizationId.Parse(organizationId)
+        }
         );
     }
 

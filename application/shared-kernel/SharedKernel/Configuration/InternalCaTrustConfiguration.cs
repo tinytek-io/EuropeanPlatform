@@ -33,12 +33,12 @@ public static class InternalCaTrustConfiguration
 
         services.ConfigureHttpClientDefaults(clientBuilder =>
             clientBuilder.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                SslOptions = new SslClientAuthenticationOptions
                 {
-                    SslOptions = new SslClientAuthenticationOptions
-                    {
-                        RemoteCertificateValidationCallback = internalCa.CreateServerCertificateValidator(null)
-                    }
+                    RemoteCertificateValidationCallback = internalCa.CreateServerCertificateValidator(null)
                 }
+            }
             )
         );
 

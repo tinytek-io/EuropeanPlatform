@@ -75,11 +75,11 @@ public class ClaudeAgentCommand : Command
                     var savedSessions = Directory.GetFiles(workspace.AgentWorkspaceDirectory, "*.claude-session-id")
                         .Where(f => Path.GetFileName(f) != ".claude-session-id")
                         .Select(f => new
-                            {
-                                Name = Path.GetFileNameWithoutExtension(f),
-                                SessionId = File.ReadAllText(f).Trim(),
-                                Date = File.GetLastWriteTime(f)
-                            }
+                        {
+                            Name = Path.GetFileNameWithoutExtension(f),
+                            SessionId = File.ReadAllText(f).Trim(),
+                            Date = File.GetLastWriteTime(f)
+                        }
                         )
                         .OrderByDescending(s => s.Date);
 

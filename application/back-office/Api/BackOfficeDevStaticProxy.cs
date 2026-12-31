@@ -30,19 +30,19 @@ public static class BackOfficeDevStaticProxy
         var destinationPrefix = $"https://localhost:{staticPort}";
         var forwarder = app.Services.GetRequiredService<IHttpForwarder>();
         var invoker = new HttpMessageInvoker(new SocketsHttpHandler
+        {
+            UseProxy = false,
+            AllowAutoRedirect = false,
+            AutomaticDecompression = DecompressionMethods.None,
+            UseCookies = false,
+            // The rsbuild dev server uses ASP.NET Core's localhost dev certificate (CN=localhost).
+            // Accept that specific cert even when only the chain is untrusted (self-signed).
+            SslOptions = new SslClientAuthenticationOptions
             {
-                UseProxy = false,
-                AllowAutoRedirect = false,
-                AutomaticDecompression = DecompressionMethods.None,
-                UseCookies = false,
-                // The rsbuild dev server uses ASP.NET Core's localhost dev certificate (CN=localhost).
-                // Accept that specific cert even when only the chain is untrusted (self-signed).
-                SslOptions = new SslClientAuthenticationOptions
-                {
-                    RemoteCertificateValidationCallback = (_, certificate, _, errors)
-                        => errors == SslPolicyErrors.None || (errors == SslPolicyErrors.RemoteCertificateChainErrors && certificate?.Subject == "CN=localhost")
-                }
+                RemoteCertificateValidationCallback = (_, certificate, _, errors)
+                    => errors == SslPolicyErrors.None || (errors == SslPolicyErrors.RemoteCertificateChainErrors && certificate?.Subject == "CN=localhost")
             }
+        }
         );
 
         app.UseWhen(

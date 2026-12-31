@@ -113,10 +113,10 @@ public static class EmailRenderingConfiguration
             );
 
             return app.UseStaticFiles(new StaticFileOptions
-                {
-                    FileProvider = new PhysicalFileProvider(distRoot),
-                    RequestPath = EmailStaticFilesRequestPath
-                }
+            {
+                FileProvider = new PhysicalFileProvider(distRoot),
+                RequestPath = EmailStaticFilesRequestPath
+            }
             );
         }
     }

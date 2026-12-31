@@ -80,12 +80,12 @@ public sealed class MockStaffIdentityMiddleware(RequestDelegate next)
         }
 
         context.Response.Cookies.Append(MockStaffIdentityCookie.CookieName, identity.Id, new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Lax,
-                Path = "/"
-            }
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Lax,
+            Path = "/"
+        }
         );
         context.Response.Redirect(redirect);
     }

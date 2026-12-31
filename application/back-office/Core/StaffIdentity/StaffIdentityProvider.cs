@@ -162,10 +162,10 @@ public static class StaffIdentityProvider
         {
             return Results.Challenge(
                 new AuthenticationProperties(new Dictionary<string, string?>
-                    {
-                        [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidToken,
-                        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "The staff member is no longer active."
-                    }
+                {
+                    [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidToken,
+                    [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "The staff member is no longer active."
+                }
                 ),
                 [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]
             );
@@ -233,10 +233,10 @@ public static class StaffIdentityProvider
     {
         return Results.Forbid(
             new AuthenticationProperties(new Dictionary<string, string?>
-                {
-                    [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
-                    [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
-                }
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = error,
+                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = description
+            }
             ),
             [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]
         );

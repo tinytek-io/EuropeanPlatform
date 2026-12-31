@@ -34,15 +34,15 @@ public sealed class ClientRegistrationTests(AuthorizationServerWebApplicationFac
 
         // Act
         var response = await Register(new
-            {
-                client_name = "  My AI Tool  ",
-                redirect_uris = new[] { RedirectUri },
-                token_endpoint_auth_method = "none",
-                grant_types = new[] { "authorization_code", "refresh_token" },
-                response_types = new[] { "code" },
-                scope = "mcp",
-                logo_uri = "https://client.example.com/logo.png"
-            }
+        {
+            client_name = "  My AI Tool  ",
+            redirect_uris = new[] { RedirectUri },
+            token_endpoint_auth_method = "none",
+            grant_types = new[] { "authorization_code", "refresh_token" },
+            response_types = new[] { "code" },
+            scope = "mcp",
+            logo_uri = "https://client.example.com/logo.png"
+        }
         );
 
         // Assert

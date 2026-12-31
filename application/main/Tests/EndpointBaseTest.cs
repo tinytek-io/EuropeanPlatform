@@ -61,11 +61,11 @@ public abstract class EndpointBaseTest<TContext> : IDisposable where TContext : 
         // BeginTest must run before any service resolution on the shared host so per-request DI lookups
         // see the per-test state.
         _testScope = factory.BeginTest(new MainTestContext
-            {
-                Connection = Connection,
-                TelemetryCollector = TelemetryEventsCollectorSpy,
-                EmailClient = EmailClient
-            }
+        {
+            Connection = Connection,
+            TelemetryCollector = TelemetryEventsCollectorSpy,
+            EmailClient = EmailClient
+        }
         );
 
         // The local Services collection is unit-test scaffolding (not part of the WAF). Tests can

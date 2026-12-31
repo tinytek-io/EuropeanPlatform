@@ -69,12 +69,12 @@ public abstract class EndpointBaseTest<TContext> : IDisposable where TContext : 
         // hosted services (PlatformCurrencyStartupResolver) and per-request DI lookups see the
         // per-test state.
         _testScope = factory.BeginTest(new AccountTestContext
-            {
-                Connection = Connection,
-                TelemetryCollector = TelemetryEventsCollectorSpy,
-                EmailClient = EmailClient,
-                StripeState = StripeState
-            }
+        {
+            Connection = Connection,
+            TelemetryCollector = TelemetryEventsCollectorSpy,
+            EmailClient = EmailClient,
+            StripeState = StripeState
+        }
         );
 
         // The local Services collection is unit-test scaffolding (not part of the WAF). Tests can

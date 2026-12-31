@@ -57,11 +57,11 @@ public sealed class ScalewayTransactionalEmailClientTests
         result.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         result.ResponseHeaders.Should().ContainKey("Retry-After").WhoseValue.Should().Be("900");
         result.ProblemExtensions.Should().BeEquivalentTo(new Dictionary<string, object?>
-            {
-                ["reason"] = "email-recipient-domain-unavailable",
-                ["recipientDomain"] = "example.com",
-                ["statusUrl"] = "https://status.scaleway.com/incidents/vyc7z0zdp42y"
-            }
+        {
+            ["reason"] = "email-recipient-domain-unavailable",
+            ["recipientDomain"] = "example.com",
+            ["statusUrl"] = "https://status.scaleway.com/incidents/vyc7z0zdp42y"
+        }
         );
     }
 

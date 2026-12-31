@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using DeveloperCli.Installation;
 using Spectre.Console;
 
