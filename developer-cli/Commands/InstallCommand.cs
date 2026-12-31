@@ -16,7 +16,7 @@ public class InstallCommand : Command
          * Start all {Configuration.AliasName} services locally in one command
          * Deploy an environment to Scaleway through the Aspire pipeline in one command
          * Run static code analysis on your codebase to ensure it does not fail when running in CI
-         * Run tests and show code coverage reports locally
+         * Run the backend and frontend tests locally
          * Much more is coming soon!
 
          [green]Best of all, you can easily create your own commands to automate your own workflows![/]

@@ -8,12 +8,6 @@
         "dotnet-sonarscanner"
       ]
     },
-    "jetbrains.dotcover.globaltool": {
-      "version": "2023.2.5",
-      "commands": [
-        "dotnet-dotcover"
-      ]
-    },
     "dotnet-ef": {
       "version": "11.0.1",
       "commands": [
