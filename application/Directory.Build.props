@@ -14,4 +14,9 @@
         <AssemblyMetadata Include="DeploymentGithubActionId" Value="$(DeploymentGithubActionId)" Condition="'$(DeploymentGithubActionId)' != ''" />
     </ItemGroup>
 
+    <!-- The platform's own analyzers run in every build of every project. -->
+    <ItemGroup>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)shared-kernel/CodeAnalyzers/CodeAnalyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+
 </Project>
