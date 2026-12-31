@@ -15,7 +15,7 @@ public class FormatCommand : Command
         var cliOption = new Option<bool>("--cli", "-c") { Description = "Format developer-cli code" };
         var selfContainedSystemOption = new Option<string?>("<self-contained-system>", "--self-contained-system", "-s") { Description = "The name of the self-contained system to format (e.g., main, account, back-office)" };
         var gatewayOption = new Option<bool>("--gateway", "-g") { Description = "Scope backend formatting to AppGateway and AppGateway.Tests" };
-        var noBuildOption = new Option<bool>("--no-build") { Description = "Skip building and restoring before formatting" };
+        var noBuildOption = new Option<bool>("--no-build") { Description = "Skip restoring packages before formatting" };
         var allFilesOption = new Option<bool>("--all-files") { Description = "Format every file in the solution. Default is to format only .cs files changed against origin/main." };
         var quietOption = new Option<bool>("--quiet", "-q") { Description = "Minimal output mode" };
 
@@ -181,6 +181,8 @@ public class FormatCommand : Command
             if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed file(s)...[/]");
         }
 
+        if (!noBuild) ProcessHelper.Run($"dotnet restore {solutionFile.Name}", solutionFile.Directory!.FullName, "Restore", quiet);
+
         // The layout is configured in .editorconfig. Line breaks are left as written.
         ProcessHelper.Run(
             $"dotnet format whitespace {solutionFile.FullName} --no-restore{includeArgument}",
@@ -224,8 +226,17 @@ public class FormatCommand : Command
             if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed file(s)...[/]");
         }
 
+        if (!noBuild) ProcessHelper.Run($"dotnet restore {solutionFile.Name}", solutionFile.Directory!.FullName, "Restore", quiet);
+
         ProcessHelper.Run(
             $"dotnet format whitespace {solutionFile.FullName} --no-restore{includeArgument}",
+            solutionFile.Directory!.FullName,
+            "Format",
+            quiet
+        );
+
+        ProcessHelper.Run(
+            $"dotnet format style {solutionFile.FullName} --no-restore --severity warn{includeArgument}",
             solutionFile.Directory!.FullName,
             "Format",
             quiet

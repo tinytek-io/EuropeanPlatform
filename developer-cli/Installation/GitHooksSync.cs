@@ -12,7 +12,7 @@ public static class GitHooksSync
 {
     private static readonly string SourceHooksDirectory = Path.Combine(Configuration.CliFolder, "git-hooks");
 
-    private static readonly string LegacyHooksPathValue = "developer-cli/git-hooks";
+    private const string LegacyHooksPathValue = "developer-cli/git-hooks";
 
     private static string ConsentFilePath => Path.Combine(Configuration.PublishFolder, $"{Configuration.AliasName}.git-hooks-consent");
 

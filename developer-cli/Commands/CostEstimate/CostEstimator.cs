@@ -1,5 +1,5 @@
-using Scaleway.Sdk;
 using System.Text.Json;
+using Scaleway.Sdk;
 
 // DeveloperCli.Tests compiles this file from outside its folder; the namespace matches its place in the CLI.
 // ReSharper disable once CheckNamespace

@@ -142,16 +142,17 @@ public static class GitHelper
     }
 
     // Returns relative paths (relative to solutionDirectory) of .cs files changed compared to
-    // origin/main. Relies on the caller's environment to keep origin/main reasonably current:
-    // CI checkouts in this repo use fetch-depth: 0 and local developers fetch on the usual cadence.
+    // origin/main, including new files that are not yet tracked. Relies on the caller's environment to keep
+    // origin/main reasonably current: CI checkouts in this repo use fetch-depth: 0 and local developers fetch on
+    // the usual cadence.
     public static string[] GetChangedCsFilesInDirectory(string solutionDirectory)
     {
-        var output = ProcessHelper.StartProcess("git diff --name-only origin/main -- \"*.cs\"", Configuration.SourceCodeFolder, true, exitOnError: false);
-        if (string.IsNullOrWhiteSpace(output)) return [];
+        var changedFiles = ProcessHelper.StartProcess("git diff --name-only origin/main -- \"*.cs\"", Configuration.SourceCodeFolder, true, exitOnError: false);
+        var untrackedFiles = ProcessHelper.StartProcess("git ls-files --others --exclude-standard -- \"*.cs\"", Configuration.SourceCodeFolder, true, exitOnError: false);
 
         var repoRoot = Configuration.SourceCodeFolder;
-        return output
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+        return $"{changedFiles}\n{untrackedFiles}"
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(relativePath => Path.GetFullPath(Path.Combine(repoRoot, relativePath.Trim())))
             .Where(fullPath => fullPath.StartsWith(solutionDirectory, StringComparison.OrdinalIgnoreCase) && File.Exists(fullPath))
             .Select(fullPath => Path.GetRelativePath(solutionDirectory, fullPath))
@@ -196,7 +197,7 @@ public static class GitHelper
             .Where(File.Exists)
             .ToDictionary(file => file.Replace(Configuration.SourceCodeFolder, ""), GetFileHash);
 
-        string GetFileHash(string file)
+        static string GetFileHash(string file)
         {
             return ProcessHelper.StartProcess($"git hash-object {file}", Configuration.SourceCodeFolder, true).Trim();
         }

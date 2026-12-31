@@ -152,3 +152,7 @@ dotnet_diagnostic.IDE0060.severity = none
 # These two implement synchronous framework interfaces, so they have to wait on a task
 [{**/ScalewaySecretManagerConfigurationProvider.cs,**/BlobStorageDataProtectionRepository.cs}]
 dotnet_diagnostic.VSTHRD002.severity = none
+
+# A console command has no synchronization context, so it can wait on a task without a deadlock risk
+[developer-cli/**.cs]
+dotnet_diagnostic.VSTHRD002.severity = none

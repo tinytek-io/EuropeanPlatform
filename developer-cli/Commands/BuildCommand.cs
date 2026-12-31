@@ -16,6 +16,7 @@ public class BuildCommand : Command
         var cliOption = new Option<bool>("--cli", "-c") { Description = "Build developer-cli code" };
         var selfContainedSystemOption = new Option<string?>("<self-contained-system>", "--self-contained-system", "-s") { Description = "The name of the self-contained system to build (e.g., main, account, back-office)" };
         var gatewayOption = new Option<bool>("--gateway", "-g") { Description = "Scope backend work to AppGateway and AppGateway.Tests" };
+        var noAnalyzersOption = new Option<bool>("--no-analyzers") { Description = "Build .NET code without running the analyzers, so findings are not reported" };
         var quietOption = new Option<bool>("--quiet", "-q") { Description = "Minimal output mode" };
 
         Options.Add(backendOption);
@@ -24,6 +25,7 @@ public class BuildCommand : Command
         Options.Add(cliOption);
         Options.Add(selfContainedSystemOption);
         Options.Add(gatewayOption);
+        Options.Add(noAnalyzersOption);
         Options.Add(quietOption);
 
         SetAction(parseResult => Execute(
@@ -33,12 +35,13 @@ public class BuildCommand : Command
                 parseResult.GetValue(cliOption),
                 parseResult.GetValue(selfContainedSystemOption),
                 parseResult.GetValue(gatewayOption),
+                parseResult.GetValue(noAnalyzersOption),
                 parseResult.GetValue(quietOption)
             )
         );
     }
 
-    private static void Execute(bool backend, bool frontend, bool emails, bool developerCli, string? selfContainedSystem, bool gateway, bool quiet)
+    private static void Execute(bool backend, bool frontend, bool emails, bool developerCli, string? selfContainedSystem, bool gateway, bool noAnalyzers, bool quiet)
     {
         if (gateway) AppGatewayHelper.EnsureNotCombinedWithSelfContainedSystem(selfContainedSystem);
 
@@ -54,6 +57,9 @@ public class BuildCommand : Command
         if (buildBackend || buildDeveloperCli) Prerequisite.Ensure(Prerequisite.Dotnet);
         if (buildFrontend || buildEmailsStandalone) Prerequisite.Ensure(Prerequisite.Node);
 
+        // The compiler remembers that a build skipped the analyzers, so the next build without this option runs them again.
+        var analyzersArgument = noAnalyzers ? " -p:RunAnalyzers=false" : string.Empty;
+
         try
         {
             var startTime = Stopwatch.GetTimestamp();
@@ -68,12 +74,12 @@ public class BuildCommand : Command
 
                 if (gateway)
                 {
-                    ProcessHelper.Run($"dotnet build {AppGatewayHelper.TestProjectRelativePath}", Configuration.ApplicationFolder, "Build", quiet);
+                    ProcessHelper.Run($"dotnet build {AppGatewayHelper.TestProjectRelativePath}{analyzersArgument}", Configuration.ApplicationFolder, "Build", quiet);
                 }
                 else
                 {
                     var solutionFile = SelfContainedSystemHelper.GetSolutionFile(selfContainedSystem);
-                    ProcessHelper.Run($"dotnet build {solutionFile.Name}", solutionFile.Directory?.FullName, "Build", quiet);
+                    ProcessHelper.Run($"dotnet build {solutionFile.Name}{analyzersArgument}", solutionFile.Directory?.FullName, "Build", quiet);
                 }
 
                 backendTime = Stopwatch.GetElapsedTime(startTime);
@@ -102,7 +108,7 @@ public class BuildCommand : Command
             if (buildDeveloperCli)
             {
                 if (!quiet) AnsiConsole.MarkupLine("[blue]Running developer-cli build...[/]");
-                RunDeveloperCliBuild(quiet);
+                RunDeveloperCliBuild(analyzersArgument, quiet);
                 developerCliTime = Stopwatch.GetElapsedTime(startTime) - backendTime - frontendTime - emailsTime;
             }
 
@@ -218,10 +224,9 @@ public class BuildCommand : Command
         return errors.Count > 0 ? errors : ["Build failed. See full output for details."];
     }
 
-    private static void RunDeveloperCliBuild(bool quiet)
+    private static void RunDeveloperCliBuild(string analyzersArgument, bool quiet)
     {
-        var solutionFile = new FileInfo(Path.Combine(Configuration.CliFolder, "DeveloperCli.slnx"));
-        ProcessHelper.Run($"dotnet build {solutionFile.Name}", solutionFile.Directory?.FullName, "Build", quiet);
+        ProcessHelper.Run($"{DeveloperCliBuild.StrictBuildCommand}{analyzersArgument}", Configuration.CliFolder, "Build", quiet);
     }
 
     private static void RunEmailsBuild(bool quiet)

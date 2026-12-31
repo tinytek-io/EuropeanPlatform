@@ -41,7 +41,7 @@ public class ClaudeAgentCommand : Command
             if (string.IsNullOrEmpty(agentType))
             {
                 var availableAgents = GetAvailableAgents();
-                agentType = AnsiConsole.Prompt(
+                agentType = await AnsiConsole.Console.PromptAsync(
                     new SelectionPrompt<string>()
                         .Title("Select an [green]agent type[/] to launch:")
                         .AddChoices(availableAgents)
@@ -102,14 +102,17 @@ public class ClaudeAgentCommand : Command
                 {
                     menu.Add(continueOption);
                 }
-                else if (currentSessionId != null) menu.Add("Continue previous session");
+                else if (currentSessionId != null)
+                {
+                    menu.Add("Continue previous session");
+                }
 
                 menu.Add("Start new session");
                 menu.AddRange(choices);
 
                 if (menu.Count > 1)
                 {
-                    var selection = AnsiConsole.Prompt(new SelectionPrompt<string>()
+                    var selection = await AnsiConsole.Console.PromptAsync(new SelectionPrompt<string>()
                         .Title("Select a [darkorange]session[/]:").AddChoices(menu)
                     );
 
@@ -130,10 +133,7 @@ public class ClaudeAgentCommand : Command
             await LaunchClaudeCode(workspace, isNewSession && !skipIntro && !continueSession);
 
             // On exit: rename if already saved, else offer to save with name
-            if (!File.Exists(sessionIdFile))
-            {
-            }
-            else
+            if (File.Exists(sessionIdFile))
             {
                 var sessionId = (await File.ReadAllTextAsync(sessionIdFile)).Trim();
                 var existingSaved = Directory.Exists(workspace.AgentWorkspaceDirectory)

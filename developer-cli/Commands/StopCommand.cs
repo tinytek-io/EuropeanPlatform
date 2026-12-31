@@ -254,7 +254,7 @@ public sealed class StopCommand : Command
         var groups = orphanNames
             .Select(name => new { Name = name, Suffix = ExtractSessionSuffix(name) })
             .Where(x => x.Suffix is not null)
-            .GroupBy(x => x.Suffix!);
+            .GroupBy(x => x.Suffix);
 
         foreach (var group in groups)
         {

@@ -37,7 +37,10 @@ public static class SourceStateCache
         }
     }
 
-    private static string GetCachePath(string cacheKey) => Path.Combine(CacheDirectory, $"{cacheKey}.hash");
+    private static string GetCachePath(string cacheKey)
+    {
+        return Path.Combine(CacheDirectory, $"{cacheKey}.hash");
+    }
 
     private static string ComputeStateKey()
     {

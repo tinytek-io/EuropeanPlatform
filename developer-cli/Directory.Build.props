@@ -1,6 +1,28 @@
 <Project>
+    <!-- The same code-style and analyzer settings as the application. -->
+    <Import Project="$(MSBuildThisFileDirectory)../application/Directory.Build.props" />
+
     <PropertyGroup>
         <UseArtifactsOutput>true</UseArtifactsOutput>
         <EnableSourceLink>false</EnableSourceLink>
     </PropertyGroup>
+
+    <!-- The CLI rebuilds itself before it runs, and it is the CLI that formats and lints. A finding must therefore not
+         stop it from starting: findings are warnings here. Building or linting the CLI through its own commands sets
+         DeveloperCliStrict, which turns them into errors. That build has an output folder of its own, so that it never
+         counts as up to date because of a rebuild that only warned, and never overwrites the running CLI. -->
+    <PropertyGroup Condition="'$(MSBuildProjectName)' == 'DeveloperCli'">
+        <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(MSBuildProjectName)' == 'DeveloperCli' and '$(DeveloperCliStrict)' == 'true'">
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <ArtifactsPivots>strict</ArtifactsPivots>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Outside the application folder, so the versions are not centrally managed; they match
+             application/Directory.Packages.props. -->
+        <PackageReference Include="Microsoft.Extensions.StaticAnalysis" Version="11.0.1" PrivateAssets="all" />
+        <PackageReference Include="Roslynator.Analyzers" Version="5.1.0" PrivateAssets="all" />
+    </ItemGroup>
 </Project>

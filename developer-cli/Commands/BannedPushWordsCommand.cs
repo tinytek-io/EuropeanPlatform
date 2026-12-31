@@ -199,7 +199,7 @@ public sealed class BannedPushWordsCommand : Command
 
         var lowerParts = parts.Select(p => p.ToLowerInvariant()).ToArray();
         var upperParts = parts.Select(p => p.ToUpperInvariant()).ToArray();
-        var camel = lowerParts[0] + string.Join("", parts.Skip(1));
+        var camel = lowerParts[0] + string.Concat(parts.Skip(1));
 
         return
         [

@@ -12,7 +12,7 @@ public class PullPlatformPlatformChangesCommand : Command
     {
         var autoConfirmOption = new Option<bool>("--auto-confirm", "-a") { Description = "Auto confirm picking all upstream pull-requests" };
         var resumeOption = new Option<bool>("--resume", "-r") { Description = "Validate current branch and resume pulling updates starting with rerunning checks" };
-        var runFormatOption = new Option<bool>("--run-format", "-s") { Description = "Run JetBrains format of backend code (slow)" };
+        var runFormatOption = new Option<bool>("--run-format", "-s") { Description = "Run format of backend code" };
         var listOnlyOption = new Option<bool>("--list-only", "-l") { Description = "Print unported commits and exit. No mutations or prompts." };
 
         Options.Add(autoConfirmOption);

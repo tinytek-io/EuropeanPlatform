@@ -490,20 +490,6 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
                     newFrontmatter.Add("alwaysApply: true");
                     break;
 
-                case "glob":
-                    if (frontmatterDict.TryGetValue("description", out desc))
-                    {
-                        newFrontmatter.Add($"description: {desc}");
-                    }
-
-                    if (globsValue != null)
-                    {
-                        newFrontmatter.Add($"globs: {ConvertGlobsForCursor(globsValue)}");
-                    }
-
-                    newFrontmatter.Add("alwaysApply: false");
-                    break;
-
                 case "model_decision":
                     if (frontmatterDict.TryGetValue("description", out desc))
                     {
@@ -521,7 +507,7 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
                     break;
 
                 default:
-                    // Fallback
+                    // The "glob" trigger and any unknown trigger
                     if (frontmatterDict.TryGetValue("description", out desc))
                     {
                         newFrontmatter.Add($"description: {desc}");
@@ -536,24 +522,9 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
                     break;
             }
         }
-        else if (frontmatterDict.ContainsKey("paths"))
-        {
-            // New Claude format: paths field without trigger (infer trigger: glob)
-            if (frontmatterDict.TryGetValue("description", out var desc))
-            {
-                newFrontmatter.Add($"description: {desc}");
-            }
-
-            if (globsValue != null)
-            {
-                newFrontmatter.Add($"globs: {ConvertGlobsForCursor(globsValue)}");
-            }
-
-            newFrontmatter.Add("alwaysApply: false");
-        }
         else
         {
-            // No trigger or paths field, use defaults
+            // No trigger: a paths field implies the glob trigger, and without one the defaults apply
             if (frontmatterDict.TryGetValue("description", out var desc))
             {
                 newFrontmatter.Add($"description: {desc}");
@@ -595,12 +566,8 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
 
         for (var i = 0; i < lines.Length; i++)
         {
-            // Order matters - specific paths first, then generic
-            // Convert .claude/commands/ to .windsurf/workflows/
-            lines[i] = lines[i].Replace(".claude/commands/", ".windsurf/workflows/");
-
-            // Convert remaining .claude/ references to .windsurf/
-            lines[i] = lines[i].Replace(".claude/", ".windsurf/");
+            // Order matters: .claude/commands/ becomes .windsurf/workflows/ first, then the remaining .claude/ references
+            lines[i] = lines[i].Replace(".claude/commands/", ".windsurf/workflows/").Replace(".claude/", ".windsurf/");
         }
     }
 
@@ -609,7 +576,7 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
         for (var i = 0; i < lines.Length; i++)
         {
             // Handle markdown links - convert paths to use mdc: prefix for Cursor
-            lines[i] = Regex.Replace(lines[i],
+            var line = Regex.Replace(lines[i],
                 @"\[([^\]]+)\]\(([^)]+)\)",
                 m =>
                 {
@@ -679,22 +646,20 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
             );
 
             // Replace *.md glob patterns with *.mdc (e.g., "Inspect all *.md files")
-            lines[i] = Regex.Replace(lines[i], @"\*\.md\b", "*.mdc");
+            line = Regex.Replace(line, @"\*\.md\b", "*.mdc");
 
             // Convert all .claude/ references to .cursor/ (unless skipping this file)
             if (!skipFile)
             {
-                // Order matters - specific paths first, then generic
-                // Convert .claude/commands/ to .cursor/rules/workflows/
-                lines[i] = lines[i].Replace(".claude/commands/", ".cursor/rules/workflows/");
-
-                // Convert remaining .claude/ references to .cursor/
-                lines[i] = lines[i].Replace(".claude/", ".cursor/");
+                // Order matters: .claude/commands/ becomes .cursor/rules/workflows/ first, then the remaining .claude/ references
+                line = line.Replace(".claude/commands/", ".cursor/rules/workflows/").Replace(".claude/", ".cursor/");
 
                 // Convert plain text .md references to .mdc for .cursor/rules/ paths (but not samples or .github)
                 // Match patterns like `.cursor/rules/something.md` or `.cursor/rules/workflows/something.md`
-                lines[i] = Regex.Replace(lines[i], @"(\.cursor/rules/[^\s`]*?)\.md\b", "$1.mdc");
+                line = Regex.Replace(line, @"(\.cursor/rules/[^\s`]*?)\.md\b", "$1.mdc");
             }
+
+            lines[i] = line;
         }
     }
 
@@ -867,14 +832,12 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
 
         for (var i = 0; i < lines.Length; i++)
         {
-            // Convert .claude/commands/ to .github/instructions/workflows/
-            lines[i] = lines[i].Replace(".claude/commands/", ".github/instructions/workflows/");
-            // Convert .claude/rules/ to .github/instructions/
-            lines[i] = lines[i].Replace(".claude/rules/", ".github/instructions/");
-            // Convert .claude/reference/ to .github/instructions/reference/
-            lines[i] = lines[i].Replace(".claude/reference/", ".github/instructions/reference/");
-            // Convert remaining .claude/ references to .github/instructions/
-            lines[i] = lines[i].Replace(".claude/", ".github/instructions/");
+            // Order matters: the specific .claude/ folders first, then the remaining .claude/ references
+            lines[i] = lines[i]
+                .Replace(".claude/commands/", ".github/instructions/workflows/")
+                .Replace(".claude/rules/", ".github/instructions/")
+                .Replace(".claude/reference/", ".github/instructions/reference/")
+                .Replace(".claude/", ".github/instructions/");
         }
     }
 
@@ -982,13 +945,11 @@ public sealed class SyncAiRulesAndWorkflowsCommand : Command
 
         for (var i = 0; i < lines.Length; i++)
         {
-            // Order matters - specific paths first, then generic
-            // Convert .claude/commands/ to .agent/workflows/
-            lines[i] = lines[i].Replace(".claude/commands/", ".agent/workflows/");
-            // Convert .claude/rules/ to .agent/rules/
-            lines[i] = lines[i].Replace(".claude/rules/", ".agent/rules/");
-            // Convert remaining .claude/ references to .agent/
-            lines[i] = lines[i].Replace(".claude/", ".agent/");
+            // Order matters: the specific .claude/ folders first, then the remaining .claude/ references
+            lines[i] = lines[i]
+                .Replace(".claude/commands/", ".agent/workflows/")
+                .Replace(".claude/rules/", ".agent/rules/")
+                .Replace(".claude/", ".agent/");
         }
     }
 
