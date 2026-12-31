@@ -72,7 +72,7 @@ public class LintCommand : Command
             if (lintBackend)
             {
                 Prerequisite.Ensure(Prerequisite.Dotnet);
-                hasIssues = RunBackendLinting(selfContainedSystem, gateway, noBuild, changedOnly, quiet);
+                hasIssues = RunBackendLinting(selfContainedSystem, gateway, noBuild, quiet);
                 backendTime = Stopwatch.GetElapsedTime(startTime);
             }
 
@@ -139,82 +139,30 @@ public class LintCommand : Command
         }
     }
 
-    private static bool RunBackendLinting(string? selfContainedSystem, bool gateway, bool noBuild, bool changedOnly, bool quiet)
+    // Backend findings are compiler, code-style and analyzer warnings, and every warning fails the build. Linting the
+    // backend is therefore building it: when the build has already passed there is nothing left to check.
+    private static bool RunBackendLinting(string? selfContainedSystem, bool gateway, bool noBuild, bool quiet)
     {
-        var solutionFile = SelfContainedSystemHelper.GetSolutionFile(gateway ? null : selfContainedSystem);
-
-        var includeArgument = string.Empty;
-        if (gateway && !changedOnly)
+        if (noBuild)
         {
-            includeArgument = $""" --include="{AppGatewayHelper.IncludeGlob}" """.TrimEnd();
-        }
-        else if (gateway)
-        {
-            var changedCsFiles = AppGatewayHelper.FilterToAppGatewayFiles(GitHelper.GetChangedCsFilesInDirectory(solutionFile.Directory!.FullName));
-            if (changedCsFiles.Length == 0)
-            {
-                if (!quiet) AnsiConsole.MarkupLine("[green]No changed AppGateway C# files found, skipping backend linting.[/]");
-                return false;
-            }
-
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
-            if (!quiet) AnsiConsole.MarkupLine($"[blue]Linting {changedCsFiles.Length} changed AppGateway file(s)...[/]");
-        }
-        else if (changedOnly)
-        {
-            var changedCsFiles = GitHelper.GetChangedCsFilesInDirectory(solutionFile.Directory!.FullName);
-            if (changedCsFiles.Length == 0)
-            {
-                if (!quiet) AnsiConsole.MarkupLine("[green]No changed C# files found, skipping backend linting.[/]");
-                return false;
-            }
-
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
-            if (!quiet) AnsiConsole.MarkupLine($"[blue]Linting {changedCsFiles.Length} changed file(s)...[/]");
+            if (!quiet) AnsiConsole.MarkupLine("[green]Backend findings are reported by the build, skipping backend linting.[/]");
+            return false;
         }
 
-        if (!noBuild)
+        if (!quiet) AnsiConsole.MarkupLine("[blue]Running backend code linting...[/]");
+
+        if (gateway)
         {
-            if (!quiet) AnsiConsole.MarkupLine("[blue]Running backend code linting...[/]");
-            ProcessHelper.Run("dotnet tool restore", solutionFile.Directory!.FullName, "Tool restore", quiet);
-            ProcessHelper.Run($"dotnet build {solutionFile.Name}", solutionFile.Directory!.FullName, "Build", quiet);
+            ProcessHelper.Run($"dotnet build {AppGatewayHelper.TestProjectRelativePath}", Configuration.ApplicationFolder, "Linting", quiet);
+        }
+        else
+        {
+            var solutionFile = SelfContainedSystemHelper.GetSolutionFile(selfContainedSystem);
+            ProcessHelper.Run($"dotnet build {solutionFile.Name}", solutionFile.Directory!.FullName, "Linting", quiet);
         }
 
-        // Delete existing result.json to prevent reading stale results
-        var resultJsonPath = Path.Combine(solutionFile.Directory!.FullName, "result.json");
-        if (File.Exists(resultJsonPath))
-        {
-            File.Delete(resultJsonPath);
-        }
-
-        // Exclude rendered email artifacts from inspection. React Email emits Outlook-required table
-        // attributes (align, border, cellPadding, cellSpacing) that JetBrains flags as obsolete HTML5,
-        // but those attributes are mandatory for cross-client email rendering and cannot be removed.
-        // The dist folder is gitignored build output, not source.
-        ProcessHelper.Run(
-            $"dotnet jb inspectcode {solutionFile.Name} --no-build --no-restore --output=result.json --severity=SUGGESTION --exclude=**/emails/dist/**{includeArgument}",
-            solutionFile.Directory!.FullName,
-            "Linting",
-            quiet
-        );
-
-        var resultJson = File.ReadAllText(Path.Combine(solutionFile.Directory!.FullName, "result.json"));
-        var hasIssues = !resultJson.Contains("\"results\": [],");
-
-        if (!quiet)
-        {
-            if (hasIssues)
-            {
-                AnsiConsole.MarkupLine("[yellow]Backend issues found. Opening result.json...[/]");
-                ProcessHelper.StartProcess("code result.json", solutionFile.Directory!.FullName);
-            }
-            else
-            {
-                AnsiConsole.MarkupLine("[green]No backend issues found![/]");
-            }
-        }
-
-        return hasIssues;
+        if (!quiet) AnsiConsole.MarkupLine("[green]No backend issues found![/]");
+        return false;
     }
 
     private static bool RunFrontendLinting(bool quiet)
