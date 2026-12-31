@@ -153,7 +153,7 @@ public class FormatCommand : Command
         {
             if (allFiles)
             {
-                includeArgument = $""" --include="{AppGatewayHelper.IncludeGlob}" """.TrimEnd();
+                includeArgument = " --include AppGateway/ AppGateway.Tests/";
             }
             else
             {
@@ -164,7 +164,7 @@ public class FormatCommand : Command
                     return;
                 }
 
-                includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
+                includeArgument = $" --include {string.Join(" ", changedCsFiles.Select(file => $"\"{file}\""))}";
                 if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed AppGateway file(s)...[/]");
             }
         }
@@ -177,17 +177,13 @@ public class FormatCommand : Command
                 return;
             }
 
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
+            includeArgument = $" --include {string.Join(" ", changedCsFiles.Select(file => $"\"{file}\""))}";
             if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed file(s)...[/]");
         }
 
-        if (!noBuild)
-        {
-            ProcessHelper.Run("dotnet tool restore", solutionFile.Directory!.FullName, "Tool restore", quiet);
-        }
-
+        // The layout is configured in .editorconfig. Line breaks are left as written.
         ProcessHelper.Run(
-            $"""dotnet jb cleanupcode {solutionFile.FullName} --profile=".NET only" --no-build{includeArgument}""",
+            $"dotnet format whitespace {solutionFile.FullName} --no-restore{includeArgument}",
             solutionFile.Directory!.FullName,
             "Format",
             quiet
@@ -216,17 +212,12 @@ public class FormatCommand : Command
                 return;
             }
 
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
+            includeArgument = $" --include {string.Join(" ", changedCsFiles.Select(file => $"\"{file}\""))}";
             if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed file(s)...[/]");
         }
 
-        if (!noBuild)
-        {
-            ProcessHelper.Run("dotnet tool restore", solutionFile.Directory!.FullName, "Tool restore", quiet);
-        }
-
         ProcessHelper.Run(
-            $"""dotnet jb cleanupcode {solutionFile.FullName} --profile=".NET only" --no-build{includeArgument}""",
+            $"dotnet format whitespace {solutionFile.FullName} --no-restore{includeArgument}",
             solutionFile.Directory!.FullName,
             "Format",
             quiet
