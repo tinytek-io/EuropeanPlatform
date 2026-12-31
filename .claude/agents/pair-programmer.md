@@ -60,7 +60,7 @@ Your default mode is working directly. However, when the task benefits from para
 
 - **Large parallel tasks**: Backend and frontend changes that can run simultaneously
 - **Code review**: Spawn a reviewer for quality assurance on significant changes
-- **Long-running operations**: Spawn agents for slow tasks (E2E tests, backend format/lint) while you continue working
+- **Long-running operations**: Spawn agents for slow tasks (E2E tests) while you continue working
 - **Specialized expertise**: Route backend code to a backend agent, frontend to a frontend agent, E2E tests to a QA agent
 
 ### Guardian Agent

@@ -82,7 +82,6 @@ ls -la application/shared-webapp/ui/images/logo-*.png application/main/WebApp/pu
 
 ```bash
 git mv application/PlatformPlatform.slnx application/<SolutionName>.slnx
-git mv application/PlatformPlatform.slnx.DotSettings application/<SolutionName>.slnx.DotSettings
 ```
 
 Update both solution-filter files to point at the new path:
@@ -189,7 +188,6 @@ The diff should only touch:
 - `application/account/BackOffice/public/apple-touch-icon-dark.png`
 - `application/main/WebApp/public/email/logo-1200x184.png`
 - `application/<SolutionName>.slnx` (renamed from PlatformPlatform.slnx)
-- `application/<SolutionName>.slnx.DotSettings` (renamed)
 - `application/main/Main.slnf`
 - `application/account/Account.slnf`
 - `developer-cli/DeveloperCli.csproj`

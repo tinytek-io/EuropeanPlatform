@@ -16,7 +16,7 @@ By contributing, you agree that your contributions are licensed under the projec
 
 4. **Create a Branch**: Create a new branch for your contribution, giving it a descriptive name that reflects the changes you intend to make: `git checkout -b your-branch-name`. Branch names should be lowercase and use a dash to separate words.
 
-5. **Make Changes**: Modify the code, ensuring that your changes follow the project's coding style and conventions. The code style must follow what is configured in .editorconfig. It's strongly recommended to use JetBrains Rider or ReSharper to do a full solution code cleanup before committing.
+5. **Make Changes**: Modify the code, ensuring that your changes follow the project's coding style and conventions. The code style must follow what is configured in .editorconfig. Run the developer CLI's `format` command before committing; the build reports every remaining finding as an error.
 
 6. **Commit Your Changes**: Stage and commit your changes with descriptive commit messages. Commit messages should be formulated as a sentence in present tense, but do not include the trailing dot. All commits must be signed with GPG. Please follow the [GitHub guide](https://docs.github.com/en/authentication/managing-commit-signature-verification) on setting up GPG signing.
 

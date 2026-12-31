@@ -662,7 +662,7 @@ The backend is built using the most popular, mature, and commonly used technolog
 - [FluentValidation](https://fluentvalidation.net)
 - [Mapster](https://github.com/MapsterMapper/Mapster)
 - [XUnit](https://xunit.net), [FluentAssertions](https://fluentassertions.com), [NSubstitute](https://nsubstitute.github.io), and [Bogus](https://github.com/bchavez/Bogus)
-- [SonarCloud](https://sonarcloud.io) and [JetBrains Code style and Cleanup](https://www.jetbrains.com/help/rider/Code_Style_Assistance.html)
+- [SonarCloud](https://sonarcloud.io), [.NET code analysis](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/overview), and [Roslynator](https://github.com/dotnet/roslynator)
 
 <details>
 
@@ -674,7 +674,7 @@ The backend is built using the most popular, mature, and commonly used technolog
 - **Screaming architecture**: The architecture is designed with namespaces (folders) per feature, making the concepts easily visible and expressive, rather than organizing the code by types like models and repositories.
 - **MediatR pipelines**: MediatR pipeline behaviors are used to ensure consistent handling of cross-cutting concerns like validation, unit of work, and handling of domain events.
 - **Strongly Typed IDs**: The codebase uses strongly typed IDs, which are a combination of the entity type and the entity ID. This is even at the outer API layer, and Swagger translates this to the underlying contract. This ensures type safety and consistency across the codebase.
-- **JetBrains Code style and Cleanup**: JetBrains Rider/ReSharper is used for code style and automatic cleanup (configured in `.DotSettings`), ensuring consistent code formatting. No need to discuss tabs vs. spaces anymore; Invalid formatting breaks the build.
+- **Code style and analyzers in the build**: The .NET SDK formatter and Roslyn analyzers enforce code style and catch likely bugs (configured in `.editorconfig`), so every editor and CI apply the same rules. Every finding is a build error, and the `format` command fixes most style findings automatically. No need to discuss tabs vs. spaces anymore.
 - **Self-contained systems**: The codebase is organized into self-contained systems. A self-contained system is a large microservice (or a small monolith) that contains the full stack including frontend, background jobs, etc. These can be developed, tested, deployed, and scaled in isolation, making it a good compromise between a large monolith and many small microservices. Unlike the popular backend-for-frontend (BFF) style with one shared frontend, this allows teams to work fully independently. The main SCS is the shell application where you build your product.
 - **Shared Kernel**: The codebase uses a shared kernel for all the boilerplate code required to build a clean codebase. The shared kernel ensures consistency between self-contained systems, e.g., enforcing tenant isolation, auditing, tracking, implementation of tactical DDD patterns like aggregate, entities, repository base, ID generation, etc.
 

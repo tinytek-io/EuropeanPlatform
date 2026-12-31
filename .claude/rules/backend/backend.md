@@ -1,5 +1,5 @@
 ---
-paths: **/*.cs,**/*.csproj,**/*.slnx,**/*.slnx.DotSettings,**/*.props,**/*.targets,**/*.json,.editorconfig
+paths: **/*.cs,**/*.csproj,**/*.slnx,**/*.props,**/*.targets,**/*.json,.editorconfig
 description: Core rules for C# development and tooling
 ---
 
@@ -19,7 +19,7 @@ Guidelines for C# backend development, including code style, naming, exceptions,
 - Mark all C# types as sealed
 - Use `var` when possible
 - Use simple collection types like `UserId[]` instead of `List<UserId>` whenever possible
-- JetBrains tooling formats code automatically, but line breaking is disabled for readability:
+- The `format` command formats code automatically, but it leaves line breaks as written:
   - Wrap lines only when new language constructs start after 120 characters (content after 120 chars is acceptable if the construct starts before)
   - `CancellationToken cancellationToken` is not considered important and should never trigger a line break
   - Prefer long lines over splitting to maximize visible code—only wrap when truly necessary
@@ -113,10 +113,10 @@ Follow these steps when implementing changes:
    - Use the **build** skill (`--backend --quiet`)
    - Use the **test** skill to run all tests (`--quiet`)
    - If you change API contracts (endpoints, DTOs), also build the frontend to ensure it still compiles
-3. Format and lint your code in parallel:
-   - When all tests pass and the feature is complete, run **format** and **lint** in parallel (`--backend --no-build --quiet` on both)
-   - Format automatically fixes code style issues according to our conventions
-   - **ALL lint findings are blocking** - CI pipeline fails on any result marked "Issues found"
-   - Severity level (note/warning/error) is irrelevant - fix all findings before proceeding
+3. Format your code:
+   - When all tests pass and the feature is complete, run **format** (`--backend --no-build --quiet`)
+   - Format automatically fixes most code style issues according to our conventions. It does not need a successful build, so when the build fails on a code-style finding, run **format** and build again
+   - Lint findings are compiler, code-style, and analyzer warnings, and **every warning fails the build** - there is no separate backend lint step to run after a successful build
+   - Fix the code instead of silencing a rule; a rule is only turned off in `.editorconfig`, with a one-line reason
 
 When you see paths like `/[scs-name]/Core/Features/[Feature]/Domain` in rules, replace `[scs-name]` with the specific self-contained system name (e.g., `main`, `account`, `back-office`) and `[Feature]` with the feature name (e.g., `Users`, `Tenants`). A feature is often 1:1 with a domain aggregate. The staff-facing back-office features live under `back-office/Core/Features/`; the account handlers backing its internal API live under `account/Core/Features/BackOffice/`.

@@ -1,45 +1,40 @@
 ---
 name: lint
-description: Lint code via the developer CLI - backend (.NET via JetBrains inspectcode), frontend (oxlint), and the developer CLI itself.
+description: Lint code via the developer CLI - backend (.NET analyzers in the build), frontend (oxlint), and the developer CLI itself.
 ---
 
 # Lint
 
 ```bash
-dotnet run --project developer-cli -- lint [--backend] [--frontend] [--cli] [--self-contained-system <name>] [--no-build] [--changed-only] --quiet
+dotnet run --project developer-cli -- lint [--backend] [--frontend] [--cli] [--self-contained-system <name>] [--no-build] --quiet
 ```
 
 Use `developer-cli` exactly as written - do not expand to an absolute worktree path.
 
-- `--backend` - .NET (JetBrains inspectcode)
+- `--backend` - .NET (builds the solution; compiler, code-style, and analyzer warnings are errors)
 - `--frontend` - React/TypeScript (oxlint)
-- `--cli` - the developer CLI itself
+- `--cli` - the developer CLI itself (builds it with warnings as errors, into an output folder of its own)
 - `--self-contained-system <name>` - narrows backend linting to one SCS (e.g. `account`, `main`)
-- `--no-build` - skip the rebuild step (faster after a recent build)
-- `--changed-only` - lint only `.cs` files changed against `origin/main` (much faster; see guidance below)
+- `--no-build` - skip backend and developer CLI linting, which a successful `build` of the same target has already done. Never after `build --no-analyzers`, which reports no findings
 
-No arguments lints the whole solution. Every finding fails CI regardless of severity - fix all of them.
+No arguments lints everything. Every finding fails CI regardless of severity - fix all of them.
 
-After `build` succeeds, run `format`, `lint`, `test` in parallel with `--no-build`. Backend lint is slow - run last. Frontend lint often needs code rewrites - run after each bigger change.
+## Backend findings come from the build
 
-## When to use `--changed-only`
+There is no separate backend inspection. The rules live in `.editorconfig` at the repository root and run in every build, so a successful `build --backend` without `--no-analyzers` means the backend has no findings, and `lint --backend --no-build` has nothing left to check. Most code-style findings are fixed by `format`, which does not need a successful build; fix the rest in the code. A rule is only turned off in `.editorconfig`, with a one-line reason - never with `#pragma`.
 
-Inspectcode has cross-file rules ("unused public method", "member can be private", flow analysis across method calls). `--changed-only` only inspects the listed files - it doesn't catch issues in untouched files that became invalid because of edits elsewhere.
+The developer CLI rebuilds itself with findings as warnings, so that a finding never stops it from starting. `build --cli` and `lint --cli` turn them into errors.
 
-- **Routine work:** use `--changed-only`. Most lint findings are local (style, naming, hints) and the saving is large (~4m → ~30s).
-- **Larger changes that affect other files** (refactoring a public API, deleting a method's only caller, changing a widely-used type): omit `--changed-only` and lint the full solution.
-
-CI always lints the full solution, so anything missed by a local `--changed-only` run gets caught before merge.
+After `build` succeeds, run `format`, `lint`, `test` in parallel with `--no-build`. Frontend lint often needs code rewrites - run after each bigger change.
 
 ## Examples
 
 ```bash
-dotnet run --project developer-cli -- lint --quiet                                                # everything (full solution)
-dotnet run --project developer-cli -- lint --backend --changed-only --quiet                       # backend, changed files only (recommended for routine work)
+dotnet run --project developer-cli -- lint --quiet                                                # everything
 dotnet run --project developer-cli -- lint --frontend --quiet                                     # frontend
-dotnet run --project developer-cli -- lint --backend --self-contained-system main --quiet         # one SCS, full
+dotnet run --project developer-cli -- lint --backend --self-contained-system main --quiet         # one SCS
 ```
 
 ## Always pass --quiet
 
-Verbose output goes to a log file. On success the CLI prints a single line; on failure it prints where to find the findings and exits 1.
+Verbose output goes to a log file. On success the CLI prints a single line; on failure it prints the first findings and the path of the log with the rest, and exits 1.
