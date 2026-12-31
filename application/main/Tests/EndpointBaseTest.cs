@@ -85,7 +85,7 @@ public abstract class EndpointBaseTest<TContext> : IDisposable where TContext : 
         DatabaseSeeder = SeededDatabaseTemplate.EnsureSeeded();
         SeededDatabaseTemplate.RestoreInto(Connection);
 
-        using var serviceScope = Provider!.CreateScope();
+        using var serviceScope = Provider.CreateScope();
         AccessTokenGenerator = serviceScope.ServiceProvider.GetRequiredService<AccessTokenGenerator>();
 
         AnonymousHttpClient = factory.CreateClient();
@@ -105,15 +105,10 @@ public abstract class EndpointBaseTest<TContext> : IDisposable where TContext : 
 
     protected TelemetryEventsCollectorSpy TelemetryEventsCollectorSpy { get; }
 
-    protected ServiceProvider Provider
-    {
-        get
-        {
-            // ServiceProvider is created on first access to allow Tests to configure services in the constructor
-            // before the ServiceProvider is created
-            return field ??= Services.BuildServiceProvider();
-        }
-    }
+    protected ServiceProvider Provider =>
+        // ServiceProvider is created on first access to allow Tests to configure services in the constructor
+        // before the ServiceProvider is created
+        field ??= Services.BuildServiceProvider();
 
     protected HttpClient AnonymousHttpClient { get; }
 

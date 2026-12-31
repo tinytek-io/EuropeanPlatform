@@ -65,7 +65,7 @@ public sealed class EmailLogin : AggregateRoot<EmailLoginId>
         Completed = true;
     }
 
-    public void UpdateVerificationCode(string oneTimePasswordHash, DateTimeOffset now)
+    public void UpdateVerificationCode(string oneTimePasswordHash)
     {
         if (Completed)
         {

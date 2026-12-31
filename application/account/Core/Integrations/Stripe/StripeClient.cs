@@ -1022,14 +1022,14 @@ public sealed class StripeClient(
             );
             var refundedAmountByPaymentIntentId = charges.Data
                 .Where(c => c.AmountRefunded > 0 && c.PaymentIntentId is not null)
-                .ToDictionary(c => c.PaymentIntentId!, c => c.AmountRefunded);
+                .ToDictionary(c => c.PaymentIntentId, c => c.AmountRefunded);
 
             // Track the latest refund's timestamp per payment intent so the billing-history UI can render
             // the refund as a separate row at the moment it actually happened, not at the original invoice
             // date. Stripe returns the most recent refunds inline on the charge by default.
             var latestRefundedAtByPaymentIntentId = charges.Data
                 .Where(c => c.AmountRefunded > 0 && c.PaymentIntentId is not null && c.Refunds is { Data.Count: > 0 })
-                .ToDictionary(c => c.PaymentIntentId!, c => c.Refunds.Data.Max(r => r.Created));
+                .ToDictionary(c => c.PaymentIntentId, c => c.Refunds.Data.Max(r => r.Created));
 
             var creditNoteService = new CreditNoteService();
             var creditNotes = await creditNoteService.ListAsync(

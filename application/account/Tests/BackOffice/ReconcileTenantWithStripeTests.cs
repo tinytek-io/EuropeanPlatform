@@ -188,7 +188,7 @@ public sealed class ReconcileTenantWithStripeTests(BackOfficeWebApplicationFacto
         var payload = await response.Content.ReadFromJsonAsync<ReconcileTenantWithStripeResponse>();
         payload.Should().NotBeNull();
         payload.ArchivedEventsAwaitingConfirmation.Should().NotBeNull();
-        payload.ArchivedEventsAwaitingConfirmation!.Count.Should().Be(1);
+        payload.ArchivedEventsAwaitingConfirmation.Count.Should().Be(1);
         payload.ArchivedEventsAwaitingConfirmation.OldestOccurredAt.Should().BeCloseTo(archivedOccurredAt, TimeSpan.FromSeconds(1));
         payload.ArchivedEventsAwaitingConfirmation.NewestOccurredAt.Should().BeCloseTo(archivedOccurredAt, TimeSpan.FromSeconds(1));
     }

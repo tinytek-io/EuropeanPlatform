@@ -1,7 +1,7 @@
-using System.Text.Json;
 using DeveloperCli.Commands.CostEstimate;
 using FluentAssertions;
 using Scaleway.Sdk;
+using System.Text.Json;
 using Xunit;
 
 namespace DeveloperCli.Tests.CostEstimate;

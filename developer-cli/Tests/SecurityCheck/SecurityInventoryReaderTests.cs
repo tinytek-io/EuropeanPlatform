@@ -1,8 +1,8 @@
-using System.Net;
-using System.Text;
 using DeveloperCli.Commands.SecurityCheck;
 using FluentAssertions;
 using Scaleway.Sdk;
+using System.Net;
+using System.Text;
 using Xunit;
 using ScwEdge = Scaleway.Sdk.EdgeServices.V1Beta1;
 using ScwLb = Scaleway.Sdk.Lb.V1;
@@ -66,9 +66,9 @@ public sealed class SecurityInventoryReaderTests
             RequestedUris.Add(request.RequestUri!);
             var found = responses.TryGetValue(request.RequestUri!.AbsolutePath, out var body);
             return Task.FromResult(new HttpResponseMessage(found ? HttpStatusCode.OK : HttpStatusCode.NotFound)
-                {
-                    Content = new StringContent(found ? body! : """{ "message": "not recorded" }""", Encoding.UTF8, "application/json")
-                }
+            {
+                Content = new StringContent(found ? body! : """{ "message": "not recorded" }""", Encoding.UTF8, "application/json")
+            }
             );
         }
     }

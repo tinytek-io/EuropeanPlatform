@@ -17,7 +17,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        var response = await CallCallback(callbackUrl, cookies, "signup");
+        var response = await CallCallback(callbackUrl, cookies);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -47,7 +47,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        var response = await CallCallback(callbackUrl, cookies, "signup");
+        var response = await CallCallback(callbackUrl, cookies);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -126,7 +126,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        var response = await CallCallback(callbackUrl, cookies, "signup");
+        var response = await CallCallback(callbackUrl, cookies);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -152,7 +152,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        var response = await CallCallback(callbackUrl, cookies, "signup");
+        var response = await CallCallback(callbackUrl, cookies);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -234,11 +234,11 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
     {
         // Arrange
         var (callbackUrl, cookies) = await StartSignupFlow();
-        await CallCallback(callbackUrl, cookies, "signup");
+        await CallCallback(callbackUrl, cookies);
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        var response = await CallCallback(callbackUrl, cookies, "signup");
+        var response = await CallCallback(callbackUrl, cookies);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -257,7 +257,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        var response = await CallCallback(callbackUrl, [], "signup");
+        var response = await CallCallback(callbackUrl, []);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -276,7 +276,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        await CallCallback(callbackUrl, cookies, "signup");
+        await CallCallback(callbackUrl, cookies);
 
         // Assert
         var loginResult = Connection.ExecuteScalar<string>(
@@ -293,7 +293,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        await CallCallback(callbackUrl, cookies, "signup");
+        await CallCallback(callbackUrl, cookies);
 
         // Assert
         var externalIdentities = Connection.ExecuteScalar<string>(
@@ -310,7 +310,7 @@ public sealed class CompleteExternalSignupTests : ExternalAuthenticationTestBase
         TelemetryEventsCollectorSpy.Reset();
 
         // Act
-        var response = await CallCallback(callbackUrl, cookies, "signup");
+        var response = await CallCallback(callbackUrl, cookies);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Redirect);

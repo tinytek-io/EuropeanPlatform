@@ -19,9 +19,9 @@ public static class SharedValidations
                 .WithMessage(errorMessage)
                 .MaximumLength(EmailMaxLength)
                 .WithMessage(errorMessage)
-                .Must(email => string.Equals(email, email!.ToLowerInvariant(), StringComparison.Ordinal))
+                .Must(email => string.Equals(email, email.ToLowerInvariant(), StringComparison.Ordinal))
                 .WithMessage(errorMessage)
-                .Must(email => email == email!.Trim())
+                .Must(email => email == email.Trim())
                 .WithMessage(errorMessage);
 
             if (!allowEmpty)

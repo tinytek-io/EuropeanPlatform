@@ -186,8 +186,8 @@ public sealed class AuthenticationCookiePathTests(AppGatewayApplicationFactory f
         context.Response.Headers[AuthenticationTokenHttpKeys.UserFeatureFlagsHeaderKey].ToString().Should().Be("account-overview");
         context.Response.Headers.Should().NotContainKey(AuthenticationTokenHttpKeys.RefreshAuthenticationTokensHeaderKey);
         var setCookieHeaders = context.Response.Headers.SetCookie.ToArray();
-        setCookieHeaders.Should().Contain(h => h!.Contains(AuthenticationTokenHttpKeys.RefreshTokenCookieName));
-        setCookieHeaders.Should().Contain(h => h!.Contains(AuthenticationTokenHttpKeys.AccessTokenCookieName));
+        setCookieHeaders.Should().Contain(h => h.Contains(AuthenticationTokenHttpKeys.RefreshTokenCookieName));
+        setCookieHeaders.Should().Contain(h => h.Contains(AuthenticationTokenHttpKeys.AccessTokenCookieName));
     }
 
     [Fact]

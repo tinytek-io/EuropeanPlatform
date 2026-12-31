@@ -84,7 +84,7 @@ public sealed class StartSubscriptionCheckoutHandler(
             return Result<StartSubscriptionCheckoutResponse>.BadRequest("An active subscription already exists. Cannot create a new checkout session.");
         }
 
-        var result = await stripeClient.CreateCheckoutSessionAsync(subscription.StripeCustomerId!, command.Plan, executionContext.UserInfo.Locale, cancellationToken);
+        var result = await stripeClient.CreateCheckoutSessionAsync(subscription.StripeCustomerId, command.Plan, executionContext.UserInfo.Locale, cancellationToken);
         if (result is null)
         {
             return Result<StartSubscriptionCheckoutResponse>.BadRequest("Failed to create checkout session.");

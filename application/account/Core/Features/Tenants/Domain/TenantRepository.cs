@@ -71,7 +71,7 @@ public sealed class TenantRepository(AccountDbContext accountDbContext, IExecuti
 {
     public async Task<Tenant?> GetCurrentTenantAsync(CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(executionContext.TenantId!);
+        ArgumentNullException.ThrowIfNull(executionContext.TenantId);
         return await GetByIdAsync(executionContext.TenantId, cancellationToken);
     }
 

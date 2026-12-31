@@ -32,7 +32,7 @@ public static class McpToolSchemas
 
     public static JsonElement WithOneTypePerSchema(JsonElement schema)
     {
-        var node = JsonNode.Parse(schema.GetRawText())!;
+        var node = JsonNode.Parse(schema.GetRawText());
         SplitTypeLists(node);
         return JsonSerializer.SerializeToElement(node);
     }

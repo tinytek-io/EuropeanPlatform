@@ -32,12 +32,7 @@ public sealed class PlatformCurrencyStartupResolver(
             return;
         }
 
-        var currency = await stripeClient.GetPlatformCurrencyAsync(cancellationToken);
-        if (currency is null)
-        {
-            throw new InvalidOperationException("Stripe is configured but the platform currency could not be resolved from active prices.");
-        }
-
+        var currency = await stripeClient.GetPlatformCurrencyAsync(cancellationToken) ?? throw new InvalidOperationException("Stripe is configured but the platform currency could not be resolved from active prices.");
         platformCurrencyProvider.SetCurrency(currency);
         logger.LogInformation("Resolved platform currency '{Currency}' from active Stripe prices", currency);
     }

@@ -25,7 +25,7 @@ public sealed class RevokeSessionHandler(
 {
     public async Task<Result> Handle(RevokeSessionCommand command, CancellationToken cancellationToken)
     {
-        var userEmail = executionContext.UserInfo.Email!;
+        var userEmail = executionContext.UserInfo.Email;
 
         var session = await sessionRepository.GetByIdUnfilteredAsync(command.Id, cancellationToken);
         if (session is null)
