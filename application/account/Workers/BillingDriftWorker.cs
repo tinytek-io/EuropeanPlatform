@@ -85,12 +85,12 @@ public sealed class BillingDriftWorker(IServiceProvider serviceProvider, IConfig
                     // Caller cancellation propagates out of ForEachAsync.
                     throw;
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException exception)
                 {
                     // Per-iteration timeout: the row stays stale, the next pass retries. Releasing the lock
                     // immediately is more important than completing this single check.
                     Interlocked.Increment(ref timedOut);
-                    logger.LogWarning("Billing drift worker timed out after '{Timeout}' for customer '{StripeCustomerId}'", BillingDriftIterationTimeout.Value, subscription.StripeCustomerId);
+                    logger.LogWarning(exception, "Billing drift worker timed out after '{Timeout}' for customer '{StripeCustomerId}'", BillingDriftIterationTimeout.Value, subscription.StripeCustomerId);
                 }
                 catch (Exception ex)
                 {

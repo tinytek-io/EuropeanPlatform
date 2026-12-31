@@ -115,7 +115,7 @@ public sealed class Result : ResultBase
 
     public static Result From(ResultBase result)
     {
-        return new Result(result.StatusCode, result.ErrorMessage!, result.CommitChangesOnFailure, result.Errors!, result.ResponseHeaders, result.ProblemExtensions);
+        return new Result(result.StatusCode, result.ErrorMessage, result.CommitChangesOnFailure, result.Errors!, result.ResponseHeaders, result.ProblemExtensions);
     }
 }
 
@@ -193,6 +193,6 @@ public sealed class Result<T> : ResultBase
 
     public static Result<T> From(ResultBase result)
     {
-        return new Result<T>(result.StatusCode, result.ErrorMessage!, result.CommitChangesOnFailure, result.Errors!, result.ResponseHeaders, result.ProblemExtensions);
+        return new Result<T>(result.StatusCode, result.ErrorMessage, result.CommitChangesOnFailure, result.Errors!, result.ResponseHeaders, result.ProblemExtensions);
     }
 }

@@ -69,12 +69,9 @@ public sealed class CompleteEmailLoginHandler(
         if (user.Avatar.IsGravatar)
         {
             var gravatar = await gravatarClient.GetGravatar(user.Id, user.Email, cancellationToken);
-            if (gravatar is not null)
+            if (gravatar is not null && await avatarUpdater.UpdateAvatar(user, true, gravatar.ContentType, gravatar.Stream, cancellationToken))
             {
-                if (await avatarUpdater.UpdateAvatar(user, true, gravatar.ContentType, gravatar.Stream, cancellationToken))
-                {
-                    events.CollectEvent(new GravatarUpdated(gravatar.Stream.Length));
-                }
+                events.CollectEvent(new GravatarUpdated(gravatar.Stream.Length));
             }
         }
 

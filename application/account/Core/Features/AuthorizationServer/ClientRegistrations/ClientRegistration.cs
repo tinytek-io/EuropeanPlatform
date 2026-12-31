@@ -76,12 +76,12 @@ public static class ClientRegistration
             return Refuse(InvalidClientMetadata, "The grant types must be 'authorization_code', with or without 'refresh_token'.");
         }
 
-        if (request.ResponseTypes is not null && request.ResponseTypes.Except(ResponseTypesOffered).Any())
+        if (request.ResponseTypes?.Except(ResponseTypesOffered).Any() == true)
         {
             return Refuse(InvalidClientMetadata, "The only response type is 'code'.");
         }
 
-        if (request.Scope is not null && request.Scope.Split(' ', StringSplitOptions.RemoveEmptyEntries).Except(AuthorizationGrants.Scopes).Any())
+        if (request.Scope?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Except(AuthorizationGrants.Scopes).Any() == true)
         {
             return Refuse(InvalidClientMetadata, $"The only scopes are '{string.Join("' and '", AuthorizationGrants.Scopes)}'.");
         }

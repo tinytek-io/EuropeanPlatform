@@ -136,7 +136,7 @@ public static class StripeEventReplayer
             // fidelity source — pending_update_applied is recorded as NoOp to preserve the 1:1 audit row.
             case "customer.subscription.pending_update_applied":
             case "customer.subscription.pending_update_expired":
-                return NoOp(tenantId, subscriptionId, stripeEventId, occurredAt, state, currency!);
+                return NoOp(tenantId, subscriptionId, stripeEventId, occurredAt, state, currency);
 
             case "customer.subscription.deleted":
                 return MapSubscriptionDeleted(payload, occurredAt, stripeEventId, tenantId, subscriptionId, state, currency!);
@@ -148,7 +148,7 @@ public static class StripeEventReplayer
             // defines the downgrade target only shows up in the subsequent subscription_schedule.updated
             // event. The created row is preserved as NoOp for the audit trail.
             case "subscription_schedule.created":
-                return NoOp(tenantId, subscriptionId, stripeEventId, occurredAt, state, currency!);
+                return NoOp(tenantId, subscriptionId, stripeEventId, occurredAt, state, currency);
 
             case "subscription_schedule.updated":
                 return MapScheduleUpdated(payload, occurredAt, stripeEventId, tenantId, subscriptionId, state, planByPriceId, priceByPlan, currency!);

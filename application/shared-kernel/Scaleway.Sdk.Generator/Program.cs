@@ -44,7 +44,7 @@ foreach (var file in Directory.GetFiles(schemasDirectory, "*.yml").OrderBy(path 
 {
     var slug = Path.GetFileNameWithoutExtension(file);
     var service = SchemaSource.ServiceForSlug(slug);
-    var json = SchemaSource.YamlToJson(File.ReadAllText(file));
+    var json = SchemaSource.YamlToJson(await File.ReadAllTextAsync(file));
     emitted++;
 
     var clientGroups = SchemaSource.ClientResourceGroups(service);
@@ -60,13 +60,13 @@ foreach (var file in Directory.GetFiles(schemasDirectory, "*.yml").OrderBy(path 
 // parser cannot match is skipped rather than fatal, so without this an operation Scaleway renames upstream just
 // stops being generated with no signal anywhere. Written last, from the same parse the emitters used.
 var manifestPath = Path.Combine(sdkOutputDirectory, GenerationManifest.FileName);
-File.WriteAllText(manifestPath, GenerationManifest.Render(ReadSchemas(schemasDirectory)));
+await File.WriteAllTextAsync(manifestPath, GenerationManifest.Render(ReadSchemas(schemasDirectory)));
 Console.WriteLine($"Manifest: {manifestPath}");
 
 // Read back rather than render from the in-memory model: the README then states what the checked-in manifest says,
 // which is the artifact the tests pin, instead of what this process happened to compute.
-var coverage = CoverageTable.Render(GenerationManifest.Parse(File.ReadAllText(manifestPath)));
-File.WriteAllText(sdkReadmePath, CoverageTable.ReplaceRegion(File.ReadAllText(sdkReadmePath), coverage));
+var coverage = CoverageTable.Render(GenerationManifest.Parse(await File.ReadAllTextAsync(manifestPath)));
+await File.WriteAllTextAsync(sdkReadmePath, CoverageTable.ReplaceRegion(await File.ReadAllTextAsync(sdkReadmePath), coverage));
 Console.WriteLine($"Coverage: {sdkReadmePath}");
 
 Console.WriteLine($"Done. Generated from {emitted} schema(s).");

@@ -235,7 +235,7 @@ public sealed class GetFeatureFlagTenantsHandler(
     // the tenant regardless of rollout, NeverOn excludes them regardless of rollout. Mirrors FeatureFlagEvaluator.
     private static bool ComputeDefaultEnabled(FeatureFlagDefinition definition, FeatureFlag? baseRow, int rolloutBucket, AbInclusionPin? abInclusionPin)
     {
-        if (baseRow is null || !baseRow.IsActive) return false;
+        if (baseRow?.IsActive != true) return false;
         if (!definition.IsAbTestEligible) return false;
         return EvaluateAbRollout(baseRow, rolloutBucket, abInclusionPin);
     }

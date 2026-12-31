@@ -98,7 +98,7 @@ public sealed class MockOAuthProvider(IConfiguration configuration, IHttpContext
     private static string? GetFailureMode(HttpContext httpContext)
     {
         var cookieValue = httpContext.Request.Cookies[OAuthProviderFactory.UseMockProviderCookieName];
-        if (cookieValue is null || !cookieValue.StartsWith(FailurePrefix, StringComparison.Ordinal))
+        if (cookieValue?.StartsWith(FailurePrefix, StringComparison.Ordinal) != true)
         {
             return null;
         }

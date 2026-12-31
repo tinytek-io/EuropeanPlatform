@@ -198,10 +198,10 @@ public sealed class GoogleOAuthProvider(HttpClient httpClient, IConfiguration co
 
             logger.LogWarning("Google token exchange failed with status '{StatusCode}', error '{Error}': {ErrorDescription}", response.StatusCode, error, errorDescription);
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
             var truncatedBody = errorBody.Length > maxBodyLength ? errorBody[..maxBodyLength] : errorBody;
-            logger.LogWarning("Google token exchange failed with status '{StatusCode}': {ErrorBody}", response.StatusCode, truncatedBody);
+            logger.LogWarning(exception, "Google token exchange failed with status '{StatusCode}': {ErrorBody}", response.StatusCode, truncatedBody);
         }
     }
 

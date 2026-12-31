@@ -67,7 +67,7 @@ public sealed class GetUsersHandler(IUserRepository userRepository)
             cancellationToken
         );
 
-        if (query.PageOffset.HasValue && query.PageOffset.Value >= totalPages)
+        if (query.PageOffset >= totalPages)
         {
             return Result<UsersResponse>.BadRequest($"The page offset {query.PageOffset.Value} is greater than the total number of pages.");
         }

@@ -299,7 +299,7 @@ public sealed class AuthenticationCookiePathTests(AppGatewayApplicationFactory f
     private static Task TriggerOnStartingAsync(HttpContext context)
     {
         var feature = (CapturingResponseFeature)context.Features.GetRequiredFeature<IHttpResponseFeature>();
-        return feature.TriggerOnStartingAsync();
+        return feature.InvokeOnStartingCallbacksAsync();
     }
 
     private static string CreateSignedToken(ITokenSigningClient signingClient, int validForMinutes, Claim[] claims)
@@ -337,7 +337,7 @@ public sealed class AuthenticationCookiePathTests(AppGatewayApplicationFactory f
         {
         }
 
-        public async Task TriggerOnStartingAsync()
+        public async Task InvokeOnStartingCallbacksAsync()
         {
             foreach (var (callback, state) in _onStartingCallbacks)
             {

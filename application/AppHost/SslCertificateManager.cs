@@ -55,7 +55,7 @@ public static class SslCertificateManager
     private static bool HasRequiredSan(X509Certificate2 certificate)
     {
         var sanExtension = certificate.Extensions.OfType<X509SubjectAlternativeNameExtension>().FirstOrDefault();
-        return sanExtension is not null && sanExtension.EnumerateDnsNames().Any(name => name == RequiredSanDnsName);
+        return sanExtension?.EnumerateDnsNames().Any(name => name == RequiredSanDnsName) == true;
     }
 
     private static void CleanExistingDeveloperCertificates()

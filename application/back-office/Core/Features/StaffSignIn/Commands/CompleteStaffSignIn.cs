@@ -31,7 +31,7 @@ public sealed class CompleteStaffSignInHandler(
     public async Task<Result> Handle(CompleteStaffSignInCommand command, CancellationToken cancellationToken)
     {
         var staffSignIn = await staffSignInRepository.GetByIdAsync(command.Id, cancellationToken);
-        if (staffSignIn is null || staffSignIn.Completed)
+        if (staffSignIn?.Completed != false)
         {
             return Result.BadRequest(InvalidCodeMessage);
         }

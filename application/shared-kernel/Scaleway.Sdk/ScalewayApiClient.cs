@@ -90,7 +90,7 @@ public sealed class ScalewayApiClient : IDisposable, IScalewayApiClient
     /// </summary>
     public async Task<JsonElement[]> ListResourcesAsync(string apiPath, string region, IReadOnlyList<KeyValuePair<string, string>>? queryParams = null, CancellationToken cancellationToken = default)
     {
-        if (queryParams is not null && queryParams.Any(parameter => parameter.Key is "page" or "page_size"))
+        if (queryParams?.Any(parameter => parameter.Key is "page" or "page_size") == true)
         {
             var (requestedPage, _) = await GetPageAsync(apiPath, region, queryParams, cancellationToken);
             return requestedPage;
