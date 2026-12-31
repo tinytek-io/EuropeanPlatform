@@ -50,7 +50,9 @@ public class LintCommand : Command
 
         try
         {
-            const string cacheKey = "lint";
+            // The key names what this run checks, so a run of one target never marks another target as linted.
+            string?[] cacheKeyParts = ["lint", lintBackend ? "backend" : null, lintFrontend ? "frontend" : null, lintDeveloperCli ? "cli" : null, selfContainedSystem, gateway ? "gateway" : null];
+            var cacheKey = string.Join("-", cacheKeyParts.Where(part => part is not null));
             if (SourceStateCache.IsUpToDate(cacheKey))
             {
                 if (quiet)

@@ -42,10 +42,23 @@ public static class SourceStateCache
         return Path.Combine(CacheDirectory, $"{cacheKey}.hash");
     }
 
+    // 'git stash create' leaves out files that are not tracked yet, so a new file is told apart by its size and the time
+    // it was last written.
+    private static string UntrackedFilesState()
+    {
+        var untrackedFiles = ProcessHelper.StartProcess("git ls-files --others --exclude-standard", Configuration.SourceCodeFolder, redirectOutput: true, exitOnError: false)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return string.Join("|", untrackedFiles.Select(file => new FileInfo(Path.Combine(Configuration.SourceCodeFolder, file)))
+            .Where(file => file.Exists)
+            .Select(file => $"{file.FullName}:{file.Length}:{file.LastWriteTimeUtc.Ticks}")
+        );
+    }
+
     private static string ComputeStateKey()
     {
         var head = ProcessHelper.StartProcess("git rev-parse HEAD", Configuration.SourceCodeFolder, redirectOutput: true, exitOnError: false).Trim();
         var stash = ProcessHelper.StartProcess("git stash create", Configuration.SourceCodeFolder, redirectOutput: true, exitOnError: false).Trim();
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{head}:{stash}")));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{head}:{stash}:{UntrackedFilesState()}")));
     }
 }

@@ -52,7 +52,9 @@ public class FormatCommand : Command
 
         try
         {
-            const string cacheKey = "format";
+            // The key names what this run formats, so a run of one target never marks another target as formatted.
+            string?[] cacheKeyParts = ["format", formatBackend ? "backend" : null, formatFrontend ? "frontend" : null, formatDeveloperCli ? "cli" : null, selfContainedSystem, gateway ? "gateway" : null, allFiles ? "all-files" : null];
+            var cacheKey = string.Join("-", cacheKeyParts.Where(part => part is not null));
             if (SourceStateCache.IsUpToDate(cacheKey))
             {
                 if (quiet)
