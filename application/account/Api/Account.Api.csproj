@@ -66,7 +66,7 @@
     <!--
         Emit the feature flag manifest JSON for the frontend codegen step. Runs after Build by
         invoking Account.Api.dll with the emit-feature-flags-manifest argument. The frontend script
-        application/shared-webapp/ui/scripts/generateFeatureFlagArtifacts.mjs reads this JSON and
+        application/shared-webapp/ui/scripts/generateFeatureFlagArtifacts.ts reads this JSON and
         produces application/shared-webapp/ui/featureFlags/labels.generated.ts and
         registry.generated.ts with Lingui macros and runtime metadata for every flag declared in
         FeatureFlags.cs. Inputs/Outputs let MSBuild skip the target when nothing has changed.
@@ -80,7 +80,7 @@
         <_FeatureFlagsLabelsPath>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\shared-webapp\ui\featureFlags\labels.generated.ts'))</_FeatureFlagsLabelsPath>
         <_FeatureFlagsRegistryPath>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\shared-webapp\ui\featureFlags\registry.generated.ts'))</_FeatureFlagsRegistryPath>
         <_FeatureFlagsSourcePath>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\shared-kernel\SharedKernel\FeatureFlags\FeatureFlags.cs'))</_FeatureFlagsSourcePath>
-        <_FeatureFlagsCodegenScriptPath>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\shared-webapp\ui\scripts\generateFeatureFlagArtifacts.mjs'))</_FeatureFlagsCodegenScriptPath>
+        <_FeatureFlagsCodegenScriptPath>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\shared-webapp\ui\scripts\generateFeatureFlagArtifacts.ts'))</_FeatureFlagsCodegenScriptPath>
     </PropertyGroup>
     <Target Name="GenerateFeatureFlagsManifest" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == '$(NETCoreSdkRuntimeIdentifier)')"
             Inputs="$(_FeatureFlagsSourcePath);$(_FeatureFlagsCodegenScriptPath);$(TargetPath)"

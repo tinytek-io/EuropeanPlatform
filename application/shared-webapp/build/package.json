@@ -3,9 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "files": [
-    "dist"
-  ],
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
@@ -15,13 +12,13 @@
     "./module-federation-types/*.d.ts": "./module-federation-types/*.d.ts",
     "./package.json": "./package.json"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "rslib build && tsc --noEmit -p environment/tsconfig.json",
-    "check": "oxfmt --check && oxlint",
     "dev": "rslib build --watch --no-clean",
-    "dev:setup": "rslib build",
-    "format": "oxfmt && (oxlint --fix || true)",
-    "lint": "oxlint --deny-warnings"
+    "dev:setup": "rslib build"
   },
   "devDependencies": {
     "@repo/api-client": "*",

@@ -1,11 +1,11 @@
-import type * as React from "react";
-
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import {
   cloneElement,
+  type ComponentProps,
   createContext,
   isValidElement,
+  type ReactElement,
   type ReactNode,
   useCallback,
   useContext,
@@ -106,7 +106,7 @@ function DialogClose({ render, children, ...props }: DialogPrimitive.Close.Props
   if (dirtyDialogContext && render && isValidElement(render)) {
     const renderProps = render.props as { type?: string };
     if (renderProps.type === "reset") {
-      return cloneElement(render as React.ReactElement<{ onClick?: () => void; children?: ReactNode }>, {
+      return cloneElement(render as ReactElement<{ onClick?: () => void; children?: ReactNode }>, {
         onClick: () => {
           trackingContext?.markCancelClose();
           dirtyDialogContext.cancel();
@@ -172,9 +172,9 @@ function DialogContent({
   );
 }
 
-type FormSubmitHandler = NonNullable<React.ComponentProps<"form">["onSubmit"]>;
+type FormSubmitHandler = NonNullable<ComponentProps<"form">["onSubmit"]>;
 
-type DialogFormProps = Omit<React.ComponentProps<"form">, "onSubmit"> & {
+type DialogFormProps = Omit<ComponentProps<"form">, "onSubmit"> & {
   onSubmit?: FormSubmitHandler;
   validationErrors?: ValidationErrors;
   validationBehavior?: "aria" | "native";
@@ -210,11 +210,11 @@ function DialogForm({
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DialogHeader({ className, ...props }: ComponentProps<"div">) {
   return <div data-slot="dialog-header" className={cn("flex flex-col gap-2", className)} {...props} />;
 }
 
-function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+function DialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-body"
@@ -229,7 +229,7 @@ function DialogFooter({
   showCloseButton = false,
   children,
   ...props
-}: React.ComponentProps<"div"> & {
+}: ComponentProps<"div"> & {
   showCloseButton?: boolean;
 }) {
   return (

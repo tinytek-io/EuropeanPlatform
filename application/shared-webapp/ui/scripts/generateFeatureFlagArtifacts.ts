@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Generates two TS artifacts from application/shared-webapp/ui/featureFlags/featureFlags.generated.json:
  *
@@ -14,50 +13,58 @@
  * application/account/Api/Account.Api.csproj. Run `build --backend` to regenerate both the manifest
  * and these artifacts.
  *
- * Both generated files match the "**\/*.generated.*" glob in application/.oxfmtrc.json, so the
+ * Both generated files match the "**\/*.generated.*" pattern the formatter ignores, so the
  * formatter leaves them alone. Hand-edits to either file would be overwritten on the next build.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
-const scriptDirectory = dirname(fileURLToPath(import.meta.url));
-const featureFlagsDirectory = resolve(scriptDirectory, "../featureFlags");
+type FeatureFlag = {
+  key: string;
+  label: string;
+  description: string;
+  scope: string;
+  adminLevel: string;
+  parentDependency: string | null;
+  frontendEnvVar: string | null;
+};
+
+const featureFlagsDirectory = resolve(import.meta.dirname, "../featureFlags");
 const manifestPath = resolve(featureFlagsDirectory, "featureFlags.generated.json");
 const labelsOutputPath = resolve(featureFlagsDirectory, "labels.generated.ts");
 const registryOutputPath = resolve(featureFlagsDirectory, "registry.generated.ts");
 
-const flags = JSON.parse(readFileSync(manifestPath, "utf-8"));
+const flags: FeatureFlag[] = JSON.parse(readFileSync(manifestPath, "utf-8"));
 
-function escapeTemplateLiteral(value) {
-    return value.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+function escapeTemplateLiteral(value: string) {
+  return value.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
 }
 
-function jsonString(value) {
-    return JSON.stringify(value);
+function jsonString(value: string) {
+  return JSON.stringify(value);
 }
 
-function scopeLiteral(scope) {
-    return jsonString(scope.toLowerCase());
+function scopeLiteral(scope: string) {
+  return jsonString(scope.toLowerCase());
 }
 
-function adminLevelLiteral(level) {
-    // Backend enum uses PascalCase (SystemAdmin, TenantOwner, User); the TS contract is camelCase.
-    const map = { SystemAdmin: "systemAdmin", TenantOwner: "tenantOwner", User: "user" };
-    if (!(level in map)) throw new Error(`Unknown AdminLevel: ${level}`);
-    return jsonString(map[level]);
+function adminLevelLiteral(level: string) {
+  // Backend enum uses PascalCase (SystemAdmin, TenantOwner, User); the TS contract is camelCase.
+  const map: Record<string, string> = { SystemAdmin: "systemAdmin", TenantOwner: "tenantOwner", User: "user" };
+  if (!(level in map)) throw new Error(`Unknown AdminLevel: ${level}`);
+  return jsonString(map[level]);
 }
 
 // ---------- labels.generated.ts ----------
 
 const labelEntries = flags
-    .map((flag) => {
-        const key = jsonString(flag.key);
-        const label = escapeTemplateLiteral(flag.label);
-        const description = escapeTemplateLiteral(flag.description);
-        return `    ${key}: {\n      name: t\`${label}\`,\n      description: t\`${description}\`\n    }`;
-    })
-    .join(",\n");
+  .map((flag) => {
+    const key = jsonString(flag.key);
+    const label = escapeTemplateLiteral(flag.label);
+    const description = escapeTemplateLiteral(flag.description);
+    return `    ${key}: {\n      name: t\`${label}\`,\n      description: t\`${description}\`\n    }`;
+  })
+  .join(",\n");
 
 const labelsContent = `// AUTO-GENERATED FROM application/shared-kernel/SharedKernel/FeatureFlags/FeatureFlags.cs.
 // Regenerate with \`dotnet run --project developer-cli -- build --backend\`. Do not edit by hand.
@@ -125,23 +132,23 @@ writeFileSync(labelsOutputPath, labelsContent);
 // ---------- registry.generated.ts ----------
 
 const registryEntries = flags
-    .map((flag) => {
-        const fields = [
-            `      key: ${jsonString(flag.key)}`,
-            `      scope: ${scopeLiteral(flag.scope)}`,
-            `      adminLevel: ${adminLevelLiteral(flag.adminLevel)}`,
-            `      parentDependency: ${flag.parentDependency === null ? "null" : jsonString(flag.parentDependency)}`,
-            `      description: ${jsonString(flag.description)}`
-        ];
-        if (flag.scope === "System") {
-            if (flag.frontendEnvVar == null) {
-                throw new Error(`System flag '${flag.key}' is missing FrontendEnvVar; set it in FeatureFlags.cs.`);
-            }
-            fields.push(`      envVar: ${jsonString(flag.frontendEnvVar)}`);
-        }
-        return `    ${jsonString(flag.key)}: {\n${fields.join(",\n")}\n    }`;
-    })
-    .join(",\n");
+  .map((flag) => {
+    const fields = [
+      `      key: ${jsonString(flag.key)}`,
+      `      scope: ${scopeLiteral(flag.scope)}`,
+      `      adminLevel: ${adminLevelLiteral(flag.adminLevel)}`,
+      `      parentDependency: ${flag.parentDependency === null ? "null" : jsonString(flag.parentDependency)}`,
+      `      description: ${jsonString(flag.description)}`
+    ];
+    if (flag.scope === "System") {
+      if (flag.frontendEnvVar == null) {
+        throw new Error(`System flag '${flag.key}' is missing FrontendEnvVar; set it in FeatureFlags.cs.`);
+      }
+      fields.push(`      envVar: ${jsonString(flag.frontendEnvVar)}`);
+    }
+    return `    ${jsonString(flag.key)}: {\n${fields.join(",\n")}\n    }`;
+  })
+  .join(",\n");
 
 const keyUnion = flags.map((flag) => jsonString(flag.key)).join(" | ");
 
@@ -198,5 +205,5 @@ export { featureFlagRegistry };
 writeFileSync(registryOutputPath, registryContent);
 
 console.log(
-    `generateFeatureFlagArtifacts: wrote ${flags.length} flags to labels.generated.ts and registry.generated.ts`
+  `generateFeatureFlagArtifacts: wrote ${flags.length} flags to labels.generated.ts and registry.generated.ts`
 );

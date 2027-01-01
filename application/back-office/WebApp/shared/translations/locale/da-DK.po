@@ -347,6 +347,9 @@ msgstr "Reserveavatar og badge"
 msgid "Avatar group"
 msgstr "Avatargruppe"
 
+msgid "Avatar preview"
+msgstr "Forhåndsvisning af avatar"
+
 msgid "Avatar sizes"
 msgstr "Avatarstørrelser"
 
@@ -1903,9 +1906,6 @@ msgstr "Forrige periode"
 
 msgid "Profile"
 msgstr "Profil"
-
-msgid "Profile picture preview"
-msgstr "Profilbilledeksempel"
 
 msgid "Progress"
 msgstr "Fremskridt"

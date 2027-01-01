@@ -3,6 +3,7 @@
 The application code for EuropeanPlatform is divided into self-contained systems. Each self-contained system is a large microservice (or a small monolith) that contains a full vertical slice of the system, including a React frontend plus a .NET API and .NET Workers that share the same core. Each system can be developed and tested in isolation, and all parts of a self-contained system are deployed together. This makes self-contained systems a better option than having many small microservice APIs that share one big frontend.
 
 These are the self-contained systems:
+
 - `main` - the primary shell application where you build your product. It handles catch-all routing and hosts the account module via Module Federation, so navigation between product pages and account pages happens without full page reloads.
 - `account` - a federated module for authentication, tenant signup, user management, and account settings. Loaded into the main system at runtime via Module Federation and shares the same navigation shell. It also exposes an internal API (`/internal-api/back-office/*`) that the back-office consumes (see [the back-office](#back-office)).
 - `back-office` - the staff surface for operations and support, served on its own hostname. It owns the staff identity outright (an emailed one-time code for the staff in the committed staff identity file, and the OIDC provider other tools sign staff in through; a mock identity selector is the development stand-in) and its own database holds only that identity state: otherwise it is a backend-for-frontend over the feature systems' internal APIs.
@@ -10,6 +11,7 @@ These are the self-contained systems:
 The point of EuropeanPlatform is not to create a distributed system. Since EuropeanPlatform has all the core functionalities of a SaaS solution, the idea is that you build your product in `main` and make only minimal changes to `account`. Ideally, you should not need additional self-contained systems unless you have a strong reason to create them. Remember, microservices are a solution to scale teams, not systems.
 
 There are also some shared projects:
+
 - `SharedKernel` - a foundation with generic functionalities and boilerplate code that are shared between self-contained systems. This ensures a secure and maintainable codebase. This not only guarantees a consistent architecture but also ensures that all self-contained systems are developed in a uniform manner, making it easy for developers to move between systems and focus on the business logic, rather than the infrastructure. In theory the shared kernel is maintained by the EuropeanPlatform team, and there should be no reason for you to make changes to this project.
 - `AppGateway` - the single entry point for all self-contained systems, responsible for routing requests to the correct system using YARP reverse proxy as BFF (Backend for Frontend). It contains logic for refreshing access tokens, and it will eventually also handle tasks like rate limiting, caching, etc.
 - `AppHost` - the Aspire App Host. In development it orchestrates starting all dependencies (PostgreSQL, Blob Storage, Mail Server) and then all self-contained systems in a single operation — a .NET alternative to Docker Compose. In publish mode it is also the deployment model: the Aspire publish/deploy pipeline generates and rolls out the Helm chart over the Terraform-provisioned cluster. If your self-contained system needs access to a different service, you can add it to the `AppHost` project.
@@ -26,110 +28,110 @@ Self-contained systems in EuropeanPlatform are divided into the following core p
 
 2. `Api`: Built with ASP.NET Minimal API, this project implements the REST API. The main system serves the `index.html` from the SPA as a fallback (if no server endpoint was matched). This eliminates the need for a separate web server to serve the static frontend. When the SPA `index.html` is served it injects environment configurations (app version, CDN URLs) and user info to avoid an extra API call.
 
-    All API endpoints are extremely thin, with only one line of code in each endpoint, delegating the work to the Core layer:
+   All API endpoints are extremely thin, with only one line of code in each endpoint, delegating the work to the Core layer:
 
-    ```csharp
-    group.MapPost("/invite", async Task<ApiResult> (InviteUserCommand command, IMediator mediator)
-        => await mediator.Send(command)
-    );
-    ```
+   ```csharp
+   group.MapPost("/invite", async Task<ApiResult> (InviteUserCommand command, IMediator mediator)
+       => await mediator.Send(command)
+   );
+   ```
 
 3. `Core`: The Core layer consists of the use cases of the system implemented as MediatR commands and queries. Each command and query is a vertical slice of the system, containing all the logic needed to complete a task. This layer is also responsible for validation using FluentValidation. Here's an example showing the CreateUser command, its handler, and its validator. Note that the command, handler, and validator are all in the same file. This aligns with the Single Responsibility Principle (SRP), making the code easy to understand and more maintainable.
 
    `/Core/Features/Users/Commands/CreateUser.cs`
 
-    ```csharp
-    internal sealed record CreateUserCommand(TenantId TenantId, string Email, UserRole UserRole, bool EmailConfirmed, string? PreferredLocale)
-        : ICommand, IRequest<Result<UserId>>
-    {
-        public string Email { get; } = Email.Trim().ToLower();
-    }
+   ```csharp
+   internal sealed record CreateUserCommand(TenantId TenantId, string Email, UserRole UserRole, bool EmailConfirmed, string? PreferredLocale)
+       : ICommand, IRequest<Result<UserId>>
+   {
+       public string Email { get; } = Email.Trim().ToLower();
+   }
 
-    internal sealed class CreateUserValidator : AbstractValidator<CreateUserCommand>
-    {
-        public CreateUserValidator()
-        {
-            RuleFor(x => x.Email).SetValidator(new SharedValidations.Email());
-        }
-    }
+   internal sealed class CreateUserValidator : AbstractValidator<CreateUserCommand>
+   {
+       public CreateUserValidator()
+       {
+           RuleFor(x => x.Email).SetValidator(new SharedValidations.Email());
+       }
+   }
 
-    internal sealed class CreateUserHandler(
-        IUserRepository userRepository,
-        AvatarUpdater avatarUpdater,
-        GravatarClient gravatarClient,
-        ITelemetryEventsCollector events,
-        IExecutionContext executionContext
-    ) : IRequestHandler<CreateUserCommand, Result<UserId>>
-    {
-        public async Task<Result<UserId>> Handle(CreateUserCommand command, CancellationToken cancellationToken)
-        {
-            if (!await userRepository.IsEmailFreeAsync(command.Email, cancellationToken))
-            {
-                return Result<UserId>.BadRequest($"The user with '{command.Email}' already exists.");
-            }
+   internal sealed class CreateUserHandler(
+       IUserRepository userRepository,
+       AvatarUpdater avatarUpdater,
+       GravatarClient gravatarClient,
+       ITelemetryEventsCollector events,
+       IExecutionContext executionContext
+   ) : IRequestHandler<CreateUserCommand, Result<UserId>>
+   {
+       public async Task<Result<UserId>> Handle(CreateUserCommand command, CancellationToken cancellationToken)
+       {
+           if (!await userRepository.IsEmailFreeAsync(command.Email, cancellationToken))
+           {
+               return Result<UserId>.BadRequest($"The user with '{command.Email}' already exists.");
+           }
 
-            var user = User.Create(command.TenantId, command.Email, command.UserRole, command.EmailConfirmed, locale);
-            await userRepository.AddAsync(user, cancellationToken);
+           var user = User.Create(command.TenantId, command.Email, command.UserRole, command.EmailConfirmed, locale);
+           await userRepository.AddAsync(user, cancellationToken);
 
-            events.CollectEvent(new UserCreated(user.Id, user.Avatar.IsGravatar));
+           events.CollectEvent(new UserCreated(user.Id, user.Avatar.IsGravatar));
 
-            return user.Id;
-        }
-    }
-    ```
+           return user.Id;
+       }
+   }
+   ```
 
-    `/Core/Features/Users/Domain/User.cs`
+   `/Core/Features/Users/Domain/User.cs`
 
-    ```csharp
-    [PublicAPI]
-    [IdPrefix("usr")]
-    [JsonConverter(typeof(StronglyTypedIdJsonConverter<string, UserId>))]
-    public sealed record UserId(string Value) : StronglyTypedUlid<UserId>(Value);
+   ```csharp
+   [PublicAPI]
+   [IdPrefix("usr")]
+   [JsonConverter(typeof(StronglyTypedIdJsonConverter<string, UserId>))]
+   public sealed record UserId(string Value) : StronglyTypedUlid<UserId>(Value);
 
-    public sealed class User : SoftDeletableAggregateRoot<UserId>, ITenantScopedEntity
-    {
-        private User(TenantId tenantId, string email, UserRole role, bool emailConfirmed, string? locale)
-            : base(UserId.NewId())
-        {
-            Email = email;
-            TenantId = tenantId;
-            Role = role;
-            EmailConfirmed = emailConfirmed;
-            Locale = locale ?? string.Empty;
-        }
+   public sealed class User : SoftDeletableAggregateRoot<UserId>, ITenantScopedEntity
+   {
+       private User(TenantId tenantId, string email, UserRole role, bool emailConfirmed, string? locale)
+           : base(UserId.NewId())
+       {
+           Email = email;
+           TenantId = tenantId;
+           Role = role;
+           EmailConfirmed = emailConfirmed;
+           Locale = locale ?? string.Empty;
+       }
 
-        public string Email { get; private set; }
+       public string Email { get; private set; }
 
-        public UserRole Role { get; private set; }
+       public UserRole Role { get; private set; }
 
-        public TenantId TenantId { get; }
+       public TenantId TenantId { get; }
 
-        public static User Create(TenantId tenantId, string email, UserRole role, bool emailConfirmed, string? locale)
-        {
-            return new User(tenantId, email, role, emailConfirmed, locale);
-        }
-    }
-    ```
+       public static User Create(TenantId tenantId, string email, UserRole role, bool emailConfirmed, string? locale)
+       {
+           return new User(tenantId, email, role, emailConfirmed, locale);
+       }
+   }
+   ```
 
-    `/Core/Features/Users/Domain/UserRepository.cs`
+   `/Core/Features/Users/Domain/UserRepository.cs`
 
-    ```csharp
-    public interface IUserRepository : ICrudRepository<User, UserId>, IBulkRemoveRepository<User>, ISoftDeletableRepository<User, UserId>
-    {
-        Task<bool> IsEmailFreeAsync(string email, CancellationToken cancellationToken);
-    }
+   ```csharp
+   public interface IUserRepository : ICrudRepository<User, UserId>, IBulkRemoveRepository<User>, ISoftDeletableRepository<User, UserId>
+   {
+       Task<bool> IsEmailFreeAsync(string email, CancellationToken cancellationToken);
+   }
 
-    internal sealed class UserRepository(AccountDbContext accountDbContext, IExecutionContext executionContext, TimeProvider timeProvider)
-        : SoftDeletableRepositoryBase<User, UserId>(accountDbContext), IUserRepository
-    {
-        public async Task<bool> IsEmailFreeAsync(string email, CancellationToken cancellationToken)
-        {
-            return !await DbSet
-                .IgnoreQueryFilters([QueryFilterNames.SoftDelete])
-                .AnyAsync(u => u.Email == email.ToLowerInvariant(), cancellationToken);
-        }
-    }
-    ```
+   internal sealed class UserRepository(AccountDbContext accountDbContext, IExecutionContext executionContext, TimeProvider timeProvider)
+       : SoftDeletableRepositoryBase<User, UserId>(accountDbContext), IUserRepository
+   {
+       public async Task<bool> IsEmailFreeAsync(string email, CancellationToken cancellationToken)
+       {
+           return !await DbSet
+               .IgnoreQueryFilters([QueryFilterNames.SoftDelete])
+               .AnyAsync(u => u.Email == email.ToLowerInvariant(), cancellationToken);
+       }
+   }
+   ```
 
 Please note that all IDs are strongly typed (like `TenantId` and `UserId`), even at the API endpoints. This ensures a more expressive codebase.
 

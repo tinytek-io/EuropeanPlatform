@@ -347,6 +347,9 @@ msgstr "Avatar fallback and badge"
 msgid "Avatar group"
 msgstr "Avatar group"
 
+msgid "Avatar preview"
+msgstr "Avatar preview"
+
 msgid "Avatar sizes"
 msgstr "Avatar sizes"
 
@@ -1903,9 +1906,6 @@ msgstr "Prior period"
 
 msgid "Profile"
 msgstr "Profile"
-
-msgid "Profile picture preview"
-msgstr "Profile picture preview"
 
 msgid "Progress"
 msgstr "Progress"

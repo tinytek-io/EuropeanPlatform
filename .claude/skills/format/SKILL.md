@@ -1,6 +1,6 @@
 ---
 name: format
-description: Auto-format code via the developer CLI - backend (.NET via JetBrains cleanupcode), frontend (oxfmt + oxlint --fix), and the developer CLI itself.
+description: Auto-format code via the developer CLI - backend (.NET via JetBrains cleanupcode), frontend (`rs lint --fix` and `rs fmt`), and the developer CLI itself.
 ---
 
 # Format
@@ -12,7 +12,7 @@ dotnet run --project developer-cli -- format [--backend] [--frontend] [--cli] [-
 Use `developer-cli` exactly as written - do not expand to an absolute worktree path.
 
 - `--backend` - .NET (JetBrains cleanupcode)
-- `--frontend` - React/TypeScript (oxfmt + oxlint --fix)
+- `--frontend` - React/TypeScript (`rs lint --fix`, then `rs fmt`, configured in `application/shared-webapp/config/rstack/format.ts`)
 - `--cli` - the developer CLI itself
 - `--self-contained-system <name>` - narrows backend formatting to one SCS (e.g. `account`, `main`)
 - `--no-build` - skip the `dotnet tool restore` step (faster after a recent run)

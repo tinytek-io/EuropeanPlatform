@@ -14,7 +14,7 @@ namespace SharedKernel.FeatureFlags;
 //
 // The label and description below are also surfaced in the frontend: `build --backend` runs the
 // GenerateFeatureFlagsManifest MSBuild target which emits featureFlags.generated.json, and the
-// shared-webapp generateFeatureFlagArtifacts.mjs script turns that into labels.generated.ts with
+// shared-webapp generateFeatureFlagArtifacts.ts script turns that into labels.generated.ts with
 // Lingui `t` macros. Lingui extraction then writes the strings into the locale .po files for
 // translators, so every flag added here automatically becomes translatable in the UI.
 [PublicAPI]

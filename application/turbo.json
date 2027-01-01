@@ -16,20 +16,12 @@
         "!../../account/WebApp/emails/dist/**",
         "!../../main/WebApp/emails/dist/**"
       ],
-      "outputs": [
-        "dist/**",
-        "../../account/WebApp/emails/dist/**",
-        "../../main/WebApp/emails/dist/**"
-      ],
+      "outputs": ["dist/**", "../../account/WebApp/emails/dist/**", "../../main/WebApp/emails/dist/**"],
       "dependsOn": ["^build", "update-translations"]
     },
     "update-translations": {
       "cache": false,
       "dependsOn": ["^build"]
-    },
-    "check": {
-      "dependsOn": ["^check"],
-      "cache": false
     },
     "dev": {
       "cache": false,
@@ -41,14 +33,6 @@
       "dependsOn": ["^dev:setup", "@repo/emails#build"],
       "inputs": ["$TURBO_DEFAULT$", "shared/lib/api/*.openapi.jsonc"],
       "outputs": ["dist/**"]
-    },
-    "format": {
-      "dependsOn": ["^format"],
-      "cache": false
-    },
-    "lint": {
-      "dependsOn": ["^lint"],
-      "cache": false
     },
     "clean": {
       "cache": false

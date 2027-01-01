@@ -4,7 +4,7 @@ import { translationContext as baseTranslationContext } from "@repo/ui/hooks/tra
 
 import type { Locale, LocaleInfo } from "./Translation";
 
-export type { Locale, LocaleInfo } from "./Translation";
+export type { Locale, LocaleInfo };
 
 export type SetLocalFunction = (locale: Locale) => Promise<void>;
 

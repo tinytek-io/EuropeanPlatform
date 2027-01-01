@@ -277,6 +277,10 @@ git clone https://github.com/platformplatform/PlatformPlatform.git
 
 We recommend you keep the commit history, which serves as a great learning and troubleshooting resource. 😃
 
+### (Optional) Open the repository in Visual Studio Code
+
+The repository ships its Visual Studio Code settings in [`.vscode`](./.vscode). Open the repository root, and accept the recommended [Rstack extension](https://marketplace.visualstudio.com/items?itemName=rstack.rstack) when Visual Studio Code offers it. Frontend files are then formatted and lint findings fixed on save, with the same configuration the `format` and `lint` commands use, and the frontend unit tests show up in the Test Explorer. The extension uses the packages in `application/node_modules`, so build the frontend once first.
+
 ## 2. (Optional) Install the Developer CLI
 
 The EuropeanPlatform CLI provides convenient commands for common tasks. From the cloned repository, install it globally to use the `pp` command from anywhere in your terminal.
@@ -690,7 +694,7 @@ The frontend is built with these technologies:
 - [Tanstack Router](https://tanstack.com/router)
 - [Tanstack Query](https://tanstack.com/query)
 - [Lingui](https://lingui.dev) for internationalization (i18n)
-- [oxlint](https://oxc.rs/docs/guide/usage/linter) and [oxfmt](https://oxc.rs/docs/guide/usage/formatter) for linting and formatting
+- [Rslint](https://rslint.rs) and the [Rstack CLI](https://rstack.rs) formatter for linting and formatting
 - [Node](https://nodejs.org/en)
 
 ### Scaleway Infrastructure With Enterprise-Grade Security and Zero Secrets

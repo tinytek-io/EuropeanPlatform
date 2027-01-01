@@ -12,10 +12,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsx ./build/build.ts",
-    "check": "oxfmt --check && oxlint",
-    "format": "oxfmt && (oxlint --fix || true)",
-    "lint": "oxlint --deny-warnings"
+    "build": "tsx ./build/build.ts"
   },
   "dependencies": {
     "@react-email/components": "1.0.12",

@@ -109,7 +109,7 @@ export async function expectToastMessage(
   options: AssertToastOptions = { expectNetworkError: true }
 ): Promise<void> {
   const { page } = context;
-  const toastRegionSelector = '[data-sonner-toaster]';
+  const toastRegionSelector = "[data-sonner-toaster]";
   const timeoutMs = 3000;
 
   // Determine if we have status + message or just message
@@ -159,7 +159,10 @@ Ensure tests assert all expected toasts or fix the root cause.`
 
   // Close the toast and wait for it to disappear
   try {
-    const toastContainer = page.locator(`${toastRegionSelector} li[data-sonner-toast]`).filter({ hasText: message }).last();
+    const toastContainer = page
+      .locator(`${toastRegionSelector} li[data-sonner-toast]`)
+      .filter({ hasText: message })
+      .last();
     const closeButton = toastContainer.locator("button[data-close-button]").first();
     if (await closeButton.isVisible()) {
       await closeButton.click();
@@ -481,9 +484,7 @@ export async function expectFeatureFlagHeaderResponse(
   const { urlSubstring, method = "PUT", expectedFlag, shouldContain } = options;
 
   const [response] = await Promise.all([
-    page.waitForResponse(
-      (response) => response.url().includes(urlSubstring) && response.request().method() === method
-    ),
+    page.waitForResponse((response) => response.url().includes(urlSubstring) && response.request().method() === method),
     trigger.click()
   ]);
 
@@ -525,10 +526,7 @@ export async function typeOneTimeCode(page: Page, code: string): Promise<void> {
     if (!activeElement) return;
 
     // Get the native HTMLInputElement value setter (bypasses React's controlled input wrapper)
-    const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
-      "value"
-    )?.set;
+    const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
 
     if (nativeInputValueSetter) {
       // Set the value using native setter

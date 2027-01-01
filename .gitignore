@@ -126,9 +126,14 @@ $tf/
 # Guidance Automation Toolkit
 *.gpState
 
-# Visual Studio Code
-.vscode
+# Visual Studio Code: the shared settings and extension recommendations are checked in
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 *.lscache
+
+# Rstack CLI cache
+.rstack/
 
 # ReSharper is a .NET coding add-in
 _ReSharper*/
