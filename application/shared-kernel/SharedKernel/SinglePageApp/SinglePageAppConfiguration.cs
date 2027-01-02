@@ -16,15 +16,22 @@ public class SinglePageAppConfiguration
     private const string ApplicationVersionKey = "APPLICATION_VERSION";
     public static readonly string[] SupportedLocalizations = ["en-US", "da-DK"];
 
-    // Default bundle directory for callers that host a single SPA (the original layout). Multi-SPA
-    // hosts (e.g. account-api hosting account/WebApp, the back-office hosting its own WebApp)
-    // construct one SinglePageAppConfiguration per SPA via the WebAppProjectName parameter.
+    /// <summary>
+    ///     Default bundle directory for callers that host a single SPA (the original layout). Multi-SPA hosts (e.g.
+    ///     account-api hosting account/WebApp, the back-office hosting its own WebApp) construct one
+    ///     SinglePageAppConfiguration per SPA via the WebAppProjectName parameter.
+    /// </summary>
     public static readonly string BuildRootPath = GetWebAppDistRoot(DefaultWebAppProjectName, "dist");
 
-    // Source directory for SPA static assets that rsbuild copies into BuildRootPath at build time.
-    // Used by UseSinglePageAppFallback to layer public/ assets over the bundle in local dev where
-    // rsbuild's dev server holds them. Null when deployed: published images only contain ./dist/,
-    // so the upward walk for the public/ marker would terminate at the filesystem root and throw.
+    /// <summary>
+    ///     Source directory for SPA static assets that rsbuild copies into BuildRootPath at build time. Used by
+    ///     UseSinglePageAppFallback to layer public/ assets over the bundle in local dev where rsbuild's dev server
+    ///     holds them.
+    /// </summary>
+    /// <remarks>
+    ///     Null when deployed: published images only contain ./dist/, so the upward walk for the public/ marker would
+    ///     terminate at the filesystem root and throw.
+    /// </remarks>
     public static readonly string? PublicRootPath = SharedInfrastructureConfiguration.IsRunningInCloud
         ? null
         : GetWebAppDistRoot(DefaultWebAppProjectName, "public");
@@ -109,11 +116,15 @@ public class SinglePageAppConfiguration
 
     public string BundleDirectory { get; }
 
-    // Source directory for SPA static assets that rsbuild copies into BundleDirectory at build time
-    // (manifest.json, favicon.ico, apple-touch-icon.png, etc.). Deployed these assets live alongside
-    // the bundle, but in local dev rsbuild's dev server holds them and they never reach BundleDirectory.
-    // Layering this directory under the bundle file provider closes that gap without per-asset rules.
-    // Null when deployed (see constructor).
+    /// <summary>
+    ///     Source directory for SPA static assets that rsbuild copies into BundleDirectory at build time
+    ///     (manifest.json, favicon.ico, apple-touch-icon.png, etc.). Null when deployed (see constructor).
+    /// </summary>
+    /// <remarks>
+    ///     Deployed these assets live alongside the bundle, but in local dev rsbuild's dev server holds them and they
+    ///     never reach BundleDirectory. Layering this directory under the bundle file provider closes that gap without
+    ///     per-asset rules.
+    /// </remarks>
     public string? PublicDirectory { get; }
 
     private string CdnUrl { get; }
@@ -136,9 +147,12 @@ public class SinglePageAppConfiguration
 
     /// <summary>
     ///     This only runs locally, where the frontend is generating the index.html at startup, and it might not exist.
-    ///     This method is called every time, so any changes to the index.html will be updated while debugging.
-    ///     In rare cases, the index.html contains RsBuild info when generating it. A simple reload will fix this.
+    ///     This method is called every time, so any changes to the index.html will be updated while debugging. In rare
+    ///     cases, the index.html contains RsBuild info when generating it.
     /// </summary>
+    /// <remarks>
+    ///     A simple reload will fix this.
+    /// </remarks>
     [Conditional("DEBUG")]
     private void AwaitSinglePageAppGeneration()
     {

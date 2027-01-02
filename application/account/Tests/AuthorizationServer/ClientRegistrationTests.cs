@@ -361,7 +361,9 @@ public sealed class ClientRegistrationTests(AuthorizationServerWebApplicationFac
         withoutRedirectUris.Should().Be(AiClientProviderCatalog.Other);
     }
 
-    // A registration's age is in its id, so an older registration is the same client under an earlier id.
+    /// <summary>
+    ///     A registration's age is in its id, so an older registration is the same client under an earlier id.
+    /// </summary>
     private string MakeOlder(string clientId, TimeSpan age)
     {
         var olderClientId = RegisteredClientId.EarliestAt(TimeProvider.GetUtcNow() - age).Value[..^8] + clientId[^8..];

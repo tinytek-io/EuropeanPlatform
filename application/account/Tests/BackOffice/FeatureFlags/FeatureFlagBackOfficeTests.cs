@@ -16,10 +16,12 @@ using FeatureFlagScope = SharedKernel.FeatureFlags.FeatureFlagScope;
 
 namespace Account.Tests.BackOffice.FeatureFlags;
 
-// Exercises the back-office feature-flag endpoints at /internal-api/back-office/feature-flags/*.
-// All mutations (activate, deactivate, tenant/user overrides, rollout percentage, delete) carry the
-// AdminPolicyName requirement; GET queries use the regular back-office identity policy so support
-// staff can investigate state without being able to change it.
+/// <summary>
+///     Exercises the back-office feature-flag endpoints at /internal-api/back-office/feature-flags/*. All mutations
+///     (activate, deactivate, tenant/user overrides, rollout percentage, delete) carry the AdminPolicyName requirement;
+///     GET queries use the regular back-office identity policy so support staff can investigate state without being
+///     able to change it.
+/// </summary>
 public sealed class FeatureFlagBackOfficeTests(BackOfficeWebApplicationFactory factory) : BackOfficeEndpointBaseTest(factory), IClassFixture<BackOfficeWebApplicationFactory>
 {
     private HttpClient CreateRegularBackOfficeClient()
@@ -1812,9 +1814,11 @@ public sealed class FeatureFlagBackOfficeTests(BackOfficeWebApplicationFactory f
         result.Users.Select(u => u.Role).Should().BeInAscendingOrder();
     }
 
-    // The reconciler creates non-kill-switch base rows with EnabledAt=null until an admin Activates.
-    // Tests that exercise override-driven IsEnabled need the base row Active so the mirror query
-    // path is reached at all — FeatureFlagEvaluator.cs:48 short-circuits when baseRow.IsActive is false.
+    /// <summary>
+    ///     The reconciler creates non-kill-switch base rows with EnabledAt=null until an admin Activates. Tests that
+    ///     exercise override-driven IsEnabled need the base row Active so the mirror query path is reached at all —
+    ///     FeatureFlagEvaluator.cs:48 short-circuits when baseRow.IsActive is false.
+    /// </summary>
     private void ActivateBaseRow(string flagKey)
     {
         var baseRowId = Connection.ExecuteScalar<string>(

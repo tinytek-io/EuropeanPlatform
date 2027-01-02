@@ -5,11 +5,12 @@ using Xunit;
 
 namespace Account.Tests.ArchitectureTests;
 
-// Regression guard for PP-1251. The /internal-api/account/feature-flags/* routes were unauthenticated
-// and unhost-pinned, and the legacy /internal-api/account/tenants GET exposed cross-tenant data.
-// The InternalApiEndpoints_ShouldEitherRequireAuthorizationOrBeOnAllowlist arch test enforces the
-// auth-or-allowlist invariant going forward; this Theory locks in that the specific routes deleted
-// by PP-1251 stay deleted (a future contributor cannot accidentally remap them).
+/// <summary>
+///     The /internal-api/account/feature-flags/* routes and the /internal-api/account/tenants GET must not exist:
+///     unauthenticated and not pinned to a host, they would expose cross-tenant data. The architecture test
+///     InternalApiEndpoints_ShouldEitherRequireAuthorizationOrBeOnAllowlist covers the general invariant; this
+///     Theory names the specific routes.
+/// </summary>
 public sealed class InternalApiRoutesRemovedTests(AccountWebApplicationFactory factory) : EndpointBaseTest<AccountDbContext>(factory), IClassFixture<AccountWebApplicationFactory>
 {
     [Theory]

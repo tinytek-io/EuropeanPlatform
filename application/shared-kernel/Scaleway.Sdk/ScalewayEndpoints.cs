@@ -1,16 +1,16 @@
 namespace Scaleway.Sdk;
 
 /// <summary>
-///     The Scaleway service hostnames that are not the management API — Object Storage, Container Registry,
-///     Cockpit and the domain Scaleway generates for a Serverless Container. These are *data*: values handed to
-///     workloads as environment variables, to docker as an image tag, or predicted before a resource exists.
-///     They are not called from here.
-///     <para>
-///         They live in the SDK anyway so the URL scheme is written down once. Scaleway revs these hosts
-///         independently of the API version, and a scheme spelled out at six call sites drifts one site at a
-///         time; spelled out here it drifts all at once, visibly.
-///     </para>
+///     The Scaleway service hostnames that are not the management API — Object Storage, Container Registry, Cockpit and
+///     the domain Scaleway generates for a Serverless Container. These are *data*: values handed to workloads as
+///     environment variables, to docker as an image tag, or predicted before a resource exists. They are not called
+///     from here.
 /// </summary>
+/// <remarks>
+///     They live in the SDK anyway so the URL scheme is written down once. Scaleway revs these hosts independently of
+///     the API version, and a scheme spelled out at six call sites drifts one site at a time; spelled out here it
+///     drifts all at once, visibly.
+/// </remarks>
 public static class ScalewayEndpoints
 {
     /// <summary>The regional Object Storage (S3) endpoint, e.g. <c>https://s3.fr-par.scw.cloud</c>.</summary>

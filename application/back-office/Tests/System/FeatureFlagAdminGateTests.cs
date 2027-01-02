@@ -4,9 +4,10 @@ using Xunit;
 
 namespace BackOffice.Tests.System;
 
-// Verifies the admin gate on the BFF's mutating routes: the SPA-facing AdminPolicy must reject
-// non-admin staff before any internal API call is made, while an admin's command is forwarded
-// with the delegation token attached.
+/// <summary>
+///     Verifies the admin gate on the BFF's mutating routes: the SPA-facing AdminPolicy must reject non-admin staff
+///     before any internal API call is made, while an admin's command is forwarded with the delegation token attached.
+/// </summary>
 public sealed class FeatureFlagAdminGateTests(BackOfficeWebApplicationFactory factory)
     : BackOfficeEndpointBaseTest(factory), IClassFixture<BackOfficeWebApplicationFactory>
 {

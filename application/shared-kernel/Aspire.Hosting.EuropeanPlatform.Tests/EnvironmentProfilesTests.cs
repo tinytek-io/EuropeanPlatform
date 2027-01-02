@@ -120,7 +120,9 @@ public sealed class EnvironmentProfilesTests
         parse.Should().Throw<InvalidOperationException>().WithMessage("'qa' is not an environment type (review, test, staging, production).");
     }
 
-    // A complete, valid matrix: every role's standard class in every environment type, with optional defects.
+    /// <summary>
+    ///     A complete, valid matrix: every role's standard class in every environment type, with optional defects.
+    /// </summary>
     private static string Matrix(string? omitApiEnvironment = null, string? extraApiClass = null, string apiProductionMemoryRequest = "96Mi", bool migratorReplicas = false)
     {
         List<string> lines = ["infrastructure:", .. EnvironmentTypes.Select(environmentType => $"  {environmentType}: {{}}"), "workloads:"];

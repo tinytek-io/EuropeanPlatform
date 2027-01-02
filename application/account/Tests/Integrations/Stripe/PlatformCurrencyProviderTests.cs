@@ -14,11 +14,13 @@ using StripePrice = Stripe.Price;
 
 namespace Account.Tests.Integrations.Stripe;
 
-// Pins the platform-currency resolution contract: the startup resolver populates the singleton
-// provider exactly once from the active Stripe client, validates the single-currency invariant
-// (every active price must use the same currency), and remains null when Stripe is not configured.
-// These tests are the structural backstop for the dashboard MRR handlers, which sum decimal amounts
-// without grouping by currency and therefore depend on this invariant holding.
+/// <summary>
+///     Pins the platform-currency resolution contract: the startup resolver populates the singleton provider exactly
+///     once from the active Stripe client, validates the single-currency invariant (every active price must use the
+///     same currency), and remains null when Stripe is not configured. These tests are the structural backstop for the
+///     dashboard MRR handlers, which sum decimal amounts without grouping by currency and therefore depend on this
+///     invariant holding.
+/// </summary>
 public sealed class PlatformCurrencyProviderTests
 {
     [Fact]

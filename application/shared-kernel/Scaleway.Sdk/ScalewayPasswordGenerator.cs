@@ -7,8 +7,10 @@ namespace Scaleway.Sdk;
 /// </summary>
 internal static class ScalewayPasswordGenerator
 {
-    // Character classes per Scaleway's password policy (upper/lower/digit/special). Specials are restricted to
-    // URI-unreserved characters so the password embeds safely in connection strings and URIs without escaping.
+    /// <summary>
+    ///     Character classes per Scaleway's password policy (upper/lower/digit/special). Specials are restricted to
+    ///     URI-unreserved characters so the password embeds safely in connection strings and URIs without escaping.
+    /// </summary>
     private const string UpperCase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private const string LowerCase = "abcdefghijklmnopqrstuvwxyz";
     private const string Digits = "0123456789";

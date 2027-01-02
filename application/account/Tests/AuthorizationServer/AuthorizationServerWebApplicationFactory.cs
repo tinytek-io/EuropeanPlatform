@@ -9,13 +9,18 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Account.Tests.AuthorizationServer;
 
-// The account host with the internet replaced: client metadata documents come from PublishedClientMetadataDocuments
-// instead of being fetched, keyed by their URL. A URL that is not in it answers 404. The provider catalog is replaced
-// too: an assistant and a developer tool whose document URLs the tests add as they publish clients.
+/// <summary>
+///     The account host with the internet replaced: client metadata documents come from
+///     PublishedClientMetadataDocuments instead of being fetched, keyed by their URL. A URL that is not in it answers
+///     404. The provider catalog is replaced too: an assistant and a developer tool whose document URLs the tests add
+///     as they publish clients.
+/// </summary>
 public class AuthorizationServerWebApplicationFactory : AccountWebApplicationFactory
 {
-    // The one address the catalog's assistant receives codes at: a client that registered itself is the assistant's
-    // only when it can redirect nowhere else.
+    /// <summary>
+    ///     The one address the catalog's assistant receives codes at: a client that registered itself is the
+    ///     assistant's only when it can redirect nowhere else.
+    /// </summary>
     public const string AssistantCallback = "https://assistant.example.com/oauth/callback";
 
     public static readonly DocumentUrls AssistantDocumentUrls = new();
@@ -30,7 +35,9 @@ public class AuthorizationServerWebApplicationFactory : AccountWebApplicationFac
         "example-developer-tool", "Example Developer Tool", AiClientProviderGroup.DeveloperTool, DeveloperToolDocumentUrls, []
     );
 
-    // Every test registers clients from the one address a test server has, so the limit is out of their way.
+    /// <summary>
+    ///     Every test registers clients from the one address a test server has, so the limit is out of their way.
+    /// </summary>
     protected virtual int ClientRegistrationsPerHour => 10_000;
 
     protected override void ConfigureAdditionalTestServices(IServiceCollection services)

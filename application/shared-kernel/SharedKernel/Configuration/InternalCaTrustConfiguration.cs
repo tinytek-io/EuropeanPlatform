@@ -7,14 +7,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace SharedKernel.Configuration;
 
 /// <summary>
-///     Trust for the cluster's internal certificate authority. The APIs present Terraform-managed
-///     certificates signed by the internal CA (InternalTls:CaPem, public material), which is not in
-///     the container's system trust store, so every IHttpClientFactory client validates the server
-///     certificate against it. These clients keep the destination's own Host, so the standard
-///     hostname check applies (the app-gateway's YARP forwarder, which forwards public Host
-///     headers, passes its destination host explicitly). Local development keeps the default
-///     trust: localhost endpoints present the machine-trusted ASP.NET development certificate.
+///     Trust for the cluster's internal certificate authority. The APIs present Terraform-managed certificates signed
+///     by the internal CA (InternalTls:CaPem, public material), which is not in the container's system trust store, so
+///     every IHttpClientFactory client validates the server certificate against it. These clients keep the
+///     destination's own Host, so the standard hostname check applies (the app-gateway's YARP forwarder, which forwards
+///     public Host headers, passes its destination host explicitly).
 /// </summary>
+/// <remarks>
+///     Local development keeps the default trust: localhost endpoints present the machine-trusted ASP.NET development
+///     certificate.
+/// </remarks>
 public static class InternalCaTrustConfiguration
 {
     public static IServiceCollection AddInternalCaTrust(this IServiceCollection services, IConfiguration configuration)
@@ -45,8 +47,10 @@ public static class InternalCaTrustConfiguration
         return services;
     }
 
-    // The bundle may contain multiple PEM blocks (root plus intermediates); the first certificate
-    // is the CA the leaves chain to.
+    /// <summary>
+    ///     The bundle may contain multiple PEM blocks (root plus intermediates); the first certificate is the CA the
+    ///     leaves chain to.
+    /// </summary>
     private static byte[] PemFirstCertificateBytes(string pem)
     {
         var start = pem.IndexOf("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal);
@@ -65,15 +69,17 @@ public sealed record InternalCa(X509Certificate2 Certificate)
     private static readonly Oid ServerAuthenticationUsage = new("1.3.6.1.5.5.7.3.1");
 
     /// <summary>
-    ///     Validates a server certificate against the internal CA. A certificate is trusted only when
-    ///     it chains to the internal CA (or the system trust store), carries the server-auth usage,
-    ///     and names the host the connection dials. YARP forwards several account routes with the
-    ///     ORIGINAL public Host header (RequestHeaderOriginalHost: account-api serves two host-scoped
-    ///     SPAs and disambiguates them by Request.Host), and that host becomes the TLS target name, so
-    ///     the framework checks the name against the wrong host. The forwarder therefore passes its
-    ///     destination host, and the certificate must always name that host, whatever the framework
-    ///     reported: neither another workload's certificate nor one for the public host can stand in.
+    ///     Validates a server certificate against the internal CA. A certificate is trusted only when it chains to the
+    ///     internal CA (or the system trust store), carries the server-auth usage, and names the host the connection
+    ///     dials. YARP forwards several account routes with the ORIGINAL public Host header (RequestHeaderOriginalHost:
+    ///     account-api serves two host-scoped SPAs and disambiguates them by Request.Host), and that host becomes the
+    ///     TLS target name, so the framework checks the name against the wrong host.
     /// </summary>
+    /// <remarks>
+    ///     The forwarder therefore passes its destination host, and the certificate must always name that host,
+    ///     whatever the framework reported: neither another workload's certificate nor one for the public host can
+    ///     stand in.
+    /// </remarks>
     public RemoteCertificateValidationCallback CreateServerCertificateValidator(string? destinationHost)
     {
         return (_, certificate, _, policyErrors) => IsTrusted(certificate, policyErrors, destinationHost);

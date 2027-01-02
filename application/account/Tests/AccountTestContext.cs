@@ -5,9 +5,11 @@ using SharedKernel.Tests.Telemetry;
 
 namespace Account.Tests;
 
-// Per-test state surfaced to the shared AccountWebApplicationFactory via AsyncLocal so that each
-// test sees its own database, telemetry collector, email client substitute, and Stripe state while
-// the host stays shared across the test class.
+/// <summary>
+///     Per-test state surfaced to the shared AccountWebApplicationFactory via AsyncLocal so that each test sees its own
+///     database, telemetry collector, email client substitute, and Stripe state while the host stays shared across the
+///     test class.
+/// </summary>
 public sealed class AccountTestContext
 {
     public required SqliteConnection Connection { get; init; }

@@ -114,8 +114,10 @@ public sealed class FeatureFlagRolloutPercentageUpdated(string flagKey, int from
 public sealed class FeatureFlagSourceTransitionedByReconciler(string flagKey, FeatureFlagSource fromSource, FeatureFlagSource toSource, int staleOverridesRemoved)
     : TelemetryEvent(("flag_key", flagKey), ("from_source", fromSource), ("to_source", toSource), ("stale_overrides_removed", staleOverridesRemoved));
 
-// Attributes Set/Removed override events to the actor that invoked the mutation. Plan-source
-// override transitions have their own FeatureFlagPlanOverride* events and are not represented here.
+/// <summary>
+///     Attributes Set/Removed override events to the actor that invoked the mutation. Plan-source override transitions
+///     have their own FeatureFlagPlanOverride* events and are not represented here.
+/// </summary>
 public enum FeatureFlagOverrideTrigger
 {
     Internal,

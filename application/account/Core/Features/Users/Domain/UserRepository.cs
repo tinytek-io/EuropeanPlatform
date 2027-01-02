@@ -60,9 +60,9 @@ public interface IUserRepository : ICrudRepository<User, UserId>, IBulkRemoveRep
     Task<User[]> GetUsersByEmailUnfilteredAsync(string email, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Returns total, 30-day active, and pending (unconfirmed email) user counts for the given tenant without applying
-    ///     tenant query filters.
-    ///     This method is used by back-office cross-tenant queries where tenant context is not established.
+    ///     Returns total, 30-day active, and pending (unconfirmed email) user counts for the given tenant without
+    ///     applying tenant query filters. This method is used by back-office cross-tenant queries where tenant context
+    ///     is not established.
     /// </summary>
     Task<(int TotalUsers, int ActiveUsers, int PendingUsers)> GetUserCountsForTenantUnfilteredAsync(TenantId tenantId, DateTimeOffset activeSince, CancellationToken cancellationToken);
 
@@ -81,10 +81,13 @@ public interface IUserRepository : ICrudRepository<User, UserId>, IBulkRemoveRep
 
     /// <summary>
     ///     Searches users across every tenant without applying tenant query filters. Search is required and matches
-    ///     user email, full name, or tenant name. The activity filter compares <see cref="User.LastSeenAt" /> to
-    ///     a sliding window relative to <paramref name="now" />. This method is used by the back-office cross-tenant
-    ///     Users search page where tenant context is not established.
+    ///     user email, full name, or tenant name. The activity filter compares <see cref="User.LastSeenAt" /> to a
+    ///     sliding window relative to <paramref name="now" />.
     /// </summary>
+    /// <remarks>
+    ///     This method is used by the back-office cross-tenant Users search page where tenant context is not
+    ///     established.
+    /// </remarks>
     Task<(User[] Users, int TotalItems, int TotalPages)> SearchAllUsersUnfilteredAsync(
         string search,
         UserRole[] roles,
@@ -368,9 +371,9 @@ public sealed class UserRepository(AccountDbContext accountDbContext, IExecution
     }
 
     /// <summary>
-    ///     Returns total, 30-day active, and pending (unconfirmed email) user counts for the given tenant without applying
-    ///     tenant query filters.
-    ///     This method is used by back-office cross-tenant queries where tenant context is not established.
+    ///     Returns total, 30-day active, and pending (unconfirmed email) user counts for the given tenant without
+    ///     applying tenant query filters. This method is used by back-office cross-tenant queries where tenant context
+    ///     is not established.
     /// </summary>
     public async Task<(int TotalUsers, int ActiveUsers, int PendingUsers)> GetUserCountsForTenantUnfilteredAsync(TenantId tenantId, DateTimeOffset activeSince, CancellationToken cancellationToken)
     {
@@ -443,15 +446,17 @@ public sealed class UserRepository(AccountDbContext accountDbContext, IExecution
     }
 
     /// <summary>
-    ///     Searches users across every tenant without applying tenant query filters. When <paramref name="search" />
-    ///     is empty, every user is returned (subject to role/activity filters and pagination). When non-empty,
-    ///     matches user email, full name, or tenant name. The activity filter compares <see cref="User.LastSeenAt" />
-    ///     to a sliding window relative to <paramref name="now" />. This method is used by the back-office
-    ///     cross-tenant Users page where tenant context is not established.
-    ///     Search and role filters run in the database. Activity filter, sort, and pagination run in memory because
-    ///     SQLite cannot translate DateTimeOffset comparisons in WHERE or ORDER BY clauses (the test database is
-    ///     SQLite).
+    ///     Searches users across every tenant without applying tenant query filters. When <paramref name="search" /> is
+    ///     empty, every user is returned (subject to role/activity filters and pagination). When non-empty, matches
+    ///     user email, full name, or tenant name.
     /// </summary>
+    /// <remarks>
+    ///     The activity filter compares <see cref="User.LastSeenAt" /> to a sliding window relative to
+    ///     <paramref name="now" />. This method is used by the back-office cross-tenant Users page where tenant context
+    ///     is not established. Search and role filters run in the database. Activity filter, sort, and pagination run
+    ///     in memory because SQLite cannot translate DateTimeOffset comparisons in WHERE or ORDER BY clauses (the test
+    ///     database is SQLite).
+    /// </remarks>
     public async Task<(User[] Users, int TotalItems, int TotalPages)> SearchAllUsersUnfilteredAsync(
         string search,
         UserRole[] roles,

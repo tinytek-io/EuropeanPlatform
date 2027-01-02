@@ -5,15 +5,23 @@ using SharedKernel.Configuration;
 
 namespace SharedKernel.Telemetry;
 
-// Overrides the request tags OpenTelemetry's ASP.NET Core instrumentation captures at request start
-// (before middleware runs), so they reflect the original caller rather than the immediate proxy peer:
-//   - server.address / url.* use each service's own Request.Host, with the redundant default :443/:80
-//     stripped. AppGateway shows the public hostname; backend services show their in-cluster service
-//     host, which is the conventional layered view in distributed tracing.
-//   - client.address comes from X-Forwarded-For (the original caller rather than the edge proxy),
-//     or the connection's peer address without it, truncated to its network (/24 for IPv4, /48 for
-//     IPv6): a raw IP in telemetry is PII, and Cockpit stores attributes verbatim with no ingestion-side anonymization. The leftmost entry is
-//     whatever the first proxy received, so treat it as informational, never as an identity.
+/// <summary>
+///     Overrides the request tags OpenTelemetry's ASP.NET Core instrumentation captures at request start (before
+///     middleware runs), so they reflect the original caller rather than the immediate proxy peer.
+/// </summary>
+/// <remarks>
+///     <para>
+///         server.address / url.* use each service's own Request.Host, with the redundant default :443/:80 stripped.
+///         AppGateway shows the public hostname; backend services show their in-cluster service host, which is the
+///         conventional layered view in distributed tracing.
+///     </para>
+///     <para>
+///         client.address comes from X-Forwarded-For (the original caller rather than the edge proxy), or the
+///         connection's peer address without it, truncated to its network (/24 for IPv4, /48 for IPv6): a raw IP in
+///         telemetry is PII, and Cockpit stores attributes verbatim with no ingestion-side anonymization. The leftmost
+///         entry is whatever the first proxy received, so treat it as informational, never as an identity.
+///     </para>
+/// </remarks>
 public static class PublicHostTelemetryEnricher
 {
     private const int Ipv4NetworkBytes = 3;
@@ -112,7 +120,7 @@ public static class PublicHostTelemetryEnricher
         return host;
     }
 
-    // Default ports were already stripped, so any remaining port is explicit and non-default.
+    /// <summary>Default ports were already stripped, so any remaining port is explicit and non-default.</summary>
     private static (string Host, int? Port) ParseHost(string hostHeader)
     {
         var separatorIndex = hostHeader.IndexOf(':');

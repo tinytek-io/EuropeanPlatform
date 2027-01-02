@@ -12,10 +12,12 @@ namespace DeveloperCli.Commands;
 
 public sealed class UpdatePackagesCommand : Command
 {
-    // Packages kept on their current major version. A new major requires code changes that must be
-    // handled in a dedicated upgrade, so these are never auto-bumped across a major boundary:
-    // - MediatR and FluentAssertions changed their licensing/APIs in later majors.
-    // - Microsoft.ApplicationInsights drops PageView tracking (used heavily) when moving to OpenTelemetry.
+    /// <summary>
+    ///     Packages kept on their current major version. A new major requires code changes that must be handled in a
+    ///     dedicated upgrade, so these are never auto-bumped across a major boundary:
+    ///     - MediatR and FluentAssertions changed their licensing/APIs in later majors.
+    ///     - Microsoft.ApplicationInsights drops PageView tracking (used heavily) when moving to OpenTelemetry.
+    /// </summary>
     private static readonly string[] RestrictedNuGetPackages =
         ["MediatR", "FluentAssertions", "Microsoft.ApplicationInsights", "Microsoft.ApplicationInsights.AspNetCore"];
 
@@ -24,8 +26,10 @@ public sealed class UpdatePackagesCommand : Command
     private static readonly UpdateSummary FrontendSummary = new();
     private static readonly HttpClient HttpClient = CreateHttpClient();
 
-    // When true, decorative output (tables, banners, progress chatter) is replaced with a terse,
-    // machine-parseable plain-text report so the command can be driven from scripts and skills.
+    /// <summary>
+    ///     When true, decorative output (tables, banners, progress chatter) is replaced with a terse, machine-parseable
+    ///     plain-text report so the command can be driven from scripts and skills.
+    /// </summary>
     private static bool _quietMode;
 
     public UpdatePackagesCommand() : base("update-packages", "Updates packages to their latest versions while preserving major versions for restricted packages")
@@ -1123,8 +1127,11 @@ public sealed class UpdatePackagesCommand : Command
         return new Version(version).Major;
     }
 
-    // mise.toml pins the Aspire CLI that the deploy and the Aspire MCP server run; it follows Aspire.Hosting.AppHost, the
-    // package the deploy prerequisite checks the CLI against, because the CLI and the hosting packages are released together.
+    /// <summary>
+    ///     mise.toml pins the Aspire CLI that the deploy and the Aspire MCP server run; it follows
+    ///     Aspire.Hosting.AppHost, the package the deploy prerequisite checks the CLI against, because the CLI and the
+    ///     hosting packages are released together.
+    /// </summary>
     private static void UpdateMiseAspireVersion(bool dryRun)
     {
         var packagesXml = XDocument.Load(Path.Combine(Configuration.ApplicationFolder, "Directory.Packages.props"));
@@ -1798,15 +1805,18 @@ public sealed class UpdatePackagesCommand : Command
 
         public bool IsExcluded { get; init; }
 
-        // Full workspace package name (e.g. "@repo/emails") when the outdated dep lives in a workspace,
-        // or null when it lives in the root application/package.json. Used to scope `npm install -w`.
+        /// <summary>
+        ///     Full workspace package name (e.g. "@repo/emails") when the outdated dep lives in a workspace, or null
+        ///     when it lives in the root application/package.json. Used to scope `npm install -w`.
+        /// </summary>
         public string? WorkspaceName { get; init; }
     }
 
-    // Maps `dependent` values reported by `npm outdated --json` to the full workspace package name.
-    // npm reports `dependent` as the unscoped form (e.g. "ui" for "@repo/ui") plus the root name as-is
-    // ("application"). The root entry is keyed by the root package name with a null value to indicate
-    // "no -w flag needed".
+    /// <summary>
+    ///     Maps `dependent` values reported by `npm outdated --json` to the full workspace package name. npm reports
+    ///     `dependent` as the unscoped form (e.g. "ui" for "@repo/ui") plus the root name as-is ("application"). The
+    ///     root entry is keyed by the root package name with a null value to indicate "no -w flag needed".
+    /// </summary>
     private sealed record NpmWorkspaceMap(string RootName, IReadOnlyDictionary<string, string> DependentToFullName);
 
     private record PackageDependency(string PackageName, string VersionRange);

@@ -29,13 +29,14 @@ namespace Account.Features.AuthorizationServer;
 
 /// <summary>
 ///     The OAuth 2.1 authorization server for tenant users, on OpenIddict: AI clients (MCP clients) get tokens to act
-///     for a signed-in user in one tenant. Clients are public and identify themselves with a metadata document URL,
-///     or register themselves when they have none; the flow is the authorization code flow with PKCE, with rotating
-///     refresh tokens.
-///     Access tokens are RS256 JWTs for the MCP endpoint only, signed with a key of their own, so the regular API
-///     (which validates the platform's HMAC tokens) never accepts one. Codes and refresh tokens are protected with
-///     the shared Data Protection keys, so any replica redeems them.
+///     for a signed-in user in one tenant. Clients are public and identify themselves with a metadata document URL, or
+///     register themselves when they have none; the flow is the authorization code flow with PKCE, with rotating
+///     refresh tokens. Access tokens are RS256 JWTs for the MCP endpoint only, signed with a key of their own, so the
+///     regular API (which validates the platform's HMAC tokens) never accepts one.
 /// </summary>
+/// <remarks>
+///     Codes and refresh tokens are protected with the shared Data Protection keys, so any replica redeems them.
+/// </remarks>
 public static class TenantUserAuthorizationServer
 {
     public const string McpScope = "mcp";
@@ -170,11 +171,15 @@ public static class TenantUserAuthorizationServer
         return publicUrl.TrimEnd('/');
     }
 
-    // Only a signed-in user gets here: RequireSignedInUser sends everyone else to the sign-in page first. Nothing is
-    // issued unless the account allows the client's provider and the user has allowed the client on the consent page.
-    // Everything else goes to the consent page, which also says when the account does not allow the client. An
-    // approval is remembered only for a provider whose clients can reuse it; any other client is asked about every
-    // time, and gets through only on the approval the same user has just given, which lasts a minute.
+    /// <summary>
+    ///     Only a signed-in user gets here: RequireSignedInUser sends everyone else to the sign-in page first. Nothing
+    ///     is issued unless the account allows the client's provider and the user has allowed the client on the consent
+    ///     page. Everything else goes to the consent page, which also says when the account does not allow the client.
+    /// </summary>
+    /// <remarks>
+    ///     An approval is remembered only for a provider whose clients can reuse it; any other client is asked about
+    ///     every time, and gets through only on the approval the same user has just given, which lasts a minute.
+    /// </remarks>
     private static async Task<IResult> AuthorizeAsync(
         HttpContext context,
         IUserRepository userRepository,
@@ -255,8 +260,8 @@ public static class TenantUserAuthorizationServer
 
     /// <summary>
     ///     What a token says: the user, the tenant they act in, and their role there. Every token is for the MCP
-    ///     endpoint, whether or not the client named it, so none is ever issued without an audience. A refresh token
-    ///     is always granted too: clients rarely ask for one, and without it the user signs in again every five minutes.
+    ///     endpoint, whether or not the client named it, so none is ever issued without an audience. A refresh token is
+    ///     always granted too: clients rarely ask for one, and without it the user signs in again every five minutes.
     /// </summary>
     private static ClaimsPrincipal CreatePrincipal(User user, string authorizationId, IConfiguration configuration)
     {
@@ -272,8 +277,10 @@ public static class TenantUserAuthorizationServer
         return new ClaimsPrincipal(identity);
     }
 
-    // Deployed environments sign with the key every replica shares. Local development, which has none, signs with a
-    // key that lives as long as the process.
+    /// <summary>
+    ///     Deployed environments sign with the key every replica shares. Local development, which has none, signs with
+    ///     a key that lives as long as the process.
+    /// </summary>
     private static RsaSecurityKey LoadSigningKey(IConfiguration configuration)
     {
         var rsa = RSA.Create(2048);

@@ -5,8 +5,10 @@ using SharedKernel.Cqrs;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's GetDashboardPlanDistribution contract (see GetDashboardTrends for the mirror
-// rules). SubscriptionPlan comes from the shared contract mirrors.
+/// <summary>
+///     Mirrors account's GetDashboardPlanDistribution contract (see GetDashboardTrends for the mirror rules).
+///     SubscriptionPlan comes from the shared contract mirrors.
+/// </summary>
 [PublicAPI]
 public sealed record GetDashboardPlanDistributionQuery : IRequest<Result<BackOfficeDashboardPlanDistributionResponse>>;
 

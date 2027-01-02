@@ -16,7 +16,9 @@ namespace DeveloperCli.Commands;
 /// </summary>
 public sealed class CostEstimateCommand : Command
 {
-    // One catalog client for the process: the deploy may price twice, and the catalog is cached per locality.
+    /// <summary>
+    ///     One catalog client for the process: the deploy may price twice, and the catalog is cached per locality.
+    /// </summary>
     private static readonly ScalewayPricingCatalogClient PricingCatalog = new();
 
     public CostEstimateCommand() : base(

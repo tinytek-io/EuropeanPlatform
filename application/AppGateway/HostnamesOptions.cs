@@ -10,7 +10,7 @@ public sealed class HostnamesOptions
 
     public string BackOffice { get; init; } = string.Empty;
 
-    // Wildcard routes (avatars, logos, email static) serve both public hostnames.
+    /// <summary>Wildcard routes (avatars, logos, email static) serve both public hostnames.</summary>
     public string[] AllHostnames => [App, BackOffice];
 
     public string? Resolve(string hostnameKey)

@@ -7,8 +7,10 @@ namespace SharedKernel.Authentication.TokenGeneration;
 
 public sealed class AccessTokenGenerator(ITokenSigningClient tokenSigningClient, TimeProvider timeProvider)
 {
-    // Access tokens should only be valid for a very short time and cannot be revoked.
-    // For example, if a user gets a new role, the changes will not take effect until the access token expires.
+    /// <summary>
+    ///     Access tokens should only be valid for a very short time and cannot be revoked. For example, if a user gets
+    ///     a new role, the changes will not take effect until the access token expires.
+    /// </summary>
     private const int ValidForMinutes = 5;
 
     public string Generate(UserInfo userInfo)

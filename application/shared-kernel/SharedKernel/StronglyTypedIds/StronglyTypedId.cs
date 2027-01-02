@@ -5,8 +5,10 @@ namespace SharedKernel.StronglyTypedIds;
 ///     the code clearer and more meaningful in the domain, and the type safety helps prevent bugs. E.g., a method like
 ///     AddToOrder(CustomerId customerId, OrderId orderId, ProductId productId, int quantity) is clearer and provides
 ///     better type safety than AddToOrder(long customerId, long orderId, long productId, int quantity).
-///     When used with Entity Framework, make sure to register the type in the OnModelCreating method in the DbContext.
 /// </summary>
+/// <remarks>
+///     When used with Entity Framework, make sure to register the type in the OnModelCreating method in the DbContext.
+/// </remarks>
 public interface IStronglyTypedId;
 
 public abstract record StronglyTypedId<TValue, T>(TValue Value)

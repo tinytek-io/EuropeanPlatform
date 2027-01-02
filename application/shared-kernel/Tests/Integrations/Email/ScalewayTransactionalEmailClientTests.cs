@@ -14,12 +14,15 @@ namespace SharedKernel.Tests.Integrations.Email;
 /// </summary>
 public sealed class ScalewayTransactionalEmailClientTests
 {
-    // Recorded from the staging send during "[Transactional Email] - world - Delayed email delivery to Microsoft domains".
+    /// <summary>
+    ///     Recorded from the staging send during "[Transactional Email] - world - Delayed email delivery to Microsoft
+    ///     domains".
+    /// </summary>
     private const string RecordedIncidentRefusal = """
                                                    {"details":[{"argument_name":"to.email","reason":"constraint","help_message":"Recipient domain \"example.com\" is temporarily not supported. For more information: https://status.scaleway.com/incidents/vyc7z0zdp42y"}],"message":"invalid argument(s)","type":"invalid_arguments"}
                                                    """;
 
-    // Scaleway's incident notice quotes the message with the domain missing.
+    /// <summary>Scaleway's incident notice quotes the message with the domain missing.</summary>
     private const string RefusalWithoutDomain = """
                                                 {"details":[{"argument_name":"to.email","reason":"constraint","help_message":"The recipient domain  is temporarily not supported. For more information: https://status.scaleway.com/incidents/vyc7z0zdp42y"}],"message":"invalid argument(s)","type":"invalid_arguments"}
                                                 """;

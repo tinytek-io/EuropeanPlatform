@@ -5,10 +5,11 @@ namespace SharedKernel.Authentication;
 
 public sealed class BackOfficeAdminRequirement : IAuthorizationRequirement;
 
-// Authorization handler enforcing the optional back-office admin capability on top of the
-// authenticated-staff gate.
-// When BackOffice:AdminsGroupId is unset, no one passes (admin features are off). When set, the
-// principal must carry a 'groups' claim matching the configured value.
+/// <summary>
+///     Authorization handler enforcing the optional back-office admin capability on top of the authenticated-staff
+///     gate. When BackOffice:AdminsGroupId is unset, no one passes (admin features are off). When set, the principal
+///     must carry a 'groups' claim matching the configured value.
+/// </summary>
 public sealed class BackOfficeAdminAuthorizationHandler(IOptions<BackOfficeHostOptions> options)
     : AuthorizationHandler<BackOfficeAdminRequirement>
 {

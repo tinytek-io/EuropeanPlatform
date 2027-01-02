@@ -13,9 +13,11 @@ using SharedKernel.Tests.Telemetry;
 
 namespace Main.Tests;
 
-// Base class for Main API endpoint tests. Each derived class declares
-// IClassFixture<MainWebApplicationFactory> (or a subclass) to share a single host across its tests;
-// per-test isolation is preserved by the MainTestContext routed through the fixture's AsyncLocal slot.
+/// <summary>
+///     Base class for Main API endpoint tests. Each derived class declares
+///     IClassFixture&lt;MainWebApplicationFactory&gt; (or a subclass) to share a single host across its tests; per-test
+///     isolation is preserved by the MainTestContext routed through the fixture's AsyncLocal slot.
+/// </summary>
 public abstract class EndpointBaseTest<TContext> : IDisposable where TContext : DbContext
 {
     protected readonly AccessTokenGenerator AccessTokenGenerator;
@@ -124,7 +126,10 @@ public abstract class EndpointBaseTest<TContext> : IDisposable where TContext : 
         GC.SuppressFinalize(this);
     }
 
-    // SonarLint complains if the virtual keyword is missing, as it is required to correctly implement the dispose pattern.
+    /// <summary>
+    ///     SonarLint complains if the virtual keyword is missing, as it is required to correctly implement the dispose
+    ///     pattern.
+    /// </summary>
     [UsedImplicitly]
     protected virtual void Dispose(bool disposing)
     {

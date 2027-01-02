@@ -5,9 +5,11 @@ using SharedKernel.Platform;
 
 namespace SharedKernel.Emails;
 
-// Scriban-based renderer. Compiles each template at render time (templates are typically loaded from
-// disk in dev and cached in prod via FileSystemEmailTemplateLoader). Subject is extracted from the
-// rendered HTML's <title> element so authors only need to define it once in the template.
+/// <summary>
+///     Scriban-based renderer. Compiles each template at render time (templates are typically loaded from disk in dev
+///     and cached in prod via FileSystemEmailTemplateLoader). Subject is extracted from the rendered HTML's
+///     &lt;title&gt; element so authors only need to define it once in the template.
+/// </summary>
 public sealed partial class ScribanEmailRenderer(ScriptObject helpers, IEmailTemplateLoader templateLoader) : IEmailRenderer
 {
     public EmailRenderResult RenderEmail(EmailTemplateBase template)

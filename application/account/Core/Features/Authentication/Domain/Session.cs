@@ -7,7 +7,10 @@ namespace Account.Features.Authentication.Domain;
 
 public sealed class Session : AggregateRoot<SessionId>, ITenantScopedEntity
 {
-    // Allows in-flight requests using the previous token version to complete when a parallel request triggers a token refresh.
+    /// <summary>
+    ///     Allows in-flight requests using the previous token version to complete when a parallel request triggers a
+    ///     token refresh.
+    /// </summary>
     public const int GracePeriodSeconds = 30;
 
     private Session(TenantId tenantId, UserId userId, LoginMethod loginMethod, DeviceType deviceType, string userAgent, string ipAddress)

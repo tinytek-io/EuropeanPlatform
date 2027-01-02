@@ -273,8 +273,10 @@ public sealed class StopCommand : Command
         return lastDash == -1 ? null : containerName[(lastDash + 1)..];
     }
 
-    // Returns the project-specific volume prefix (e.g. "platformplatform-9100") read from
-    // the container's mount label. Empty for containers without a data volume (mailpit, stripe-cli).
+    /// <summary>
+    ///     Returns the project-specific volume prefix (e.g. "platformplatform-9100") read from the container's mount
+    ///     label. Empty for containers without a data volume (mailpit, stripe-cli).
+    /// </summary>
     private static string? ExtractVolumePrefix(string containerName)
     {
         var mountsLabel = ProcessHelper.StartProcess(
@@ -356,10 +358,12 @@ public sealed class StopCommand : Command
         return sessionSuffix is null ? [] : FindContainersBySessionSuffix(sessionSuffix);
     }
 
-    // Aspire/DCP gives every container in a session a shared random suffix (e.g. "postgres-606c6219",
-    // "seaweedfs-606c6219", "mail-server-606c6219"). The persistent volumes on postgres and
-    // seaweed are named after the worktree's base port -- we use them to find one container in the
-    // session, extract the suffix, then remove every container that shares it.
+    /// <summary>
+    ///     Aspire/DCP gives every container in a session a shared random suffix (e.g. "postgres-606c6219",
+    ///     "seaweedfs-606c6219", "mail-server-606c6219"). The persistent volumes on postgres and seaweed are named
+    ///     after the worktree's base port -- we use them to find one container in the session, extract the suffix, then
+    ///     remove every container that shares it.
+    /// </summary>
     private static void StopDockerContainers(PortAllocation portAllocation, string repositoryRoot)
     {
         var containers = FindContainersForBasePort(portAllocation, repositoryRoot);

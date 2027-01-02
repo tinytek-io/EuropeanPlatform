@@ -44,9 +44,11 @@ public sealed class FeatureFlag : AggregateRoot<FeatureFlagId>
 
     public FeatureFlagSource Source { get; private set; }
 
-    // Persisted on every row so orphaned and soft-deleted base rows can still be grouped correctly in
-    // the BackOffice (Tenant/User) after their definition is removed from FeatureFlags.cs. Override rows
-    // also carry it for consistency with the base row they inherit from.
+    /// <summary>
+    ///     Persisted on every row so orphaned and soft-deleted base rows can still be grouped correctly in the
+    ///     BackOffice (Tenant/User) after their definition is removed from FeatureFlags.cs. Override rows also carry it
+    ///     for consistency with the base row they inherit from.
+    /// </summary>
     public FeatureFlagScope Scope { get; private set; }
 
     [NotMapped]
@@ -97,9 +99,11 @@ public sealed class FeatureFlag : AggregateRoot<FeatureFlagId>
         OrphanedAt = now;
     }
 
-    // Soft-delete is the only delete path: the base row is retained for historical telemetry so admin
-    // surfaces can still resolve the flag key after the definition is removed from code. Tenant and user
-    // override rows are hard-deleted by the command handler (they carry no historical value).
+    /// <summary>
+    ///     Soft-delete is the only delete path: the base row is retained for historical telemetry so admin surfaces can
+    ///     still resolve the flag key after the definition is removed from code. Tenant and user override rows are
+    ///     hard-deleted by the command handler (they carry no historical value).
+    /// </summary>
     public void MarkDeleted(DateTimeOffset now)
     {
         if (TenantId is not null || UserId is not null)
@@ -112,9 +116,11 @@ public sealed class FeatureFlag : AggregateRoot<FeatureFlagId>
         DeletedAt = now;
     }
 
-    // Clears OrphanedAt and DeletedAt together. Called by the reconciler when a previously-removed flag
-    // is re-added to FeatureFlags.cs (rollback or intentional reintroduction). Reuse is by design — the
-    // existing base row keeps its history and telemetry continuity rather than starting a fresh row.
+    /// <summary>
+    ///     Clears OrphanedAt and DeletedAt together. Called by the reconciler when a previously-removed flag is
+    ///     re-added to FeatureFlags.cs (rollback or intentional reintroduction). Reuse is by design — the existing base
+    ///     row keeps its history and telemetry continuity rather than starting a fresh row.
+    /// </summary>
     public void Restore()
     {
         OrphanedAt = null;

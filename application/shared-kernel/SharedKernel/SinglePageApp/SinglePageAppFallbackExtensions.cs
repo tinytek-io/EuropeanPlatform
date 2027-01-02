@@ -111,11 +111,13 @@ public static class SinglePageAppFallbackExtensions
         return configuration;
     }
 
-    // Deployed, rsbuild has already copied the SPA's public/ assets into BundleDirectory at build time,
-    // so the bundle provider serves them directly. In local dev, rsbuild's dev server holds public/
-    // assets and never materializes them into BundleDirectory, leading to 404s on /manifest.json,
-    // /favicon.ico, etc. Layering the public/ directory underneath the bundle provider closes that
-    // gap without per-asset rules in BackOfficeDevStaticProxy.
+    /// <summary>
+    ///     Deployed, rsbuild has already copied the SPA's public/ assets into BundleDirectory at build time, so the
+    ///     bundle provider serves them directly. In local dev, rsbuild's dev server holds public/ assets and never
+    ///     materializes them into BundleDirectory, leading to 404s on /manifest.json, /favicon.ico, etc. Layering the
+    ///     public/ directory underneath the bundle provider closes that gap without per-asset rules in
+    ///     BackOfficeDevStaticProxy.
+    /// </summary>
     private static IFileProvider BuildSpaFileProvider(SinglePageAppConfiguration configuration)
     {
         var bundleProvider = new PhysicalFileProvider(configuration.BundleDirectory);
@@ -286,13 +288,12 @@ public static class SinglePageAppFallbackExtensions
                 .UseRequestLocalization(SinglePageAppConfiguration.SupportedLocalizations);
         }
 
-        // Registers one MapFallback per host-scoped SPA so a single process can serve multiple SPAs
-        // bound to different hostnames (e.g. local Aspire hosting account/WebApp on app.dev.localhost
-        // with back-office served by its own system). Each entry
-        // serves its own bundle directory, embeds its own userInfo, and is restricted via RequireHost.
-        // In production, prefer UseSingleSpaFallback: each container app runs the same image but only
-        // serves one SPA, removing the dependency on Request.Host being correctly rewritten from
-        // X-Forwarded-Host through the ACA mesh.
+        /// <summary>
+        ///     Registers one MapFallback per host-scoped SPA so a single process can serve multiple SPAs bound to
+        ///     different hostnames (e.g. local Aspire hosting account/WebApp on app.dev.localhost with back-office
+        ///     served by its own system). Each entry serves its own bundle directory, embeds its own userInfo, and is
+        ///     restricted via RequireHost.
+        /// </summary>
         public IApplicationBuilder UseHostScopedSinglePageAppFallback(params HostScopedSinglePageApp[] singlePageApps)
         {
             if (singlePageApps.Length == 0)
@@ -323,12 +324,10 @@ public static class SinglePageAppFallbackExtensions
             return app.UseRequestLocalization(SinglePageAppConfiguration.SupportedLocalizations);
         }
 
-        // Production-side counterpart to UseHostScopedSinglePageAppFallback: registers a single SPA on
-        // a container that only ever serves one SPA externally. No RequireHost gate, so endpoint
-        // matching works regardless of Request.Host (which in ACA arrives as the internal cluster FQDN
-        // unless every layer of forwarded-headers trust is correctly configured). The same image runs
-        // in both the account-api and back-office Container Apps; an env var picks which SPA each one
-        // registers (see Account.Api Program.cs).
+        /// <summary>
+        ///     Counterpart to UseHostScopedSinglePageAppFallback for a process that serves one SPA only: registers it
+        ///     without a RequireHost gate, so endpoint matching works regardless of Request.Host.
+        /// </summary>
         public IApplicationBuilder UseSingleSpaFallback(HostScopedSinglePageApp singlePageApp)
         {
             var environment = app.Services.GetRequiredService<IWebHostEnvironment>();

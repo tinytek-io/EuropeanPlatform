@@ -11,23 +11,26 @@ using ScwTem = Scaleway.Sdk.Tem.V1Alpha1;
 namespace DeveloperCli.Commands;
 
 /// <summary>
-///     Prints every DNS record the environment's hosting zone is expected to carry and verifies each
-///     one against live DNS. The expected values are derived from the Terraform state itself (no
-///     apply, no new outputs) and the live values are resolved through a public resolver (PublicDns). The only writes ask
-///     Scaleway to
-///     check again what it checks once and then trusts: Transactional Email to validate a domain whose
-///     records resolve (until it does, it refuses every send from that domain), and Edge Services to
-///     verify a hostname whose CNAME resolves (until it does, the pipeline warns and its managed
-///     certificate depends on a hostname Scaleway considers unverified). The deploy runs
-///     it first and stops on drift; it also runs standalone at any time — a missing or wrong record is
-///     exactly the class of silent failure that turns into "the site is down" only when someone looks.
+///     Prints every DNS record the environment's hosting zone is expected to carry and verifies each one against
+///     live DNS. The expected values are derived from the Terraform state itself (no apply, no new outputs) and the
+///     live values are resolved through a public resolver (PublicDns). The deploy runs it first and stops on drift;
+///     it also runs standalone at any time — a missing or wrong record is exactly the class of silent failure that
+///     turns into "the site is down" only when someone looks.
 /// </summary>
 /// <remarks>
-///     Expected records are derived from state resources: each edge pipeline's backend stage carries
-///     the public hostname (domain_name) and the pipeline id forms the CNAME target
-///     ({id}.svc.edge.scw.cloud.); each Transactional Email domain carries the SPF and DKIM values.
-///     Terraform never owns the public zone (it lives at Hetzner today — see docs/dns-guide.md), so
-///     Terraform alone cannot report drift: this command is the drift detector.
+///     <para>
+///         The only writes ask Scaleway to check again what it checks once and then trusts: Transactional Email to
+///         validate a domain whose records resolve (until it does, it refuses every send from that domain), and Edge
+///         Services to verify a hostname whose CNAME resolves (until it does, the pipeline warns and its managed
+///         certificate depends on a hostname Scaleway considers unverified).
+///     </para>
+///     <para>
+///         Expected records are derived from state resources: each edge pipeline's backend stage carries the public
+///         hostname (domain_name) and the pipeline id forms the CNAME target ({id}.svc.edge.scw.cloud.); each
+///         Transactional Email domain carries the SPF and DKIM values. Terraform never owns the public zone (it lives
+///         at Hetzner today — see docs/dns-guide.md), so Terraform alone cannot report drift: this command is the drift
+///         detector.
+///     </para>
 /// </remarks>
 public sealed partial class DnsCheckCommand : Command
 {
@@ -64,9 +67,11 @@ public sealed partial class DnsCheckCommand : Command
         }
     }
 
-    // Shared with DeployCommand, which runs the same report before building and stops on drift
-    // (unless --skip-dns-check); standalone runs exit non-zero on drift. Both connect to the
-    // environment first (ScalewayEnvironment.ConnectAsync), so the state is readable.
+    /// <summary>
+    ///     Shared with DeployCommand, which runs the same report before building and stops on drift (unless
+    ///     --skip-dns-check); standalone runs exit non-zero on drift. Both connect to the environment first
+    ///     (ScalewayEnvironment.ConnectAsync), so the state is readable.
+    /// </summary>
     public static async Task<int> PrintDnsReportAsync(ScalewayCredentials credentials, string organizationId)
     {
         var environmentModuleFolder = Path.Combine(Configuration.SourceCodeFolder, "cloud-infrastructure", "scaleway", "environment");
@@ -216,7 +221,9 @@ public sealed partial class DnsCheckCommand : Command
         return failures;
     }
 
-    // The check runs asynchronously on Scaleway's side: the domain passes through pending before it settles.
+    /// <summary>
+    ///     The check runs asynchronously on Scaleway's side: the domain passes through pending before it settles.
+    /// </summary>
     private static async Task<ScwTem.Domain> WaitForEmailDomainCheckAsync(ScwTem.TemApi temApi, string domainId, string region)
     {
         var domain = await temApi.CheckDomainAsync(domainId, region);
@@ -279,7 +286,7 @@ public sealed partial class DnsCheckCommand : Command
         return false;
     }
 
-    // Terraform ids regional resources as "<region>/<id>".
+    /// <summary>Terraform ids regional resources as "&lt;region&gt;/&lt;id&gt;".</summary>
     private static (string Region, string Id) SplitRegionalId(string regionalId)
     {
         var separator = regionalId.IndexOf('/');
@@ -356,7 +363,9 @@ public sealed partial class DnsCheckCommand : Command
         return records;
     }
 
-    // Null when the resolver could not be reached, so the record reads as unchecked rather than missing.
+    /// <summary>
+    ///     Null when the resolver could not be reached, so the record reads as unchecked rather than missing.
+    /// </summary>
     private static async Task<List<string>?> ResolveRecordAsync(ExpectedRecord record)
     {
         var values = await PublicDns.ResolveAsync(record.Type, record.Name);
@@ -378,7 +387,9 @@ public sealed partial class DnsCheckCommand : Command
         return value.Length > 60 ? value[..57] + "..." : value;
     }
 
-    // EmailDomainId ties a record to the Transactional Email domain it validates, EdgePipelineId to the edge pipeline
-    // whose hostname it points at; each is null for the other kind of record.
+    /// <summary>
+    ///     EmailDomainId ties a record to the Transactional Email domain it validates, EdgePipelineId to the edge
+    ///     pipeline whose hostname it points at; each is null for the other kind of record.
+    /// </summary>
     private sealed record ExpectedRecord(string Type, string Name, string Value, string? EmailDomainId = null, string? EdgePipelineId = null);
 }

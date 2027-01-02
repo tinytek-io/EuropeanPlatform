@@ -50,8 +50,10 @@ public sealed record TenantSummary(
     TenantOwnerSummary? Owner
 )
 {
-    // Shared factory used by every back-office view that renders the rich tenant row (accounts list + feature-flag
-    // override views). Keeping construction co-located with the record avoids drift between call sites.
+    /// <summary>
+    ///     Shared factory used by every back-office view that renders the rich tenant row (accounts list + feature-flag
+    ///     override views). Keeping construction co-located with the record avoids drift between call sites.
+    /// </summary>
     public static TenantSummary FromAggregate(Tenant tenant, Subscription? subscription, User? owner)
     {
         var plannedChange = subscription switch

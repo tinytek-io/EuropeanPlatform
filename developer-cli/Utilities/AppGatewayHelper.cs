@@ -3,17 +3,21 @@ using Spectre.Console;
 
 namespace DeveloperCli.Utilities;
 
-// AppGateway is not a self-contained system (no .slnf, no Api/Core/Tests/WebApp layout), so the
-// generic SCS helper does not apply. The CLI scopes AppGateway work via this helper: a target csproj
-// for building and testing, and a filter that narrows a list of changed files for formatting.
+/// <summary>
+///     AppGateway is not a self-contained system (no .slnf, no Api/Core/Tests/WebApp layout), so the generic SCS helper
+///     does not apply. The CLI scopes AppGateway work via this helper: a target csproj for building and testing, and a
+///     filter that narrows a list of changed files for formatting.
+/// </summary>
 public static class AppGatewayHelper
 {
-    // Building/testing the test project transitively builds AppGateway itself plus SharedKernel.
+    /// <summary>Building/testing the test project transitively builds AppGateway itself plus SharedKernel.</summary>
     public const string TestProjectRelativePath = "AppGateway.Tests/AppGateway.Tests.csproj";
 
-    // Prefixes used to filter the changed-file list (which is relative to application/) down to
-    // AppGateway scope. Both prefixes are checked because GetChangedCsFilesInDirectory normalizes
-    // path separators to the platform's preference.
+    /// <summary>
+    ///     Prefixes used to filter the changed-file list (which is relative to application/) down to AppGateway scope.
+    ///     Both prefixes are checked because GetChangedCsFilesInDirectory normalizes path separators to the platform's
+    ///     preference.
+    /// </summary>
     private static readonly string[] PathPrefixes =
     [
         "AppGateway" + Path.DirectorySeparatorChar,

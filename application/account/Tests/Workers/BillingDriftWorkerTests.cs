@@ -199,10 +199,8 @@ public sealed class BillingDriftWorkerTests(AccountWebApplicationFactory factory
     [Fact]
     public void BillingDriftWorker_InheritsFromBackgroundService_AndHasNoPeriodicTimerField()
     {
-        // The "single-pass-per-startup" contract is enforced structurally: any future refactor that
-        // introduces a PeriodicTimer field would silently re-enable the previously-removed periodic loop
-        // and break the scale-to-zero assumption documented on the worker. Verified via reflection so the
-        // structural rule is encoded as a test rather than relying on a comment.
+        // The worker makes a single pass per startup. A PeriodicTimer field would mean a periodic loop, which
+        // breaks the scale-to-zero assumption documented on the worker, so reflection checks that there is none.
         // Assert
         typeof(BillingDriftWorker).BaseType.Should().Be(typeof(BackgroundService), "the worker must remain a BackgroundService; switching to IHostedService directly would change the lifecycle contract");
 
@@ -217,10 +215,12 @@ public sealed class BillingDriftWorkerTests(AccountWebApplicationFactory factory
         return new BillingDriftWorker(WebApplicationServices, configuration, TimeProvider, logger);
     }
 
-    // ProcessPendingStripeEvents runs through StripeClientFactory.GetClient(), which gates the mock provider
-    // behind an HTTP cookie. The worker has no HTTP context in production, but the tests need to exercise the
-    // mock client without standing up a webhook request, so an in-memory HttpContext carrying the mock cookie
-    // is attached to the ambient IHttpContextAccessor for the duration of the test.
+    /// <summary>
+    ///     ProcessPendingStripeEvents runs through StripeClientFactory.GetClient(), which gates the mock provider
+    ///     behind an HTTP cookie. The worker has no HTTP context in production, but the tests need to exercise the mock
+    ///     client without standing up a webhook request, so an in-memory HttpContext carrying the mock cookie is
+    ///     attached to the ambient IHttpContextAccessor for the duration of the test.
+    /// </summary>
     private void SetUseMockStripeCookieOnAmbientHttpContext()
     {
         var httpContextAccessor = WebApplicationServices.GetRequiredService<IHttpContextAccessor>();

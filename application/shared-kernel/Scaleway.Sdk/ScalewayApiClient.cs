@@ -50,22 +50,24 @@ public sealed class ScalewayApiClient : IDisposable, IScalewayApiClient
     }
 
     /// <summary>
-    ///     Builds the transport over a caller-supplied <see cref="HttpClient" />, which must already carry the
-    ///     base address and <c>X-Auth-Token</c> header — prepare it with <see cref="ConfigureHttpClient" />. This is
-    ///     the seam for a long-running application: workloads hand in a client from <c>IHttpClientFactory</c> so
-    ///     pooling and resilience policies apply, rather than letting the SDK own a socket for the process lifetime.
-    ///     <para>
-    ///         The SDK's <c>User-Agent</c> product is added to the client unless it is already there, so traffic
-    ///         through this seam identifies itself like traffic through the credential constructor does. Call
-    ///         <see cref="ScalewayUserAgent.ApplyTo" /> with your own product token first to be named alongside it.
-    ///     </para>
+    ///     Builds the transport over a caller-supplied <see cref="HttpClient" />, which must already carry the base
+    ///     address and <c>X-Auth-Token</c> header — prepare it with <see cref="ConfigureHttpClient" />. This is the
+    ///     seam for a long-running application: workloads hand in a client from <c>IHttpClientFactory</c> so pooling
+    ///     and resilience policies apply, rather than letting the SDK own a socket for the process lifetime.
     /// </summary>
+    /// <remarks>
+    ///     The SDK's <c>User-Agent</c> product is added to the client unless it is already there, so traffic through
+    ///     this seam identifies itself like traffic through the credential constructor does. Call
+    ///     <see cref="ScalewayUserAgent.ApplyTo" /> with your own product token first to be named alongside it.
+    /// </remarks>
     public ScalewayApiClient(HttpClient httpClient) : this(httpClient, null)
     {
     }
 
-    // The diagnostics sink stays internal: it exists to capture uncategorized errors and improve the generator,
-    // not as consumer API.
+    /// <summary>
+    ///     The diagnostics sink stays internal: it exists to capture uncategorized errors and improve the generator,
+    ///     not as consumer API.
+    /// </summary>
     internal ScalewayApiClient(HttpClient httpClient, IScalewayDiagnosticsSink? diagnostics)
     {
         _httpClient = ScalewayUserAgent.ApplyTo(httpClient);
@@ -308,9 +310,11 @@ public sealed class ScalewayApiClient : IDisposable, IScalewayApiClient
         return (items, totalCount);
     }
 
-    // Surfaces the Scaleway error body on failure — a 400/404 says WHY in its JSON, and swallowing it made every
-    // failure a bare status code. Transient responses (5xx / request-timeout / too-many-requests) become a retryable
-    // ScalewayTransientException; other failures throw a ScalewayApiException carrying the response body.
+    /// <summary>
+    ///     Surfaces the Scaleway error body on failure: a 400 or 404 says why in its JSON. Transient responses (5xx,
+    ///     request timeout, too many requests) become a retryable ScalewayTransientException; other failures throw a
+    ///     ScalewayApiException carrying the response body.
+    /// </summary>
     private async Task EnsureSuccessAsync(HttpResponseMessage response, string? requestBodyJson, CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)
@@ -378,8 +382,10 @@ public sealed class ScalewayApiClient : IDisposable, IScalewayApiClient
         );
     }
 
-    // Only the field names, never the values — the names alone show what the request did or did not send (e.g.
-    // organization_id absent when the API demanded it), with no risk of writing a secret.
+    /// <summary>
+    ///     Only the field names, never the values — the names alone show what the request did or did not send (e.g.
+    ///     organization_id absent when the API demanded it), with no risk of writing a secret.
+    /// </summary>
     private static IReadOnlyList<string> RequestFieldNames(string? requestBodyJson)
     {
         if (string.IsNullOrWhiteSpace(requestBodyJson))

@@ -9,13 +9,10 @@ using Xunit;
 namespace Account.Tests.Subscriptions;
 
 /// <summary>
-///     Regression suite for the .Single → .SingleOrDefault catalog-gap fix. When Stripe's upstream
-///     price-list call returns nothing (empty cache after a transient failure) the scheduled-price
-///     lookup in ProcessPendingStripeEvents.cs used to throw InvalidOperationException, rolling back
-///     the entire webhook transaction and poisoning the hot path (Stripe retries indefinitely) as
-///     well as the admin reconcile (opaque 500 at exactly the worst time). The fix skips the
-///     ScheduledPriceAmount write when the result is null, emits a structured warning + the
-///     StripePriceCatalogLookupMissed telemetry event, and lets the transaction commit normally.
+///     A gap in the price catalog must not fail the webhook transaction. When Stripe's price list returns nothing
+///     (an empty cache after a transient failure), the scheduled-price lookup skips the ScheduledPriceAmount write,
+///     logs a warning, emits the StripePriceCatalogLookupMissed telemetry event, and the transaction commits. An
+///     exception there would roll the transaction back, and Stripe would retry the webhook indefinitely.
 /// </summary>
 public sealed class ProcessPendingStripeEventsCatalogGapTests(AccountWebApplicationFactory factory) : EndpointBaseTest<AccountDbContext>(factory), IClassFixture<AccountWebApplicationFactory>
 {
@@ -39,8 +36,8 @@ public sealed class ProcessPendingStripeEventsCatalogGapTests(AccountWebApplicat
     {
         // Webhook hot path: local has no scheduled plan, Stripe reports a newly scheduled downgrade to
         // Premium, and the price catalog is empty (simulating an upstream Stripe price-list failure
-        // that left the in-memory cache unpopulated). The old .Single() threw InvalidOperationException
-        // and rolled the transaction back, causing Stripe to retry the webhook indefinitely.
+        // that left the in-memory cache unpopulated). An exception here would roll the transaction back
+        // and make Stripe retry the webhook indefinitely.
         // Arrange
         SetupSubscription();
         Connection.Update("subscriptions", "tenant_id", DatabaseSeeder.Tenant1.Id.Value, [

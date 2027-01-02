@@ -7,8 +7,10 @@ using SharedKernel.Domain;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's GetDashboardRecentLogins contract (see GetDashboardTrends for the mirror
-// rules). LoginMethod comes from the shared contract mirrors.
+/// <summary>
+///     Mirrors account's GetDashboardRecentLogins contract (see GetDashboardTrends for the mirror rules). LoginMethod
+///     comes from the shared contract mirrors.
+/// </summary>
 [PublicAPI]
 public sealed record GetDashboardRecentLoginsQuery(int Limit = 6)
     : IRequest<Result<BackOfficeDashboardRecentLoginsResponse>>;

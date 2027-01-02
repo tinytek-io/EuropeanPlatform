@@ -69,10 +69,11 @@ public sealed record AiClientProvider(
 }
 
 /// <summary>
-///     The providers whose clients may connect. A Client ID Metadata Document is fetched only from a URL listed here, so
-///     the authorization server never fetches an address an outside party chose. A developer tool is offered as itself
-///     only in local development: in a deployed environment its document still resolves, but its clients count as
-///     <see cref="Other" />, since an identity any program on the user's machine can borrow is not offered as verified.
+///     The providers whose clients may connect. A Client ID Metadata Document is fetched only from a URL listed here,
+///     so the authorization server never fetches an address an outside party chose. A developer tool is offered as
+///     itself only in local development: in a deployed environment its document still resolves, but its clients count
+///     as <see cref="Other" />, since an identity any program on the user's machine can borrow is not offered as
+///     verified.
 /// </summary>
 public sealed class AiClientProviderCatalog(AiClientProvider[] providers, bool offerDeveloperTools)
 {
@@ -134,8 +135,10 @@ public sealed class AiClientProviderCatalog(AiClientProvider[] providers, bool o
         return providers.SingleOrDefault(provider => provider.MetadataDocumentUrls.Contains(clientId, StringComparer.Ordinal));
     }
 
-    // Only a client the registration endpoint named is recognised this way: a metadata document URL that is not
-    // listed never is, whatever it redirects to.
+    /// <summary>
+    ///     Only a client the registration endpoint named is recognised this way: a metadata document URL that is not
+    ///     listed never is, whatever it redirects to.
+    /// </summary>
     private AiClientProvider? FindByRedirectUris(string clientId, IReadOnlyCollection<string> redirectUris)
     {
         if (!RegisteredClientId.TryParse(clientId, out _) || redirectUris.Count == 0) return null;

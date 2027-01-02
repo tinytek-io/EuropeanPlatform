@@ -8,10 +8,11 @@ using Xunit;
 
 namespace Account.Tests.BackOffice;
 
-// The provider side of the internal API contract the back-office BFF consumes. Account owns the
-// contract: when a response shape changes, this test rewrites the committed contract file and fails
-// so the change is reviewed; the back-office's InternalApiContractTests then fails until its mirror
-// types match the new file.
+/// <summary>
+///     The provider side of the internal API contract the back-office BFF consumes. Account owns the contract: when a
+///     response shape changes, this test rewrites the committed contract file and fails so the change is reviewed; the
+///     back-office's InternalApiContractTests then fails until its mirror types match the new file.
+/// </summary>
 public sealed class InternalApiContractTests(BackOfficeWebApplicationFactory factory) : BackOfficeEndpointBaseTest(factory), IClassFixture<BackOfficeWebApplicationFactory>
 {
     public const string ContractFileName = "account-internal-api.contract.json";

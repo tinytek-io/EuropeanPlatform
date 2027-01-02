@@ -105,12 +105,13 @@ public sealed class ExternalAuthenticationService(IHttpContextAccessor httpConte
     }
 
     /// <summary>
-    ///     Validates that the current browser fingerprint matches the one stored at login initiation.
-    ///     This is a best-effort defense-in-depth measure, not a security boundary. It may detect
-    ///     opportunistic session hijacking but will not stop determined attackers who can replay
-    ///     the victim's User-Agent and Accept-Language headers. Primary security relies on PKCE,
-    ///     nonce validation, state token encryption, and cookie binding.
+    ///     Validates that the current browser fingerprint matches the one stored at login initiation. This is a
+    ///     best-effort defense-in-depth measure, not a security boundary. It may detect opportunistic session hijacking
+    ///     but will not stop determined attackers who can replay the victim's User-Agent and Accept-Language headers.
     /// </summary>
+    /// <remarks>
+    ///     Primary security relies on PKCE, nonce validation, state token encryption, and cookie binding.
+    /// </remarks>
     public bool ValidateBrowserFingerprint(string fingerprintHash)
     {
         if (oauthProviderFactory.ShouldUseMockProvider(httpContextAccessor.HttpContext!))

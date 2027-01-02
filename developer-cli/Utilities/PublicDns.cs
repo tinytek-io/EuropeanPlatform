@@ -15,14 +15,16 @@ public static class PublicDns
 {
     private const string ResolverUrl = "https://cloudflare-dns.com/dns-query";
 
-    // DNS response codes (RFC 1035 §4.1.1) that mean the lookup worked: the name exists, or it does not. Every other
-    // code (SERVFAIL, REFUSED, ...) says the resolver could not answer, which is not the same as no records.
+    /// <summary>
+    ///     DNS response codes (RFC 1035 §4.1.1) that mean the lookup worked: the name exists, or it does not. Every
+    ///     other code (SERVFAIL, REFUSED, ...) says the resolver could not answer, which is not the same as no records.
+    /// </summary>
     private const int NoError = 0;
     private const int NameError = 3;
 
     private static readonly HttpClient ResolverHttpClient = CreateResolverHttpClient();
 
-    // The record type numbers DNS answers carry, by the names the callers use.
+    /// <summary>The record type numbers DNS answers carry, by the names the callers use.</summary>
     private static readonly Dictionary<string, int> RecordTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["A"] = 1, ["CNAME"] = 5, ["MX"] = 15, ["TXT"] = 16, ["AAAA"] = 28
@@ -49,8 +51,8 @@ public static class PublicDns
 
     /// <summary>
     ///     Reads a DNS-over-HTTPS JSON answer. A resolver failure arrives as HTTP 200 with a failing DNS status
-    ///     (SERVFAIL, REFUSED) and no answers, so the status decides: success or NXDOMAIN yields the records (empty when
-    ///     there are none), any other status yields null.
+    ///     (SERVFAIL, REFUSED) and no answers, so the status decides: success or NXDOMAIN yields the records (empty
+    ///     when there are none), any other status yields null.
     /// </summary>
     public static string[]? ParseResponse(string json, string recordType)
     {
@@ -74,7 +76,7 @@ public static class PublicDns
         return httpClient;
     }
 
-    // Instantiated by the JSON deserializer only.
+    /// <summary>Instantiated by the JSON deserializer only.</summary>
     [UsedImplicitly]
     private sealed record DnsJsonResponse(
         [property: JsonPropertyName("Status")] int? Status,

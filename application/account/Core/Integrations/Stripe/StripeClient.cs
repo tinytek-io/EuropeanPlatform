@@ -1173,11 +1173,14 @@ public sealed class StripeClient(
 
     /// <summary>
     ///     Maps a Stripe default payment method to the domain <see cref="PaymentMethod" />. Returns <c>null</c> when
-    ///     the input is null or when the payment-method kind is one we do not surface. Card-funded methods carry
-    ///     brand and last4 / expiry directly. Stripe Link is funded by an underlying card, but the pinned Stripe.NET
-    ///     SDK does not expose the backing card on <c>PaymentMethodLink</c>, so we emit a sentinel
-    ///     <c>("link", "****", 0, 0)</c> and let the UI render only the Link wordmark — never fake last4 or 00/0 expiry.
+    ///     the input is null or when the payment-method kind is one we do not surface. Card-funded methods carry brand
+    ///     and last4 / expiry directly.
     /// </summary>
+    /// <remarks>
+    ///     Stripe Link is funded by an underlying card, but the pinned Stripe.NET SDK does not expose the backing card
+    ///     on <c>PaymentMethodLink</c>, so we emit a sentinel <c>("link", "****", 0, 0)</c> and let the UI render only
+    ///     the Link wordmark — never fake last4 or 00/0 expiry.
+    /// </remarks>
     public static PaymentMethod? MapDefaultPaymentMethod(StripePaymentMethod? defaultPaymentMethod)
     {
         if (defaultPaymentMethod is null) return null;
@@ -1198,11 +1201,13 @@ public sealed class StripeClient(
     ///     Resolves a Stripe invoice's representative plan via the supplied price-to-plan lookup. Picks the line item
     ///     with the largest positive amount, which on proration upgrade/downgrade invoices is the line for the new
     ///     active plan (the negative line credits unused time on the old plan and would otherwise mis-resolve to it).
-    ///     Falls back to the first line item when no positive lines exist. Returns <c>null</c> when the resolved
-    ///     line has no priceId (manual line items, archived prices not in the catalog) — historical data should
-    ///     not crash the sync just because a price was retired. Public to support unit testing of the priceId
-    ///     extraction path against a constructed <see cref="Invoice" />.
+    ///     Falls back to the first line item when no positive lines exist.
     /// </summary>
+    /// <remarks>
+    ///     Returns <c>null</c> when the resolved line has no priceId (manual line items, archived prices not in the
+    ///     catalog) — historical data should not crash the sync just because a price was retired. Public to support
+    ///     unit testing of the priceId extraction path against a constructed <see cref="Invoice" />.
+    /// </remarks>
     public static SubscriptionPlan? ResolvePlanForInvoice(Invoice invoice, IReadOnlyDictionary<string, SubscriptionPlan> planByPriceId)
     {
         var lines = invoice.Lines?.Data;
@@ -1217,10 +1222,12 @@ public sealed class StripeClient(
     ///     clamped at zero because Stripe's auto-tax can return a positive <c>total_taxes</c> alongside zero
     ///     <c>amount_paid</c> / <c>total</c> (e.g., a proration credit fully offsets a new charge), which would
     ///     otherwise produce a negative excluding-tax that silently subtracts from LTV. Public to support unit testing
-    ///     of the clamp against a constructed <see cref="Invoice" />. <c>Clamped</c> is <c>true</c> when the raw
-    ///     <c>displayAmount - taxAmount</c> was negative — callers emit a structured warning + telemetry +
-    ///     drift discrepancy so the anomaly is surfaced instead of silently masked.
+    ///     of the clamp against a constructed <see cref="Invoice" />.
     /// </summary>
+    /// <remarks>
+    ///     <c>Clamped</c> is <c>true</c> when the raw <c>displayAmount - taxAmount</c> was negative — callers emit a
+    ///     structured warning + telemetry + drift discrepancy so the anomaly is surfaced instead of silently masked.
+    /// </remarks>
     public static (decimal DisplayAmount, decimal AmountExcludingTax, decimal TaxAmount, decimal InvoiceTotal, decimal AmountFromCredit, bool Clamped) ComputeInvoiceAmountBreakdown(Invoice invoice)
     {
         // InvoiceTotal is what Stripe billed (gross of VAT). DisplayAmount is what the customer actually
@@ -1239,20 +1246,21 @@ public sealed class StripeClient(
     }
 
     /// <summary>
-    ///     Normalizes a Stripe price's <c>unit_amount</c> to the platform's ex-VAT contract. Stripe encodes
-    ///     amounts in minor units (cents/øre); the value is divided by 100 to produce the major-unit decimal.
-    ///     For <c>tax_behavior == "exclusive"</c> the listed amount is already ex-VAT and is returned as-is.
-    ///     For <c>tax_behavior == "inclusive"</c> we must subtract the VAT component before persisting because
-    ///     MRR is revenue accounting and VAT is collected on behalf of tax authorities, never our revenue.
-    ///     Returns null when the input price or its <c>unit_amount</c> is null. See
-    ///     https://docs.stripe.com/api/prices/object#price_object-tax_behavior.
-    ///     TODO: the Stripe Price object does not carry the active <c>TaxRate</c> for this customer's location,
-    ///     so the inclusive-mode path currently cannot compute the exact VAT to subtract. Configure
-    ///     <c>tax_behavior=exclusive</c> on every active Stripe price (the recommended setting with Automatic
-    ///     Tax) so the listed amount is already ex-VAT and this normalizer is a pass-through. When inclusive
-    ///     prices are required, look up the active TaxRate via the customer's billing address (Stripe Tax) and
-    ///     extend this helper.
+    ///     Normalizes a Stripe price's <c>unit_amount</c> to the platform's ex-VAT contract. Stripe encodes amounts in
+    ///     minor units (cents/øre); the value is divided by 100 to produce the major-unit decimal. For
+    ///     <c>tax_behavior == "exclusive"</c> the listed amount is already ex-VAT and is returned as-is.
     /// </summary>
+    /// <remarks>
+    ///     For <c>tax_behavior == "inclusive"</c> we must subtract the VAT component before persisting because MRR is
+    ///     revenue accounting and VAT is collected on behalf of tax authorities, never our revenue. Returns null when
+    ///     the input price or its <c>unit_amount</c> is null. See
+    ///     https://docs.stripe.com/api/prices/object#price_object-tax_behavior. TODO: the Stripe Price object does not
+    ///     carry the active <c>TaxRate</c> for this customer's location, so the inclusive-mode path currently cannot
+    ///     compute the exact VAT to subtract. Configure <c>tax_behavior=exclusive</c> on every active Stripe price (the
+    ///     recommended setting with Automatic Tax) so the listed amount is already ex-VAT and this normalizer is a
+    ///     pass-through. When inclusive prices are required, look up the active TaxRate via the customer's billing
+    ///     address (Stripe Tax) and extend this helper.
+    /// </remarks>
     public static decimal? NormalizePriceAmountToExcludingTax(StripePrice? price)
     {
         if (price?.UnitAmount is null) return null;
@@ -1461,13 +1469,14 @@ public sealed class StripeClient(
         };
     }
 
-    // Only an actual refund of the underlying charge counts as Refunded — that is the only case
-    // where money leaves our Stripe balance and Stripe emits charge.refunded. A post-payment
-    // credit note that credits the customer's Stripe balance does NOT refund the charge
-    // (charge.amount_refunded stays 0, no charge.refunded event), so we keep the transaction as
-    // Succeeded; the credited balance is reconciled against future invoices.
-    // A "void" invoice was never paid (Stripe re-issued it with a credit note) — no money ever
-    // changed hands, so it maps to Cancelled, not Refunded.
+    /// <summary>
+    ///     Only an actual refund of the underlying charge counts as Refunded — that is the only case where money leaves
+    ///     our Stripe balance and Stripe emits charge.refunded. A post-payment credit note that credits the customer's
+    ///     Stripe balance does NOT refund the charge (charge.amount_refunded stays 0, no charge.refunded event), so we
+    ///     keep the transaction as Succeeded; the credited balance is reconciled against future invoices. A "void"
+    ///     invoice was never paid (Stripe re-issued it with a credit note) — no money ever changed hands, so it maps to
+    ///     Cancelled, not Refunded.
+    /// </summary>
     public static PaymentTransactionStatus MapInvoiceStatus(string? status, long amountPaid, long chargeAmountRefunded)
     {
         if (status == "paid" && amountPaid > 0 && chargeAmountRefunded >= amountPaid)

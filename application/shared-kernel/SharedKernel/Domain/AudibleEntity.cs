@@ -13,7 +13,7 @@ public abstract class AudibleEntity<T>(T id) : Entity<T>(id), IAuditableEntity w
     [ConcurrencyCheck]
     public DateTimeOffset? ModifiedAt { get; private set; }
 
-    // Used by UpdateAuditableEntitiesInterceptor via explicit interface implementation
+    /// <summary>Used by UpdateAuditableEntitiesInterceptor via explicit interface implementation</summary>
     void IAuditableEntity.UpdateModifiedAt(DateTimeOffset? modifiedAt)
     {
         ModifiedAt = modifiedAt;

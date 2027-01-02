@@ -26,8 +26,10 @@ public static partial class ScalewayEnvironment
 
     private static readonly ScwTem.OfferSubscriptionName EmailOffer = ScwTem.OfferSubscriptionName.Essential;
 
-    // Aspire environment name -> Terraform environment name (cloud-infrastructure/scaleway).
-    // Production is added here when that environment is provisioned.
+    /// <summary>
+    ///     Aspire environment name -&gt; Terraform environment name (cloud-infrastructure/scaleway). Production is
+    ///     added here when that environment is provisioned.
+    /// </summary>
     private static readonly Dictionary<string, string> TerraformEnvironmentNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ["staging"] = "stage"
@@ -80,8 +82,8 @@ public static partial class ScalewayEnvironment
     }
 
     /// <summary>
-    ///     The tier file's monthly_budget_eur, overridden by the operator's git-ignored &lt;environment&gt;.local.tfvars
-    ///     when that sets one (the deploy layers it over the tier file the same way).
+    ///     The tier file's monthly_budget_eur, overridden by the operator's git-ignored
+    ///     &lt;environment&gt;.local.tfvars when that sets one (the deploy layers it over the tier file the same way).
     /// </summary>
     public static decimal ReadMonthlyBudget(string terraformEnvironment)
     {
@@ -199,7 +201,8 @@ public static partial class ScalewayEnvironment
 
     /// <summary>
     ///     The generated SDK's client for a resolved environment, for the commands that act inside its project
-    ///     (<c>CreateClient(...).WithProject(...)</c>). Unlike the lookups below it fails with the SDK's own exceptions.
+    ///     (<c>CreateClient(...).WithProject(...)</c>). Unlike the lookups below it fails with the SDK's own
+    ///     exceptions.
     /// </summary>
     public static ScalewayClient CreateClient(ScalewayCredentials credentials, string organizationId)
     {
@@ -280,8 +283,11 @@ public static partial class ScalewayEnvironment
         Environment.SetEnvironmentVariable("AWS_SECRET_ACCESS_KEY", credentials.SecretKey);
     }
 
-    // One SDK transport per call, built from the key alone: the first calls are the ones that find the organization,
-    // so nothing here can require it. A rejected key and any other failure end the command with a readable reason.
+    /// <summary>
+    ///     One SDK transport per call, built from the key alone: the first calls are the ones that find the
+    ///     organization, so nothing here can require it. A rejected key and any other failure end the command with a
+    ///     readable reason.
+    /// </summary>
     private static async Task<T> CallAsync<T>(ScalewayCredentials credentials, string action, Func<ScalewayApiClient, Task<T?>> call)
     {
         using var httpClient = ScalewayApiClient.ConfigureHttpClient(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, credentials.SecretKey);

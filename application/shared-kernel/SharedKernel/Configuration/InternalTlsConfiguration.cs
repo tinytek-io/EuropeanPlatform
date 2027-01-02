@@ -5,14 +5,15 @@ using Microsoft.AspNetCore.Hosting;
 namespace SharedKernel.Configuration;
 
 /// <summary>
-///     In-cluster TLS: the workloads serve HTTPS only. The pod network is not trusted to carry
-///     plaintext — workloads with unknown trust levels (CI runners, agent sandboxes) are planned
-///     to run in this cluster, and Envoy/YARP already validate the public path down to the pod.
-///     Terraform owns the internal CA and the per-workload leaf certificates; the leaf key
-///     material reaches the workload through Secret Manager (InternalTls:CertificatePem /
-///     InternalTls:KeyPem, surfaced by the Secret Manager configuration provider). Local
-///     development keeps the plain-HTTP Aspire stack untouched.
+///     In-cluster TLS: the workloads serve HTTPS only. The pod network is not trusted to carry plaintext — workloads
+///     with unknown trust levels (CI runners, agent sandboxes) are planned to run in this cluster, and Envoy/YARP
+///     already validate the public path down to the pod. Terraform owns the internal CA and the per-workload leaf
+///     certificates; the leaf key material reaches the workload through Secret Manager (InternalTls:CertificatePem /
+///     InternalTls:KeyPem, surfaced by the Secret Manager configuration provider).
 /// </summary>
+/// <remarks>
+///     Local development keeps the plain-HTTP Aspire stack untouched.
+/// </remarks>
 public static class InternalTlsConfiguration
 {
     public const int HttpsPort = 8443;

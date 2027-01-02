@@ -11,10 +11,12 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace CodeAnalyzers;
 
-// Reports a condition that is always true or always false. It walks the compiler's control-flow graph and tracks, for
-// every local and parameter of an integer, enum or boolean type, the range of values it can hold: a branch narrows the
-// range, an assignment resets it, and where paths meet the ranges are merged. A variable it cannot follow is ignored,
-// so a finding is only reported when every path agrees.
+/// <summary>
+///     Reports a condition that is always true or always false. It walks the compiler's control-flow graph and tracks,
+///     for every local and parameter of an integer, enum or boolean type, the range of values it can hold: a branch
+///     narrows the range, an assignment resets it, and where paths meet the ranges are merged. A variable it cannot
+///     follow is ignored, so a finding is only reported when every path agrees.
+/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ConstantConditionAnalyzer : DiagnosticAnalyzer
 {
@@ -90,7 +92,9 @@ public sealed class ConstantConditionAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // A boolean variable is only reported where it is tested, not where it is passed on or returned.
+    /// <summary>
+    ///     A boolean variable is only reported where it is tested, not where it is passed on or returned.
+    /// </summary>
     private static bool IsCondition(IOperation operation)
     {
         var parent = operation.Parent;
@@ -144,8 +148,10 @@ public sealed class ConstantConditionAnalyzer : DiagnosticAnalyzer
         return Assume(source.BranchValue, conditionHolds, WithoutWrittenVariables(source.BranchValue, state, untracked), untracked);
     }
 
-    // A variable written inside an expression has one value before the write and another after it. Which of the two a
-    // condition in the same expression sees depends on the evaluation order, so nothing is assumed about it.
+    /// <summary>
+    ///     A variable written inside an expression has one value before the write and another after it. Which of the
+    ///     two a condition in the same expression sees depends on the evaluation order, so nothing is assumed about it.
+    /// </summary>
     private static VariableFacts WithoutWrittenVariables(IOperation operation, VariableFacts state, HashSet<ISymbol> untracked)
     {
         foreach (var write in operation.DescendantsAndSelf())
@@ -226,14 +232,19 @@ public sealed class ConstantConditionAnalyzer : DiagnosticAnalyzer
         return isTrackable ? symbol : null;
     }
 
-    // A primary constructor parameter lives as long as the instance, so another member can change it between two tests.
+    /// <summary>
+    ///     A primary constructor parameter lives as long as the instance, so another member can change it between two
+    ///     tests.
+    /// </summary>
     private static bool IsPrimaryConstructorParameter(IParameterSymbol parameter)
     {
         return parameter.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor
                && constructor.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is TypeDeclarationSyntax);
     }
 
-    // A named constant is a setting that is meant to change, so a variable that takes its value is not followed.
+    /// <summary>
+    ///     A named constant is a setting that is meant to change, so a variable that takes its value is not followed.
+    /// </summary>
     private static bool UsesNamedConstant(IOperation value)
     {
         return value.DescendantsAndSelf().Any(operation => operation is ILocalReferenceOperation { Local.IsConst: true }
@@ -262,8 +273,11 @@ public sealed class ConstantConditionAnalyzer : DiagnosticAnalyzer
         };
     }
 
-    // A symbol is left alone when it can change in a way this analysis does not follow: inside a lambda or local
-    // function, through 'ref' or 'out', by a pattern or a deconstruction, in a dynamic call, or inside a try block.
+    /// <summary>
+    ///     A symbol is left alone when it can change in a way this analysis does not follow: inside a lambda or local
+    ///     function, through 'ref' or 'out', by a pattern or a deconstruction, in a dynamic call, or inside a try
+    ///     block.
+    /// </summary>
     private static HashSet<ISymbol> UntrackedSymbols(IOperation root)
     {
         var untracked = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
@@ -293,9 +307,11 @@ public sealed class ConstantConditionAnalyzer : DiagnosticAnalyzer
         return untracked;
     }
 
-    // An assignment whose value needs branching ('a = b && c', 'a = b ? c : d') captures its target first and writes
-    // through the capture after the branches. Conditions inside the value are evaluated in between, so the variable is
-    // not followed at all.
+    /// <summary>
+    ///     An assignment whose value needs branching ('a = b &amp;&amp; c', 'a = b ? c : d') captures its target first
+    ///     and writes through the capture after the branches. Conditions inside the value are evaluated in between, so
+    ///     the variable is not followed at all.
+    /// </summary>
     private static void AddSymbolsWrittenThroughCaptures(ControlFlowGraph graph, HashSet<ISymbol> untracked)
     {
         var operations = graph.Blocks

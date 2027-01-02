@@ -8,9 +8,11 @@ using SharedKernel.Persistence;
 
 namespace BackOffice.Features.BillingEvents;
 
-// Mirrors account's GetBackOfficeBillingEvents contract (see the dashboard queries for the
-// mirror rules), including the query's normalization (Search is trimmed and lowercased) so the
-// BFF validates and forwards identically.
+/// <summary>
+///     Mirrors account's GetBackOfficeBillingEvents contract (see the dashboard queries for the mirror rules),
+///     including the query's normalization (Search is trimmed and lowercased) so the BFF validates and forwards
+///     identically.
+/// </summary>
 [PublicAPI]
 public sealed record GetBackOfficeBillingEventsQuery(
     string? Search = null,

@@ -72,9 +72,11 @@ public static class ScalewayUserAgent
         userAgent.Add(product);
     }
 
-    // The informational version is what shipped, so it cannot drift from the package the traffic came from the way
-    // a hand-maintained constant would. Source Link appends the commit hash as build metadata ("1.0.0+9f1c…");
-    // that identifies our build machine rather than the released version, so it is cut.
+    /// <summary>
+    ///     The informational version is what shipped, so it cannot drift from the package the traffic came from the way
+    ///     a hand-maintained constant would. Source Link appends the commit hash as build metadata ("1.0.0+9f1c…");
+    ///     that identifies our build machine rather than the released version, so it is cut.
+    /// </summary>
     internal static string FormatVersion(string? informationalVersion)
     {
         var version = informationalVersion?.Split('+')[0];

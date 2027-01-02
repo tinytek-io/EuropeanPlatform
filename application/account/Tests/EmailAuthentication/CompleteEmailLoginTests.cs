@@ -18,7 +18,8 @@ namespace Account.Tests.EmailAuthentication;
 
 public sealed class CompleteEmailLoginTests(AccountWebApplicationFactory factory) : EndpointBaseTest<AccountDbContext>(factory), IClassFixture<AccountWebApplicationFactory>
 {
-    private const string CorrectOneTimePassword = "UNLOCK"; // UNLOCK is a special global OTP for development and tests
+    /// <summary>The one-time password that a debug build accepts for every login and signup.</summary>
+    private const string CorrectOneTimePassword = "UNLOCK";
     private const string WrongOneTimePassword = "FAULTY";
 
     [Fact]

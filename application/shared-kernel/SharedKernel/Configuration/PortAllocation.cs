@@ -3,11 +3,15 @@ using System.Net.Sockets;
 
 namespace SharedKernel.Configuration;
 
-// Single source of truth for the local development port allocation. Reads .workspace/port.txt
-// (single integer, whitespace-tolerant). If the file is missing, self-bootstraps: the root
-// checkout gets the default base port; a worktree scans a fixed list of candidate base ports
-// and picks the first one whose ports are all free locally. Once written, port.txt is the
-// authoritative allocation for the lifetime of the checkout. Throws on a present-but-invalid file.
+/// <summary>
+///     Single source of truth for the local development port allocation. Reads .workspace/port.txt (single integer,
+///     whitespace-tolerant). If the file is missing, self-bootstraps: the root checkout gets the default base port; a
+///     worktree scans a fixed list of candidate base ports and picks the first one whose ports are all free locally.
+/// </summary>
+/// <remarks>
+///     Once written, port.txt is the authoritative allocation for the lifetime of the checkout. Throws on a
+///     present-but-invalid file.
+/// </remarks>
 public sealed record PortAllocation(int BasePort)
 {
     private const int DefaultBasePort = 9000;
@@ -16,19 +20,23 @@ public sealed record PortAllocation(int BasePort)
 
     private const string PortFileName = "port.txt";
 
-    // Worktrees scan these in order and pick the first base port whose full allocation is free.
+    /// <summary>Worktrees scan these in order and pick the first base port whose full allocation is free.</summary>
     internal static readonly int[] WorktreeCandidateBasePorts = [9100, 9200, 9300, 9400, 9500, 9600, 9700, 9800, 9900];
 
-    // Port layout within a worktree's allocation. The browser-facing gateway takes the lowest offset:
-    //   +0 app gateway (app.dev.localhost and back-office.dev.localhost)   +1 account's folded back-office listener
-    //   +2 back-office system (standalone)   +3 Aspire dashboard    +4 Postgres
-    //   +5 Mailpit UI/API    +6 Blob storage
+    /// <summary>
+    ///     Port layout within a worktree's allocation. The browser-facing gateway takes the lowest offset:
+    ///       +0 app gateway (app.dev.localhost and back-office.dev.localhost)   +1 account's folded back-office listener
+    ///       +2 back-office system (standalone)   +3 Aspire dashboard    +4 Postgres
+    ///       +5 Mailpit UI/API    +6 Blob storage
+    /// </summary>
     public int AppGateway => BasePort;
 
     public int BackOfficeApi => BasePort + 1;
 
-    // The standalone back-office system's dev listener; claims the long-reserved +2 offset. Browsers
-    // reach it through the app gateway (+0), which routes the back-office.dev.localhost host here.
+    /// <summary>
+    ///     The standalone back-office system's dev listener; claims the long-reserved +2 offset. Browsers reach it
+    ///     through the app gateway (+0), which routes the back-office.dev.localhost host here.
+    /// </summary>
     public int BackOfficeSystemApi => BasePort + 2;
 
     public int Aspire => BasePort + 3;
@@ -61,8 +69,10 @@ public sealed record PortAllocation(int BasePort)
 
     public int BackOfficeWorkers => BasePort + 17;
 
-    // The MCP Inspector's web client, started on demand. Its OAuth callback is on this port, so each worktree's
-    // Inspector registers a client of its own.
+    /// <summary>
+    ///     The MCP Inspector's web client, started on demand. Its OAuth callback is on this port, so each worktree's
+    ///     Inspector registers a client of its own.
+    /// </summary>
     public int McpInspector => BasePort + 18;
 
     public int McpInspectorSandbox => BasePort + 19;
@@ -74,17 +84,20 @@ public sealed record PortAllocation(int BasePort)
         BackOfficeWorkers, McpInspector, McpInspectorSandbox
     ];
 
-    // Empty on the default base port so existing developers' Docker volumes are reused unchanged on
-    // upgrade; non-empty on any other base port so parallel Aspire stacks (typically run from
-    // separate git worktrees with different .workspace/port.txt values) get isolated volumes
-    // instead of corrupting each other's state.
+    /// <summary>
+    ///     Empty on the default base port so existing developers' Docker volumes are reused unchanged on upgrade;
+    ///     non-empty on any other base port so parallel Aspire stacks (typically run from separate git worktrees with
+    ///     different .workspace/port.txt values) get isolated volumes instead of corrupting each other's state.
+    /// </summary>
     public string VolumeNameInfix => BasePort == DefaultBasePort ? string.Empty : $"-{BasePort}";
 
-    // Resolves the repository root by walking up from AppContext.BaseDirectory looking for the
-    // .git folder (always present in a checked-out repo, including git worktrees where .git is a
-    // file pointing at the real worktree directory), then reads or bootstraps .workspace/port.txt.
-    // Use LoadFrom(repositoryRoot) when AppContext.BaseDirectory is outside the repo (e.g., a
-    // single-file CLI binary published to the user's home directory).
+    /// <summary>
+    ///     Resolves the repository root by walking up from AppContext.BaseDirectory looking for the .git folder (always
+    ///     present in a checked-out repo, including git worktrees where .git is a file pointing at the real worktree
+    ///     directory), then reads or bootstraps .workspace/port.txt. Use LoadFrom(repositoryRoot) when
+    ///     AppContext.BaseDirectory is outside the repo (e.g., a single-file CLI binary published to the user's home
+    ///     directory).
+    /// </summary>
     public static PortAllocation Load()
     {
         return LoadFrom(FindRepositoryRoot(AppContext.BaseDirectory));
@@ -121,14 +134,16 @@ public sealed record PortAllocation(int BasePort)
         return new PortAllocation(basePort);
     }
 
-    // True if .workspace/port.txt already exists -- distinguishes a fresh checkout from a configured one.
+    /// <summary>
+    ///     True if .workspace/port.txt already exists -- distinguishes a fresh checkout from a configured one.
+    /// </summary>
     public static bool PortFileExists(string repositoryRoot)
     {
         var portFilePath = Path.Combine(repositoryRoot, WorkspaceDirectoryName, PortFileName);
         return File.Exists(portFilePath);
     }
 
-    // .git is a directory in the root checkout and a file in git worktrees.
+    /// <summary>.git is a directory in the root checkout and a file in git worktrees.</summary>
     private static bool IsWorktree(string repositoryRoot)
     {
         return File.Exists(Path.Combine(repositoryRoot, ".git"));

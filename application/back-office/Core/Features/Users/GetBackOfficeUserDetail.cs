@@ -7,8 +7,10 @@ using SharedKernel.FeatureFlags;
 
 namespace BackOffice.Features.Users;
 
-// Mirrors account's GetBackOfficeUserDetail contract (see the dashboard queries for the mirror
-// rules). AbInclusionPin is the SharedKernel type account serializes on the wire.
+/// <summary>
+///     Mirrors account's GetBackOfficeUserDetail contract (see the dashboard queries for the mirror rules).
+///     AbInclusionPin is the SharedKernel type account serializes on the wire.
+/// </summary>
 [PublicAPI]
 public sealed record GetBackOfficeUserDetailQuery(UserId Id) : IRequest<Result<BackOfficeUserDetailResponse>>;
 
@@ -32,8 +34,10 @@ public sealed record BackOfficeUserDetailResponse(
     AbInclusionPin? AbInclusionPin
 );
 
-// A "tenant membership" is another user record sharing the same email in a different tenant. Mirrors
-// account's semantics (see GetBackOfficeUserDetail there).
+/// <summary>
+///     A "tenant membership" is another user record sharing the same email in a different tenant. Mirrors account's
+///     semantics (see GetBackOfficeUserDetail there).
+/// </summary>
 [PublicAPI]
 public sealed record BackOfficeUserTenantMembership(
     UserId UserId,

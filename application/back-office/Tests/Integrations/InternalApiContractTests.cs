@@ -6,10 +6,11 @@ using Xunit;
 
 namespace BackOffice.Tests.Integrations;
 
-// The consumer side of account's internal API contract: the response types the back-office's
-// account client deserializes must have exactly the shape account committed (account's own
-// InternalApiContractTests owns and rewrites the file). A mismatch here means a mirror type in
-// the back-office drifted from account's response.
+/// <summary>
+///     The consumer side of account's internal API contract: the response types the back-office's account client
+///     deserializes must have exactly the shape account committed (account's own InternalApiContractTests owns and
+///     rewrites the file). A mismatch here means a mirror type in the back-office drifted from account's response.
+/// </summary>
 public sealed class InternalApiContractTests
 {
     private const string ContractFileName = "account-internal-api.contract.json";

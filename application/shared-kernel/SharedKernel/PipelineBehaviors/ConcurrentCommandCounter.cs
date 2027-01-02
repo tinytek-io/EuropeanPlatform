@@ -2,12 +2,14 @@ namespace SharedKernel.PipelineBehaviors;
 
 /// <summary>
 ///     The ConcurrentCommandCounter class is a concurrent counter used to count the number of concurrent commands that
-///     are being handled. It is used by only commit changes to the database when all commands have been handled.
-///     This is to ensure that all changes to all aggregates and entities are committed to the database only after all
+///     are being handled. It is used by only commit changes to the database when all commands have been handled. This
+///     is to ensure that all changes to all aggregates and entities are committed to the database only after all
 ///     command and domain events are successfully handled.
+/// </summary>
+/// <remarks>
 ///     Additionally, this also ensures that Telemetry is only sent to Application Insights after all commands and
 ///     domain events are successfully handled.
-/// </summary>
+/// </remarks>
 public sealed class ConcurrentCommandCounter
 {
     private long _concurrentCount;

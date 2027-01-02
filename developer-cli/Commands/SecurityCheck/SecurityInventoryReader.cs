@@ -2,7 +2,6 @@ using ScwEdge = Scaleway.Sdk.EdgeServices.V1Beta1;
 using ScwLb = Scaleway.Sdk.Lb.V1;
 
 // DeveloperCli.Tests compiles this file from outside its folder; the namespace matches its place in the CLI.
-// ReSharper disable once CheckNamespace
 namespace DeveloperCli.Commands.SecurityCheck;
 
 /// <summary>
@@ -10,12 +9,16 @@ namespace DeveloperCli.Commands.SecurityCheck;
 ///     every Load Balancer in the project, the gateway's frontends with their ACLs, and every edge pipeline's WAF,
 ///     TLS and cache stages. Read-only. Kept free of console output so the mapping is testable on its own.
 /// </summary>
+/// <param name="loadBalancers">The Load Balancer client; the reader names the zone on every call.</param>
+/// <param name="edgeServices">The Edge Services client, which lists the pipelines and their stages.</param>
 /// <param name="projectId">The project whose Load Balancers and pipelines are listed, named on every list request.</param>
 /// <param name="region">The region whose zones are searched for Load Balancers.</param>
 public sealed class SecurityInventoryReader(ScwLb.LbApi loadBalancers, ScwEdge.EdgeServicesApi edgeServices, string projectId, string region)
 {
-    // The zones the Load Balancer API serves, as its schema's zone parameter lists them. Not every zone of a region
-    // has the product: fr-par-3 answers 501 "unknown service".
+    /// <summary>
+    ///     The zones the Load Balancer API serves, as its schema's zone parameter lists them. Not every zone of a
+    ///     region has the product: fr-par-3 answers 501 "unknown service".
+    /// </summary>
     private static readonly string[] LoadBalancerZones = ["fr-par-1", "fr-par-2", "nl-ams-1", "nl-ams-2", "nl-ams-3", "pl-waw-1", "pl-waw-2", "pl-waw-3"];
 
     /// <param name="gatewayLoadBalancerId">The gateway Load Balancer, zone-qualified as Terraform reports it.</param>

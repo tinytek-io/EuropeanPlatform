@@ -8,8 +8,10 @@ using SharedKernel.Persistence;
 
 namespace BackOffice.Features.Invoices;
 
-// Mirrors account's GetBackOfficeInvoices contract (see the dashboard queries for the mirror
-// rules), including the query's normalization and the row-kind semantics of the invoice ledger.
+/// <summary>
+///     Mirrors account's GetBackOfficeInvoices contract (see the dashboard queries for the mirror rules), including the
+///     query's normalization and the row-kind semantics of the invoice ledger.
+/// </summary>
 [PublicAPI]
 public sealed record GetBackOfficeInvoicesQuery(
     string? Search = null,

@@ -5,15 +5,16 @@ using Microsoft.Extensions.Hosting;
 namespace Account.Integrations.Stripe;
 
 /// <summary>
-///     Resolves the platform currency once at application startup by reading the active Stripe price
-///     catalog and validating that every active price uses the same currency. The resolved value is
-///     cached on <see cref="PlatformCurrencyProvider" /> for the process lifetime — the platform
-///     currency never changes at runtime. When Stripe is not configured (
-///     <see cref="UnconfiguredStripeClient" /> is the active implementation) the provider stays
-///     <c>null</c> and consumers handle the missing currency gracefully. When Stripe is configured but
-///     resolution fails or returns no currency, startup aborts with a clear exception so the
-///     application never serves a missing- or mixed-currency state.
+///     Resolves the platform currency once at application startup by reading the active Stripe price catalog and
+///     validating that every active price uses the same currency. The resolved value is cached on
+///     <see cref="PlatformCurrencyProvider" /> for the process lifetime — the platform currency never changes at
+///     runtime. When Stripe is not configured (<see cref="UnconfiguredStripeClient" /> is the active implementation)
+///     the provider stays <c>null</c> and consumers handle the missing currency gracefully.
 /// </summary>
+/// <remarks>
+///     When Stripe is configured but resolution fails or returns no currency, startup aborts with a clear exception so
+///     the application never serves a missing- or mixed-currency state.
+/// </remarks>
 public sealed class PlatformCurrencyStartupResolver(
     IServiceProvider serviceProvider,
     IConfiguration configuration,

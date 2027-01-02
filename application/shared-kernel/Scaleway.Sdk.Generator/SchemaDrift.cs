@@ -95,10 +95,12 @@ public static class SchemaDriftComparer
         }
     }
 
-    // An action's generated signature is its path parameters, its request record, its query record and whether that
-    // record is required, and its response type; its HTTP method and path decide what the call does. A change to any of
-    // them moves the method under its callers, so it is breaking — except a required query becoming optional, which
-    // existing call sites still compile against.
+    /// <summary>
+    ///     An action's generated signature is its path parameters, its request record, its query record and whether
+    ///     that record is required, and its response type; its HTTP method and path decide what the call does. A change
+    ///     to any of them moves the method under its callers, so it is breaking — except a required query becoming
+    ///     optional, which existing call sites still compile against.
+    /// </summary>
     private static void CompareActions(ParsedApi previous, ParsedApi current, string service, List<SchemaDriftChange> changes)
     {
         var previousActions = previous.Actions.ToDictionary(action => action.OperationId, StringComparer.Ordinal);

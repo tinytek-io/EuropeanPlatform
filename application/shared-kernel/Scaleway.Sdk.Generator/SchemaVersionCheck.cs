@@ -155,8 +155,10 @@ public sealed record SchemaVersionReport(IReadOnlyList<SchemaVersionFinding> Fin
 /// </summary>
 public static class SchemaVersionCheck
 {
-    // Scaleway has never published past betaN with N above 2; nine leaves headroom without costing requests,
-    // because a run stops at its first absent number rather than probing every entry.
+    /// <summary>
+    ///     Scaleway has never published past betaN with N above 2; nine leaves headroom without costing requests,
+    ///     because a run stops at its first absent number rather than probing every entry.
+    /// </summary>
     private const int MaxStageNumber = 9;
 
     /// <summary>

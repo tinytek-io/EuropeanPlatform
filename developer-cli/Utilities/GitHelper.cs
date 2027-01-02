@@ -141,10 +141,12 @@ public static class GitHelper
         ProcessHelper.StartProcess("git fetch origin", Configuration.SourceCodeFolder);
     }
 
-    // Returns relative paths (relative to solutionDirectory) of .cs files changed compared to
-    // origin/main, including new files that are not yet tracked. Relies on the caller's environment to keep
-    // origin/main reasonably current: CI checkouts in this repo use fetch-depth: 0 and local developers fetch on
-    // the usual cadence.
+    /// <summary>
+    ///     Returns relative paths (relative to solutionDirectory) of .cs files changed compared to origin/main,
+    ///     including new files that are not yet tracked. Relies on the caller's environment to keep origin/main
+    ///     reasonably current: CI checkouts in this repo use fetch-depth: 0 and local developers fetch on the usual
+    ///     cadence.
+    /// </summary>
     public static string[] GetChangedCsFilesInDirectory(string solutionDirectory)
     {
         var changedFiles = ProcessHelper.StartProcess("git diff --name-only origin/main -- \"*.cs\"", Configuration.SourceCodeFolder, true, exitOnError: false);

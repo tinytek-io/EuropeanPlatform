@@ -15,13 +15,11 @@ using StripeClient = Account.Integrations.Stripe.StripeClient;
 namespace Account.Tests.Subscriptions;
 
 /// <summary>
-///     Regression suite for the three ledger-correctness gaps surfaced by Ultra Review 20260511-1652:
-///     M2 — events.list anchor must NOT advance when the paged retrieval failed mid-way (otherwise the
-///     next sync skips events that were never observed);
-///     M4 — drift detector must compare against the post-heal local snapshot, not the pre-heal one, so
-///     the ScheduledPriceMissing check does not fire on the very sync that healed the field;
-///     M17 — the AmountExcludingTax tax-greater-than-display clamp must emit a structured warning log
-///     + telemetry + drift discrepancy so the masked LTV anomaly stays visible.
+///     Three rules the ledger depends on: the events.list anchor must NOT advance when the paged retrieval failed
+///     mid-way (otherwise the next sync skips events that were never observed); the drift detector must compare
+///     against the post-heal local snapshot, not the pre-heal one, so the ScheduledPriceMissing check does not fire
+///     on the very sync that healed the field; and the AmountExcludingTax tax-greater-than-display clamp must emit a
+///     structured warning log + telemetry + drift discrepancy so the masked LTV anomaly stays visible.
 /// </summary>
 public sealed class LedgerCorrectnessTests(AccountWebApplicationFactory factory) : EndpointBaseTest<AccountDbContext>(factory), IClassFixture<AccountWebApplicationFactory>
 {
@@ -116,7 +114,7 @@ public sealed class LedgerCorrectnessTests(AccountWebApplicationFactory factory)
         // The Stripe-side anomaly: tax > display reaches the integration layer. The DB CHECK forbids
         // negative AmountExcludingTax, so the clamp at zero is the only way to keep the webhook from
         // 500-ing and triggering infinite Stripe retries. But silently accepting the bad row would
-        // undercount LTV invisibly. The fix keeps the clamp and surfaces the anomaly via:
+        // undercount LTV invisibly. The clamp stays, and the anomaly is surfaced via:
         //   (1) PaymentTransactionAmountExcludingTaxClamped telemetry event,
         //   (2) DriftDiscrepancyKind.AmountExcludingTaxClamped on the drift banner.
         // Arrange

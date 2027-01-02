@@ -142,10 +142,12 @@ public sealed class SessionRepository(AccountDbContext accountDbContext, IServic
     /// <summary>
     ///     Returns the paged session history for a single user without applying tenant query filters. Used by the
     ///     back-office User detail page where tenant context is not established. Includes both active and revoked
-    ///     sessions, ordered most-recent first. SQLite cannot translate DateTimeOffset comparisons in ORDER BY, so
-    ///     sessions are materialized and ordered in memory; a single user has very few sessions so scale is not a
-    ///     concern.
+    ///     sessions, ordered most-recent first.
     /// </summary>
+    /// <remarks>
+    ///     SQLite cannot translate DateTimeOffset comparisons in ORDER BY, so sessions are materialized and ordered in
+    ///     memory; a single user has very few sessions so scale is not a concern.
+    /// </remarks>
     public async Task<(Session[] Sessions, int TotalItems, int TotalPages)> GetSessionsForUserUnfilteredAsync(UserId userId, int pageOffset, int pageSize, CancellationToken cancellationToken)
     {
         var sessions = await DbSet

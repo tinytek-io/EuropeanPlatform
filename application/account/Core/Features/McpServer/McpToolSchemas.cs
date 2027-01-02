@@ -11,14 +11,14 @@ namespace Account.Features.McpServer;
 /// </summary>
 public static class McpToolSchemas
 {
-    // Keywords whose value is one schema or a list of schemas.
+    /// <summary>Keywords whose value is one schema or a list of schemas.</summary>
     private static readonly string[] SchemaKeywords =
     [
         "items", "prefixItems", "additionalItems", "contains", "additionalProperties", "unevaluatedItems", "unevaluatedProperties",
         "propertyNames", "contentSchema", "not", "if", "then", "else", "anyOf", "allOf", "oneOf"
     ];
 
-    // Keywords whose value maps names to schemas.
+    /// <summary>Keywords whose value maps names to schemas.</summary>
     private static readonly string[] SchemaMapKeywords = ["properties", "patternProperties", "dependentSchemas", "$defs", "definitions"];
 
     public static void PublishOneTypePerSchema(IEnumerable<McpServerTool> tools)

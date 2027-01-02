@@ -3,17 +3,21 @@ using System.Text.Json;
 namespace Scaleway.Sdk.Generator;
 
 /// <summary>
-///     What generation actually produced, written next to the code it describes. The emitter skips a CRUD operation
-///     it cannot match rather than failing, so a resource whose <c>Get</c> Scaleway renames
-///     upstream simply stops being generated — silently. At 17 resource groups a human notices; at 60 nobody does.
-///     The manifest turns that silence into a diff: the operation disappears from a checked-in file that a test
-///     re-derives from the schemas on every run.
-///     <para>
-///         It is also the single machine-readable answer to "what does this package cover, and how well is each
-///         part of it checked" — the source for the README coverage table, so a coverage claim cannot drift upward
-///         on its own the way "38 services are supported" did.
-///     </para>
+///     What generation actually produced, written next to the code it describes. The emitter skips a CRUD operation it
+///     cannot match rather than failing, so a resource whose <c>Get</c> Scaleway renames upstream simply stops being
+///     generated — silently. At 17 resource groups a human notices; at 60 nobody does.
 /// </summary>
+/// <remarks>
+///     <para>
+///         The manifest turns that silence into a diff: the operation disappears from a checked-in file that a test
+///         re-derives from the schemas on every run.
+///     </para>
+///     <para>
+///         It is also the single machine-readable answer to "what does this package cover, and how well is each part of
+///         it checked" — the source for the README coverage table, so a coverage claim cannot drift upward on its own
+///         the way "38 services are supported" did.
+///     </para>
+/// </remarks>
 public static class GenerationManifest
 {
     public const string FileName = "manifest.json";
@@ -134,11 +138,15 @@ public sealed record ManifestService(
     List<string> Actions
 );
 
+/// <param name="Name">The singular name of the resource.</param>
+/// <param name="Tier">The name of the <see cref="ValidationTier" /> the group claims.</param>
+/// <param name="CollectionPath">The path List and Create address.</param>
 /// <param name="ItemPath">
 ///     The prefix Get/Update/Delete address, which the transport completes with <c>/{id}</c>. Rendered even when it
 ///     equals <paramref name="CollectionPath" />, so the day Scaleway splits them apart it shows as a change rather
 ///     than as a field appearing.
 /// </param>
+/// <param name="Operations">The operation ids of the group, in the order the parser found them.</param>
 public sealed record ManifestResourceGroup(
     string Name,
     string Tier,

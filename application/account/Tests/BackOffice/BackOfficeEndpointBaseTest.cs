@@ -17,15 +17,16 @@ using SharedKernel.Tests.Telemetry;
 
 namespace Account.Tests.BackOffice;
 
-// Base class for the internal back-office API tests. Each derived class declares
-// IClassFixture<BackOfficeWebApplicationFactory> (or a subclass) to share a single host across
-// its tests; per-test isolation is preserved by the BackOfficeTestContext routed through the
-// fixture's AsyncLocal slot.
-//
-// The routes under test are the INTERNAL API the back-office BFF consumes: every request
-// authenticates with a short-lived delegation token minted from a staff principal (the same
-// mechanism the BFF's delegation handler uses), not with the staff session the back-office's
-// own routes authenticate with.
+/// <summary>
+///     Base class for the internal back-office API tests. Each derived class declares
+///     IClassFixture&lt;BackOfficeWebApplicationFactory&gt; (or a subclass) to share a single host across its tests;
+///     per-test isolation is preserved by the BackOfficeTestContext routed through the fixture's AsyncLocal slot.
+/// </summary>
+/// <remarks>
+///     The routes under test are the INTERNAL API the back-office BFF consumes: every request authenticates with a
+///     short-lived delegation token minted from a staff principal (the same mechanism the BFF's delegation handler
+///     uses), not with the staff session the back-office's own routes authenticate with.
+/// </remarks>
 public abstract class BackOfficeEndpointBaseTest : IDisposable
 {
     protected const string BackOfficeHost = BackOfficeWebApplicationFactory.BackOfficeHost;
@@ -77,9 +78,11 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    // The internal API authenticates the back-office BFF's delegation token. Tests mint the
-    // same token from a fixed staff principal (identical to what the BFF sends): the claims are
-    // rebuilt exactly like the back-office's staff identity does for a signed-in staff member.
+    /// <summary>
+    ///     The internal API authenticates the back-office BFF's delegation token. Tests mint the same token from a
+    ///     fixed staff principal (identical to what the BFF sends): the claims are rebuilt exactly like the
+    ///     back-office's staff identity does for a signed-in staff member.
+    /// </summary>
     protected HttpClient CreateBackOfficeClient()
     {
         return CreateClientWithoutIdentity();
@@ -125,9 +128,11 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenGenerator.Generate(principal));
     }
 
-    // A client carrying a token signed with the platform's HMAC key (the key every application
-    // token uses) that otherwise looks like a delegation token: same issuer, audience, and admin
-    // groups. The internal API must reject it — only the back-office's delegation key is trusted.
+    /// <summary>
+    ///     A client carrying a token signed with the platform's HMAC key (the key every application token uses) that
+    ///     otherwise looks like a delegation token: same issuer, audience, and admin groups. The internal API must
+    ///     reject it — only the back-office's delegation key is trusted.
+    /// </summary>
     protected HttpClient CreateClientWithPlatformSignedToken(TestStaffIdentity identity)
     {
         var client = CreateClientWithoutIdentity();
@@ -146,10 +151,11 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
         return client;
     }
 
-    // Rebuilds the staff principal from a fixed test identity, mirroring the claims the
-    // back-office's staff identity produces for a signed-in staff member (and its delegation
-    // handler forwards): the delegation contract's 'name' and 'groups' claim types plus the .NET
-    // email and name identifier claims.
+    /// <summary>
+    ///     Rebuilds the staff principal from a fixed test identity, mirroring the claims the back-office's staff
+    ///     identity produces for a signed-in staff member (and its delegation handler forwards): the delegation
+    ///     contract's 'name' and 'groups' claim types plus the .NET email and name identifier claims.
+    /// </summary>
     private static ClaimsPrincipal BuildStaffPrincipal(TestStaffIdentity identity)
     {
         Claim[] claims =

@@ -15,7 +15,7 @@ namespace SharedKernel.Authentication;
 /// </summary>
 public sealed class BackOfficeDelegationTokenGenerator(IConfiguration configuration, TimeProvider timeProvider)
 {
-    // One request → one token: the lifetime only has to cover clock skew and the in-flight call.
+    /// <summary>One request → one token: the lifetime only has to cover clock skew and the in-flight call.</summary>
     private const int ValidForMinutes = 2;
 
     private readonly Lazy<SigningCredentials> _signingCredentials = new(() =>

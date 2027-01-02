@@ -17,22 +17,21 @@ public sealed record BillingEventId(string Value) : StronglyTypedUlid<BillingEve
 }
 
 /// <summary>
-///     A durable, append-only record of one subscription-relevant Stripe event.
-///     The invariant is strict 1:1: every recognized Stripe event for a subscription produces exactly
-///     one row. Events that don't move state we care about are written as <see cref="BillingEventType.NoOp" />.
-///     Events whose Stripe payload combines multiple changes that don't decompose into one of our domain
-///     transitions (e.g. a subscription update that toggles cancel-at-period-end *and* changes price in
-///     the same payload) are written as <see cref="BillingEventType.Unclassified" /> and flip the
-///     subscription's drift flag for admin review.
-///     Idempotent on <see cref="StripeEventId" /> (unique index): redelivered webhooks and re-pulls from
-///     the Stripe events API are no-ops.
-///     Source of truth: the local <c>stripe_events</c> archive, NOT Stripe's events.list API. Stripe only
-///     retains events for 30 days (see https://docs.stripe.com/api/events) — anything older must come from
-///     our local archive. The events.list API is used only as a reconciliation source for detecting
-///     webhooks that never reached us within the retention window.
-///     Hard rule: rows in this table are never deleted, never updated. Schema changes use ALTER TABLE
-///     ADD/DROP COLUMN, never DROP/TRUNCATE/DELETE FROM.
+///     A durable, append-only record of one subscription-relevant Stripe event. The invariant is strict 1:1: every
+///     recognized Stripe event for a subscription produces exactly one row. Events that don't move state we care about
+///     are written as <see cref="BillingEventType.NoOp" />.
 /// </summary>
+/// <remarks>
+///     Events whose Stripe payload combines multiple changes that don't decompose into one of our domain transitions
+///     (e.g. a subscription update that toggles cancel-at-period-end *and* changes price in the same payload) are
+///     written as <see cref="BillingEventType.Unclassified" /> and flip the subscription's drift flag for admin review.
+///     Idempotent on <see cref="StripeEventId" /> (unique index): redelivered webhooks and re-pulls from the Stripe
+///     events API are no-ops. Source of truth: the local <c>stripe_events</c> archive, NOT Stripe's events.list API.
+///     Stripe only retains events for 30 days (see https://docs.stripe.com/api/events) — anything older must come from
+///     our local archive. The events.list API is used only as a reconciliation source for detecting webhooks that never
+///     reached us within the retention window. Hard rule: rows in this table are never deleted, never updated. Schema
+///     changes use ALTER TABLE ADD/DROP COLUMN, never DROP/TRUNCATE/DELETE FROM.
+/// </remarks>
 public sealed class BillingEvent : AggregateRoot<BillingEventId>, ITenantScopedEntity
 {
     private BillingEvent(TenantId tenantId, SubscriptionId subscriptionId, string stripeEventId)
@@ -64,13 +63,14 @@ public sealed class BillingEvent : AggregateRoot<BillingEventId>, ITenantScopedE
     public decimal? PreviousAmount { get; private set; }
 
     /// <summary>
-    ///     The ex-VAT recurring price after this event applied. ALWAYS ex-VAT: MRR is revenue
-    ///     accounting, VAT is collected on behalf of tax authorities and never our revenue, so every
-    ///     amount column on this aggregate is net-of-tax. Sourced either from the Stripe event payload's
-    ///     <c>unit_amount</c> (normalized to ex-VAT when the underlying price's <c>tax_behavior</c> is
-    ///     <c>inclusive</c>) or from the ex-VAT catalog fallback. Null for event types that don't
-    ///     carry a new price.
+    ///     The ex-VAT recurring price after this event applied. ALWAYS ex-VAT: MRR is revenue accounting, VAT is
+    ///     collected on behalf of tax authorities and never our revenue, so every amount column on this aggregate is
+    ///     net-of-tax. Sourced either from the Stripe event payload's <c>unit_amount</c> (normalized to ex-VAT when the
+    ///     underlying price's <c>tax_behavior</c> is <c>inclusive</c>) or from the ex-VAT catalog fallback.
     /// </summary>
+    /// <remarks>
+    ///     Null for event types that don't carry a new price.
+    /// </remarks>
     public decimal? NewAmount { get; private set; }
 
     /// <summary>

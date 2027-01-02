@@ -6,8 +6,10 @@ using SharedKernel.Domain;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's GetDashboardRecentSignups contract (see GetDashboardTrends for the mirror
-// rules). TenantId/UserId are the SharedKernel strongly-typed IDs account serializes on the wire.
+/// <summary>
+///     Mirrors account's GetDashboardRecentSignups contract (see GetDashboardTrends for the mirror rules).
+///     TenantId/UserId are the SharedKernel strongly-typed IDs account serializes on the wire.
+/// </summary>
 [PublicAPI]
 public sealed record GetDashboardRecentSignupsQuery(int Limit = 6)
     : IRequest<Result<BackOfficeDashboardRecentSignupsResponse>>;

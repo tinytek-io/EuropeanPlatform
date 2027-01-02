@@ -30,22 +30,23 @@ public sealed class GetDashboardRevenueTrendQueryValidator : AbstractValidator<G
 }
 
 /// <summary>
-///     Cumulative ex-VAT revenue across every subscription's payment transactions, within the selected
-///     trend period. Each successful charge adds <see cref="PaymentTransaction.AmountExcludingTax" /> to its
+///     Cumulative ex-VAT revenue across every subscription's payment transactions, within the selected trend period.
+///     Each successful charge adds <see cref="PaymentTransaction.AmountExcludingTax" /> to its
 ///     <see cref="PaymentTransaction.Date" /> bucket; a later credit note subtracts the same amount from its
 ///     <see cref="PaymentTransaction.CreditNotedAt" /> bucket, falling back to
 ///     <see cref="PaymentTransaction.RefundedAt" /> when the credit-note timestamp is missing; a
-///     refund-without-credit-note subtracts from its <see cref="PaymentTransaction.RefundedAt" /> bucket. The chart shows
-///     the running balance over
-///     time — historic days reflect what was true at that point, and reversals dip the line on the day they
-///     happened. Net contribution of any reversed transaction is zero, so the end-of-window cumulative
-///     matches the Total Revenue tile (which sums only un-reversed transactions). The prior-period series is
-///     the same all-time cumulative sampled across the equivalent window immediately before — when the
-///     current line stays above the prior line, the platform is accumulating revenue faster than it did in
-///     the prior window. Soft-delete semantic: historical revenue from soft-deleted tenants stays in the
-///     curve because payment transactions are immutable historical money facts that outlive the tenant
-///     lifecycle.
+///     refund-without-credit-note subtracts from its <see cref="PaymentTransaction.RefundedAt" /> bucket. The chart
+///     shows the running balance over time — historic days reflect what was true at that point, and reversals dip the
+///     line on the day they happened.
 /// </summary>
+/// <remarks>
+///     Net contribution of any reversed transaction is zero, so the end-of-window cumulative matches the Total Revenue
+///     tile (which sums only un-reversed transactions). The prior-period series is the same all-time cumulative sampled
+///     across the equivalent window immediately before — when the current line stays above the prior line, the platform
+///     is accumulating revenue faster than it did in the prior window. Soft-delete semantic: historical revenue from
+///     soft-deleted tenants stays in the curve because payment transactions are immutable historical money facts that
+///     outlive the tenant lifecycle.
+/// </remarks>
 public sealed class GetDashboardRevenueTrendHandler(ISubscriptionRepository subscriptionRepository, IPlatformCurrencyProvider platformCurrencyProvider, TimeProvider timeProvider)
     : IRequestHandler<GetDashboardRevenueTrendQuery, Result<BackOfficeDashboardRevenueTrendResponse>>
 {

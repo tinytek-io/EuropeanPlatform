@@ -11,26 +11,23 @@ namespace Account.Workers;
 
 /// <summary>
 ///     Converges the <c>feature_flags</c> table to the C# definitions in
-///     <see cref="SharedKernel.FeatureFlags.FeatureFlags" /> on every worker startup. Replaces the
-///     deleted one-shot <c>SeedFeatureFlags</c> and <c>SeedPlanBasedFeatureFlags</c> data migrations
-///     with a converging path that handles future flag-definition changes (plan-tier transitions,
-///     flag removal) without writing new data migrations.
-///     For every non-System definition the reconciler ensures the global row exists with the correct
-///     <see cref="FeatureFlag.Source" />. The base row's IsActive state is set on creation (active
-///     when <see cref="FeatureFlagDefinition.IsKillSwitchEnabled" /> is <c>false</c>, inactive
-///     otherwise) and thereafter is owned by admins via Activate/Deactivate commands — the
-///     reconciler never flips it. Stale tenant overrides whose Source no longer matches the
-///     definition are removed (so
-///     <see cref="Features.FeatureFlags.Shared.PlanBasedFeatureFlagEvaluator" /> can rebuild them on
-///     the next login). Any DB row whose flag_key is not in the C# definitions is marked
-///     <see cref="FeatureFlag.OrphanedAt" /> at the current time. If a definition reuses a key that
-///     was previously soft-deleted, the reconciler throws to abort deployment.
-///     The reconciler is idempotent — a second pass on top of a converged DB produces no changes.
-///     Runs inline at Worker startup (NOT a BackgroundService) so that a failure aborts the process
-///     before it accepts traffic — better to fail to start than to run with inconsistent flag state.
-///     A PostgreSQL session-scoped advisory lock serializes concurrent reconciles across worker
-///     replicas during rolling deploys or KEDA scale-from-zero.
+///     <see cref="SharedKernel.FeatureFlags.FeatureFlags" /> on every worker startup, so a change to a flag definition
+///     (a plan-tier transition, a removed flag) needs no data migration. For every non-System definition the
+///     reconciler ensures the global row exists with the correct <see cref="FeatureFlag.Source" />.
 /// </summary>
+/// <remarks>
+///     The base row's IsActive state is set on creation (active when
+///     <see cref="FeatureFlagDefinition.IsKillSwitchEnabled" /> is <c>false</c>, inactive otherwise) and thereafter is
+///     owned by admins via Activate/Deactivate commands — the reconciler never flips it. Stale tenant overrides whose
+///     Source no longer matches the definition are removed (so
+///     <see cref="Features.FeatureFlags.Shared.PlanBasedFeatureFlagEvaluator" /> can rebuild them on the next login).
+///     Any DB row whose flag_key is not in the C# definitions is marked <see cref="FeatureFlag.OrphanedAt" /> at the
+///     current time. If a definition reuses a key that was previously soft-deleted, the reconciler throws to abort
+///     deployment. The reconciler is idempotent — a second pass on top of a converged DB produces no changes. Runs
+///     inline at Worker startup (NOT a BackgroundService) so that a failure aborts the process before it accepts
+///     traffic — better to fail to start than to run with inconsistent flag state. A PostgreSQL session-scoped advisory
+///     lock serializes concurrent reconciles across worker replicas during rolling deploys or KEDA scale-from-zero.
+/// </remarks>
 public sealed class FeatureFlagDefinitionReconciler(
     IFeatureFlagRepository featureFlagRepository,
     AccountDbContext accountDbContext,
@@ -40,9 +37,11 @@ public sealed class FeatureFlagDefinitionReconciler(
     ILogger<FeatureFlagDefinitionReconciler> logger
 )
 {
-    // Stable per-reconciler advisory-lock key derived from the type name (mirrors DataMigrationRunner's
-    // BitConverter.ToInt64(SHA256(typeof(TContext).FullName)) pattern). Naming the key from the type
-    // namespace isolates it from the migration runner's lock so the two coexist on the same DB session.
+    /// <summary>
+    ///     Stable per-reconciler advisory-lock key derived from the type name (mirrors DataMigrationRunner's
+    ///     BitConverter.ToInt64(SHA256(typeof(TContext).FullName)) pattern). Naming the key from the type namespace
+    ///     isolates it from the migration runner's lock so the two coexist on the same DB session.
+    /// </summary>
     private static readonly long AdvisoryLockKey = BitConverter.ToInt64(
         SHA256.HashData(Encoding.UTF8.GetBytes(typeof(FeatureFlagDefinitionReconciler).FullName!))
     );

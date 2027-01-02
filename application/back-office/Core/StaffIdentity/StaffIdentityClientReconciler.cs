@@ -9,8 +9,11 @@ namespace BackOffice.StaffIdentity;
 ///     updated (its secret from configuration), and an application no longer listed is deleted, so removing a client
 ///     from git revokes it with the next deploy. The back-office workers run it on every start, right after the
 ///     migrations — one replica, so there is a single writer. OpenIddict stores only a hash of each secret, so the
-///     workers are the only workload that holds them. A listed client without a secret fails the start.
+///     workers are the only workload that holds them.
 /// </summary>
+/// <remarks>
+///     A listed client without a secret fails the start.
+/// </remarks>
 public sealed class StaffIdentityClientReconciler(
     StaffDirectory staffDirectory,
     IOpenIddictApplicationManager applicationManager,

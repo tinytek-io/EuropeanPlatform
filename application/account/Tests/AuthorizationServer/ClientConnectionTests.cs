@@ -253,7 +253,7 @@ public sealed class ClientConnectionTests(AuthorizationServerWebApplicationFacto
         return Connection.ExecuteScalar<long>("SELECT COUNT(*) FROM openiddict_authorizations WHERE id = @grantId", [new { grantId }]);
     }
 
-    // A client the user has allowed, with the tokens it holds.
+    /// <summary>A client the user has allowed, with the tokens it holds.</summary>
     private async Task<(string ClientId, JsonElement Tokens)> Connect(string clientName, HttpClient? signedInClient = null)
     {
         var clientId = PublishClient(clientName);
@@ -279,7 +279,10 @@ public sealed class ClientConnectionTests(AuthorizationServerWebApplicationFacto
         return (await GetConnections(await signedInClient.GetAsync(ConnectionsUrl))).Single().GetProperty("id").GetString()!;
     }
 
-    // Two approvals arriving at the same instant can each store a grant, since nothing makes one unique per user and client.
+    /// <summary>
+    ///     Two approvals arriving at the same instant can each store a grant, since nothing makes one unique per user
+    ///     and client.
+    /// </summary>
     private string InsertSecondGrant(string clientId, UserId userId, string status = "valid")
     {
         var grantId = Guid.NewGuid().ToString();

@@ -41,9 +41,11 @@ public sealed class BackOfficeIdentityHandler(
         return Task.CompletedTask;
     }
 
-    // Staff identity never comes from request headers: the mock selector hands its cookie-resolved
-    // identity over in-process (HttpContext.Items, unreachable from the network), and otherwise the
-    // staff session cookie authenticates. Any client-supplied identity header is ignored.
+    /// <summary>
+    ///     Staff identity never comes from request headers: the mock selector hands its cookie-resolved identity over
+    ///     in-process (HttpContext.Items, unreachable from the network), and otherwise the staff session cookie
+    ///     authenticates. Any client-supplied identity header is ignored.
+    /// </summary>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var mockIdentity = MockStaffIdentities.GetAttached(Context);

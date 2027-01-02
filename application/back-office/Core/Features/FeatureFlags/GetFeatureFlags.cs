@@ -5,8 +5,10 @@ using SharedKernel.FeatureFlags;
 
 namespace BackOffice.Features.FeatureFlags;
 
-// Mirrors account's GetFeatureFlags contract (see the dashboard queries for the mirror rules).
-// FeatureFlagAdminLevel and FeatureFlagScope are the SharedKernel types account serializes.
+/// <summary>
+///     Mirrors account's GetFeatureFlags contract (see the dashboard queries for the mirror rules).
+///     FeatureFlagAdminLevel and FeatureFlagScope are the SharedKernel types account serializes.
+/// </summary>
 [PublicAPI]
 public sealed record GetFeatureFlagsQuery(bool IncludeDeleted = false) : IRequest<Result<GetFeatureFlagsResponse>>;
 

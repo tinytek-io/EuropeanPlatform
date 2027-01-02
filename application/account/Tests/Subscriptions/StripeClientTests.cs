@@ -8,11 +8,13 @@ using StripePaymentMethod = Stripe.PaymentMethod;
 
 namespace Account.Tests.Subscriptions;
 
-// Pins the Stripe SDK path used to extract the priceId from an invoice's first line item, plus the lookup
-// fallback for unknown / archived priceIds. The full SyncPaymentTransactionsAsync flow is exercised
-// indirectly by webhook integration tests via MockStripeClient; these tests gate the SDK-coupling itself
-// (Invoice.Lines.Data[].Pricing.PriceDetails.Price) so that an SDK upgrade or wrong-property reference
-// surfaces as a unit-test failure rather than silently producing PaymentTransaction.Plan = null in production.
+/// <summary>
+///     Pins the Stripe SDK path used to extract the priceId from an invoice's first line item, plus the lookup fallback
+///     for unknown / archived priceIds. The full SyncPaymentTransactionsAsync flow is exercised indirectly by webhook
+///     integration tests via MockStripeClient; these tests gate the SDK-coupling itself
+///     (Invoice.Lines.Data[].Pricing.PriceDetails.Price) so that an SDK upgrade or wrong-property reference surfaces as
+///     a unit-test failure rather than silently producing PaymentTransaction.Plan = null in production.
+/// </summary>
 public sealed class StripeClientTests
 {
     [Fact]
@@ -366,7 +368,7 @@ public sealed class StripeClientTests
         // Act
         var paymentMethod = AccountStripeClient.MapDefaultPaymentMethod(stripePaymentMethod);
 
-        // The sentinel must not encode the email tail (".com" was the regression we are guarding against).
+        // The sentinel must not encode the email tail, such as ".com".
         // Assert
         paymentMethod.Should().Be(new DomainPaymentMethod("link", "****", 0, 0));
     }

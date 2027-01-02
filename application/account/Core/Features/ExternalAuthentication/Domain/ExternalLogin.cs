@@ -35,7 +35,7 @@ public sealed class ExternalLogin : AggregateRoot<ExternalLoginId>
 
     public string Nonce { get; private init; }
 
-    // Stored for forensic analysis only; validation uses the cookie copy for CSRF binding
+    /// <summary>Stored for forensic analysis only; validation uses the cookie copy for CSRF binding</summary>
     public string BrowserFingerprint { get; private init; }
 
     public ExternalLoginResult? LoginResult { get; private set; }

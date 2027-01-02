@@ -19,19 +19,22 @@ namespace SharedKernel.Configuration;
 
 public static class SharedInfrastructureConfiguration
 {
-    // True when the process runs as a deployed workload rather than on a developer machine or in a
-    // test host. Container images set ASPNETCORE_ENVIRONMENT=Production; local Aspire runs set
-    // Development; test hosts leave it unset. The distinction it tracks is deployed versus
-    // developer machine, not any specific cloud.
+    /// <summary>
+    ///     True when the process runs as a deployed workload rather than on a developer machine or in a test host.
+    ///     Container images set ASPNETCORE_ENVIRONMENT=Production; local Aspire runs set Development; test hosts leave
+    ///     it unset. The distinction it tracks is deployed versus developer machine, not any specific cloud.
+    /// </summary>
     public static readonly bool IsRunningInCloud =
         (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")) == "Production";
 
     public static readonly string? ServiceVersion = ResolveServiceVersion();
 
-    // Baked into the assembly at build time via /p:DeploymentCommitHash=<sha>
-    // /p:DeploymentGithubActionId=<run_id> in the deployment workflows. The Directory.Build.props at
-    // /application emits AssemblyMetadata attributes from those properties so each artifact carries
-    // its own provenance -- pulling and running the image anywhere produces the same telemetry stamp.
+    /// <summary>
+    ///     Baked into the assembly at build time via /p:DeploymentCommitHash=&lt;sha&gt;
+    ///     /p:DeploymentGithubActionId=&lt;run_id&gt; in the deployment workflows. The Directory.Build.props at
+    ///     /application emits AssemblyMetadata attributes from those properties so each artifact carries its own
+    ///     provenance -- pulling and running the image anywhere produces the same telemetry stamp.
+    /// </summary>
     public static readonly string? DeploymentCommitHash = GetAssemblyMetadata("DeploymentCommitHash");
 
     public static readonly string? DeploymentGithubActionId = GetAssemblyMetadata("DeploymentGithubActionId");
@@ -124,10 +127,12 @@ public static class SharedInfrastructureConfiguration
             return builder;
         }
 
-        // Wires OpenTelemetry tracing/logging/metrics with the OTLP exporter (collected by the
-        // in-cluster Aspire dashboard on staging and Cockpit in production) without requiring a
-        // DbContext. AppGateway and other database-less hosts should call this directly;
-        // AddSharedInfrastructure<T> calls it as part of the full bundle.
+        /// <summary>
+        ///     Wires OpenTelemetry tracing/logging/metrics with the OTLP exporter (collected by the in-cluster Aspire
+        ///     dashboard on staging and Cockpit in production) without requiring a DbContext. AppGateway and other
+        ///     database-less hosts should call this directly; AddSharedInfrastructure&lt;T&gt; calls it as part of the
+        ///     full bundle.
+        /// </summary>
         public IHostApplicationBuilder AddSharedTelemetry()
         {
             builder
@@ -230,7 +235,6 @@ public static class SharedInfrastructureConfiguration
         {
             builder.Services.Configure<AspNetCoreTraceInstrumentationOptions>(options =>
                 {
-                    // ReSharper disable once RedundantLambdaParameterType
                     options.Filter = (HttpContext httpContext) =>
                     {
                         var requestPath = httpContext.Request.Path.ToString();

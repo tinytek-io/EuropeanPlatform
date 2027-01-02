@@ -15,12 +15,16 @@ namespace Aspire.Hosting.EuropeanPlatform;
 /// </summary>
 public sealed class EuropeanPlatform
 {
-    // In-cluster traffic is TLS on this port end to end (SharedKernel's AddInternalTls); the chart patches convert the
-    // generated plain-HTTP contract to it.
+    /// <summary>
+    ///     In-cluster traffic is TLS on this port end to end (SharedKernel's AddInternalTls); the chart patches convert
+    ///     the generated plain-HTTP contract to it.
+    /// </summary>
     private const int InternalTlsPort = 8443;
 
-    // The folder holding the AppHost, the app gateway and one folder per self-contained system, relative to the
-    // AppHost: project paths resolve against the AppHost's directory.
+    /// <summary>
+    ///     The folder holding the AppHost, the app gateway and one folder per self-contained system, relative to the
+    ///     AppHost: project paths resolve against the AppHost's directory.
+    /// </summary>
     private const string ApplicationDirectory = "..";
 
     private const string LetsEncryptProductionDirectory = "https://acme-v02.api.letsencrypt.org/directory";
@@ -62,15 +66,15 @@ public sealed class EuropeanPlatform
     public IResourceBuilder<KubernetesEnvironmentResource>? Kubernetes { get; }
 
     /// <summary>
-    ///     S3-compatible object storage: Scaleway Object Storage when deployed, SeaweedFS locally, one connection string
-    ///     shape.
+    ///     S3-compatible object storage: Scaleway Object Storage when deployed, SeaweedFS locally, one connection
+    ///     string shape.
     /// </summary>
     public IResourceBuilder<IResourceWithConnectionString> BlobStorage { get; }
 
     /// <summary>
-    ///     Adds a self-contained system: <c>&lt;name&gt;-database</c>, <c>-workers</c> (waiting for the database), <c>-api</c>
-    ///     (waiting for the workers) and, deployed, <c>-migrator</c>. Deployed, the API serves internal TLS with health
-    ///     probes, and every workload gets its memory and its Secret Manager identity.
+    ///     Adds a self-contained system: <c>&lt;name&gt;-database</c>, <c>-workers</c> (waiting for the database),
+    ///     <c>-api</c> (waiting for the workers) and, deployed, <c>-migrator</c>. Deployed, the API serves internal TLS
+    ///     with health probes, and every workload gets its memory and its Secret Manager identity.
     /// </summary>
     /// <param name="name">
     ///     The system's name, e.g. <c>back-office</c>. By convention it is also the name of the system's folder next to
@@ -136,10 +140,13 @@ public sealed class EuropeanPlatform
 
     /// <summary>
     ///     Adds the YARP app gateway in front of the systems, and deployed, the public Gateway that routes every public
-    ///     hostname to it with a Let's Encrypt certificate. It starts once every system's API is up. Deployed, it reaches
-    ///     each system's API through <c>&lt;SYSTEM&gt;_API_URL</c> and proxies the blob-storing systems' avatars and logos
-    ///     from Object Storage. By convention its project is the <c>AppGateway</c> folder next to the AppHost.
+    ///     hostname to it with a Let's Encrypt certificate. It starts once every system's API is up. Deployed, it
+    ///     reaches each system's API through <c>&lt;SYSTEM&gt;_API_URL</c> and proxies the blob-storing systems'
+    ///     avatars and logos from Object Storage.
     /// </summary>
+    /// <remarks>
+    ///     By convention its project is the <c>AppGateway</c> folder next to the AppHost.
+    /// </remarks>
     /// <param name="port">The development port the gateway serves HTTPS on.</param>
     /// <param name="systems">The systems the gateway routes to.</param>
     /// <param name="publicHostnames">The public hostnames the deployed Gateway serves; all of them route to this gateway.</param>
@@ -183,9 +190,11 @@ public sealed class EuropeanPlatform
         return gateway;
     }
 
-    // A deployed workload's sizing comes from the profile its environment type selects, for its role and class: the
-    // memory applies to the generated workload here, and the chart patches apply the replicas (and a migrator's memory,
-    // which lives in its Job).
+    /// <summary>
+    ///     A deployed workload's sizing comes from the profile its environment type selects, for its role and class:
+    ///     the memory applies to the generated workload here, and the chart patches apply the replicas (and a
+    ///     migrator's memory, which lives in its Job).
+    /// </summary>
     private void Size(string name, IResourceBuilder<DotnetProjectResource> workload, WorkloadRole role, WorkloadClass workloadClass)
     {
         var sizing = _profiles!.For(role, workloadClass, Deployment!.EnvironmentType);
@@ -232,11 +241,13 @@ public sealed class EuropeanPlatform
         return kubernetes;
     }
 
-    // Each deployed workload reads its secrets from Secret Manager with its own IAM key (a deploy-time parameter whose
-    // policy allows only the workload's own path), and sends Transactional Email through the HTTP API with that key.
-    // The chart carries no ASPNETCORE_/DOTNET_ENVIRONMENT, and SharedKernel reads the raw variable for
-    // IsRunningInCloud, so both spellings are pinned. Cockpit's per-signal endpoints arrive as configuration from the
-    // deploy; the token authenticating them is the workload's Secret Manager secret.
+    /// <summary>
+    ///     Each deployed workload reads its secrets from Secret Manager with its own IAM key (a deploy-time parameter
+    ///     whose policy allows only the workload's own path), and sends Transactional Email through the HTTP API with
+    ///     that key. The chart carries no ASPNETCORE_/DOTNET_ENVIRONMENT, and SharedKernel reads the raw variable for
+    ///     IsRunningInCloud, so both spellings are pinned. Cockpit's per-signal endpoints arrive as configuration from
+    ///     the deploy; the token authenticating them is the workload's Secret Manager secret.
+    /// </summary>
     private void AddDeploymentIdentity(string name, IResourceBuilder<IResourceWithEnvironment> workload)
     {
         var secretManagerKey = Builder.AddParameter($"{name}-secret-manager-key", true);
@@ -259,9 +270,11 @@ public sealed class EuropeanPlatform
         }
     }
 
-    // One Cilium (Envoy) Gateway serving every public hostname, all terminating at the app gateway, which routes them on.
-    // cert-manager is installed by the chart and owns the Let's Encrypt production issuer; ACME challenges route through
-    // the Gateway (an HTTPRoute on /.well-known/acme-challenge).
+    /// <summary>
+    ///     One Cilium (Envoy) Gateway serving every public hostname, all terminating at the app gateway, which routes
+    ///     them on. cert-manager is installed by the chart and owns the Let's Encrypt production issuer; ACME
+    ///     challenges route through the Gateway (an HTTPRoute on /.well-known/acme-challenge).
+    /// </summary>
     private void AddPublicGateway(IResourceBuilder<DotnetProjectResource> gateway, string[] publicHostnames)
     {
         var kubernetes = Kubernetes!;
@@ -315,7 +328,9 @@ public sealed class EuropeanPlatform
         return Builder.AddConnectionString("blob-storage");
     }
 
-    // Deployed environments send email through Transactional Email, so the mail catcher is local only.
+    /// <summary>
+    ///     Deployed environments send email through Transactional Email, so the mail catcher is local only.
+    /// </summary>
     private void AddLocalMailServer(EuropeanPlatformOptions options)
     {
         Builder

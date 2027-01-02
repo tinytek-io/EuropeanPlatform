@@ -46,10 +46,14 @@ public sealed class BlobStorageDataProtectionRepository(IBlobStorageClient blobS
         blobStorageClient.UploadAsync(BucketName, $"{BlobPrefix}{friendlyName}.xml", "application/xml", stream, CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    // Only keys the platform encrypted are trusted. The storage identity is shared across workloads,
-    // and the framework accepts an unencrypted key or one naming any decryptor type, so a key planted
-    // by anyone with bucket write access would otherwise become a key the whole platform trusts.
-    // Refusing to load the ring fails loud instead. Revocation elements carry no secret.
+    /// <summary>
+    ///     Only keys the platform encrypted are trusted. The storage identity is shared across workloads, and the
+    ///     framework accepts an unencrypted key or one naming any decryptor type, so a key planted by anyone with
+    ///     bucket write access would otherwise become a key the whole platform trusts.
+    /// </summary>
+    /// <remarks>
+    ///     Refusing to load the ring fails loud instead. Revocation elements carry no secret.
+    /// </remarks>
     private static void EnsureEncryptedByPlatform(XElement element, string blobName)
     {
         if (element.Name.LocalName != "key") return;

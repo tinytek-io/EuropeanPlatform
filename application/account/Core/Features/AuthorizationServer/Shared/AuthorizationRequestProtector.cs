@@ -11,6 +11,8 @@ namespace Account.Features.AuthorizationServer.Shared;
 ///     of the raw request: the request holds URLs that the sign-in page refuses in a return path, and a request sent
 ///     as a form post has no URL to return to at all. The value is signed and expires, so nobody can alter the
 ///     request on the way or replay an old one.
+/// </summary>
+/// <remarks>
 ///     There are four kinds of value, and one is never accepted as another:
 ///     - a request to resume, which anyone can obtain for any request, since it is made before the request is
 ///     validated. It is only good for sending the request to the authorization endpoint again, which validates it;
@@ -20,7 +22,7 @@ namespace Account.Features.AuthorizationServer.Shared;
 ///     - an approved request, which only the approve command makes, for the user who approved. It is what lets a
 ///     client that is asked about every time through right after the approval, so it never works for another user
 ///     and lasts only long enough for the browser to follow the redirect.
-/// </summary>
+/// </remarks>
 public sealed class AuthorizationRequestProtector(IDataProtectionProvider dataProtectionProvider)
 {
     public const string ResumeParameter = "resume";

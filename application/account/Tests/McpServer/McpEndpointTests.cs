@@ -332,7 +332,7 @@ public sealed class McpEndpointTests(AuthorizationServerWebApplicationFactory fa
         acceptNeither.Should().NotThrow();
     }
 
-    // The seeded owner and tenant have no names.
+    /// <summary>The seeded owner and tenant have no names.</summary>
     private void NameTheOwnerAndTenant()
     {
         Connection.Update("users", "id", DatabaseSeeder.Tenant1Owner.Id.ToString(), [("first_name", OwnerFirstName), ("last_name", OwnerLastName)]);
@@ -355,8 +355,10 @@ public sealed class McpEndpointTests(AuthorizationServerWebApplicationFactory fa
         return McpClient.CreateAsync(new HttpClientTransport(transportOptions, httpClient));
     }
 
-    // A token signed with the authorization server's own key, carrying what a real token carries except for what
-    // the test changes: the only way to get a token the server itself would never issue.
+    /// <summary>
+    ///     A token signed with the authorization server's own key, carrying what a real token carries except for what
+    ///     the test changes: the only way to get a token the server itself would never issue.
+    /// </summary>
     private string IssueToken(string accessToken, string? issuer = null, string? audience = null, string? scope = null, DateTime? expires = null)
     {
         var claims = ReadJwtPayload(accessToken);

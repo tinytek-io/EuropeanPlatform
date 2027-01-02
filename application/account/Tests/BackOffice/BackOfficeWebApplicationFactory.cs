@@ -20,10 +20,11 @@ using SharedKernel.Tests.Integrations.Email;
 
 namespace Account.Tests.BackOffice;
 
-// Shared host for all back-office endpoint tests in a class. Constructed once via xUnit's
-// IClassFixture, the host wires its DbContext, telemetry collector, and Stripe state to a
-// per-test BackOfficeTestContext stored in an AsyncLocal — so the same host can serve every
-// test in the class while each test still has isolated state.
+/// <summary>
+///     Shared host for all back-office endpoint tests in a class. Constructed once via xUnit's IClassFixture, the host
+///     wires its DbContext, telemetry collector, and Stripe state to a per-test BackOfficeTestContext stored in an
+///     AsyncLocal — so the same host can serve every test in the class while each test still has isolated state.
+/// </summary>
 public class BackOfficeWebApplicationFactory : WebApplicationFactory<Program>
 {
     public const string BackOfficeHost = "back-office.test.localhost";
@@ -45,18 +46,21 @@ public class BackOfficeWebApplicationFactory : WebApplicationFactory<Program>
     private BackOfficeTestContext CurrentContext => _currentContext.Value
                                                     ?? throw new InvalidOperationException("BackOfficeTestContext is not set. Call BeginTest before resolving services.");
 
-    // Sets the per-test context for the calling logical-call context. The returned scope clears the
-    // context on Dispose so the AsyncLocal does not leak past the test instance lifetime.
+    /// <summary>
+    ///     Sets the per-test context for the calling logical-call context. The returned scope clears the context on
+    ///     Dispose so the AsyncLocal does not leak past the test instance lifetime.
+    /// </summary>
     public IDisposable BeginTest(BackOfficeTestContext context)
     {
         _currentContext.Value = context;
         return new TestScope(this);
     }
 
-    // TestServer.PreserveExecutionContext defaults to false, which means the calling test's
-    // ExecutionContext (and therefore the AsyncLocal-stored BackOfficeTestContext) does not flow
-    // into request handling. Enabling it preserves the flow so per-request DI resolutions see the
-    // current test's context.
+    /// <summary>
+    ///     TestServer.PreserveExecutionContext defaults to false, which means the calling test's ExecutionContext (and
+    ///     therefore the AsyncLocal-stored BackOfficeTestContext) does not flow into request handling. Enabling it
+    ///     preserves the flow so per-request DI resolutions see the current test's context.
+    /// </summary>
     protected override IHost CreateHost(IHostBuilder builder)
     {
         var host = base.CreateHost(builder);

@@ -384,15 +384,17 @@ public static class ClientEmitter
         body.AppendLine("}");
     }
 
-    // Array-valued query parameters are emitted once per element rather than joined — see ToQueryParameters.
-    // Every array shape counts, not just string[]: a numeric array routed through the scalar path would emit
-    // code that does not compile, which is how the long[]/double[] cases were missed until a schema used one.
+    /// <summary>
+    ///     Array-valued query parameters are emitted once per element rather than joined — see ToQueryParameters. Every
+    ///     array shape counts, not just string[]: a numeric array routed through the scalar path would emit code that
+    ///     does not compile, which is how the long[]/double[] cases were missed until a schema used one.
+    /// </summary>
     private static bool IsRepeatedQueryField(string csharpType)
     {
         return csharpType.EndsWith("[]?", StringComparison.Ordinal) || csharpType.StartsWith("List<", StringComparison.Ordinal);
     }
 
-    // The wire strings for a repeated parameter's elements.
+    /// <summary>The wire strings for a repeated parameter's elements.</summary>
     private static string RepeatedQueryValuesExpression(string propertyName, string csharpType)
     {
         return csharpType switch
@@ -403,8 +405,10 @@ public static class ClientEmitter
         };
     }
 
-    // How a set query property renders to its wire string. Scaleway wants lowercase bools and invariant numbers;
-    // the extensible enum's .Value is already the wire token.
+    /// <summary>
+    ///     How a set query property renders to its wire string. Scaleway wants lowercase bools and invariant numbers;
+    ///     the extensible enum's .Value is already the wire token.
+    /// </summary>
     private static string QueryValueExpression(string propertyName, string csharpType)
     {
         return csharpType switch
@@ -486,8 +490,11 @@ public static class ClientEmitter
         }
     }
 
-    // A request or query record is synthesized from an operation rather than declared as a component, so the fact
-    // worth stating is the call it belongs to — which the type name does not carry and the record itself cannot know.
+    /// <summary>
+    ///     A request or query record is synthesized from an operation rather than declared as a component, so the fact
+    ///     worth stating is the call it belongs to — which the type name does not carry and the record itself cannot
+    ///     know.
+    /// </summary>
     private static Dictionary<string, string> RecordOriginsFromOperations(ParsedApi api)
     {
         var origins = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -649,11 +656,13 @@ public static class ClientEmitter
     ///     Emits an action. A GET (<c>…/versions/{revision}/access</c>): every non-region path token becomes a
     ///     parameter in path order, the query parameters the schema declares become a typed record between those and
     ///     the region, region trails as the usual optional scope-defaulted argument, and the response deserializes to
-    ///     the action's own response record (null on 404). A query record the schema marks required is emitted
-    ///     without a default — an action that names its target through the query string cannot be called without
-    ///     naming it. A POST or PATCH sends its typed request record (scope-filled and validated exactly as a CRUD
-    ///     create's), or an empty object when it declares no body, to the path itself.
+    ///     the action's own response record (null on 404). A query record the schema marks required is emitted without
+    ///     a default — an action that names its target through the query string cannot be called without naming it.
     /// </summary>
+    /// <remarks>
+    ///     A POST or PATCH sends its typed request record (scope-filled and validated exactly as a CRUD create's), or
+    ///     an empty object when it declares no body, to the path itself.
+    /// </remarks>
     private static string EmitActionMethod(
         ParsedActionOperation action,
         string apiVersion,
@@ -829,10 +838,12 @@ public static class ClientEmitter
         );
     }
 
-    // Everything an emitted method needs to address one path: its region/zone scope and the parent-resource id
-    // tokens it takes as leading parameters. A sub-resource's path carries its parent's id
-    // ("secrets/{secret_id}/versions"); each such token becomes a method parameter that the interpolated path
-    // literal binds by its camelCase name.
+    /// <summary>
+    ///     Everything an emitted method needs to address one path: its region/zone scope and the parent-resource id
+    ///     tokens it takes as leading parameters. A sub-resource's path carries its parent's id
+    ///     ("secrets/{secret_id}/versions"); each such token becomes a method parameter that the interpolated path
+    ///     literal binds by its camelCase name.
+    /// </summary>
     private static PathContext ResolvePathContext(string path)
     {
         var scope = ResolveScope(path);
@@ -870,14 +881,19 @@ public static class ClientEmitter
         return new PathContext(path, scope, parentParameters, parameterList);
     }
 
-    // Scaleway resources are region-scoped, zone-scoped, or organization-global (IAM). The scope parameter (if any)
-    // matches the path token so the interpolated base path binds it; the transport's region argument is unused for
-    // zonal/global resources but still required, so it gets the zone parameter or an empty string respectively.
-    // Region/zone is a trailing optional argument falling back to the client scope's default — an explicit
-    // argument always wins, and a raw client (no scope) must pass one.
-    // A path is interpolated whenever it carries any placeholder, not only a region or zone one: a global service
-    // still names its parent ids that way (IAM's "groups/{group_id}/members"), and those bind exactly as region
-    // does. A path with no placeholder at all stays a plain literal.
+    /// <summary>
+    ///     Scaleway resources are region-scoped, zone-scoped, or organization-global (IAM). The scope parameter (if
+    ///     any) matches the path token so the interpolated base path binds it; the transport's region argument is
+    ///     unused for zonal/global resources but still required, so it gets the zone parameter or an empty string
+    ///     respectively.
+    /// </summary>
+    /// <remarks>
+    ///     Region/zone is a trailing optional argument falling back to the client scope's default — an explicit
+    ///     argument always wins, and a raw client (no scope) must pass one. A path is interpolated whenever it carries
+    ///     any placeholder, not only a region or zone one: a global service still names its parent ids that way (IAM's
+    ///     "groups/{group_id}/members"), and those bind exactly as region does. A path with no placeholder at all stays
+    ///     a plain literal.
+    /// </remarks>
     private static (string? Parameter, string TransportArgument, string PathLiteral) ResolveScope(string basePath)
     {
         if (basePath.Contains("{region}", StringComparison.Ordinal))
@@ -912,9 +928,11 @@ public static class ClientEmitter
             .ToList();
     }
 
-    // Documents each generated method with the Scaleway operation it maps to: operationId, HTTP verb + URL, and
-    // version — so the call is traceable to Scaleway's own docs/CLI without leaving the code. A deprecated
-    // operation additionally gets [Obsolete], which surfaces as a build warning at the call site.
+    /// <summary>
+    ///     Documents each generated method with the Scaleway operation it maps to: operationId, HTTP verb + URL, and
+    ///     version — so the call is traceable to Scaleway's own docs/CLI without leaving the code. A deprecated
+    ///     operation additionally gets [Obsolete], which surfaces as a build warning at the call site.
+    /// </summary>
     private static string EmitMethodDoc(
         ParsedOperation operation,
         string basePath,
@@ -959,12 +977,12 @@ public static class ClientEmitter
     ///     Emits a <c>&lt;param&gt;</c> for every parameter of a generated method, in signature order. Each states
     ///     something the declaration does not — which path segment an id binds, that a region falls back to the
     ///     client's scope, that an unset query property is omitted — never a restatement of the parameter's name.
-    ///     <para>
-    ///         Completeness stops being a convention once XML documentation is generated: CS1573 fires for a
-    ///         parameter left undocumented while its siblings are documented, and CS1572 for a tag naming a
-    ///         parameter that does not exist. The docs cannot drift from the signature without the build saying so.
-    ///     </para>
     /// </summary>
+    /// <remarks>
+    ///     Completeness stops being a convention once XML documentation is generated: CS1573 fires for a parameter left
+    ///     undocumented while its siblings are documented, and CS1572 for a tag naming a parameter that does not exist.
+    ///     The docs cannot drift from the signature without the build saying so.
+    /// </remarks>
     private static void AppendParameterDocs(StringBuilder builder, IEnumerable<(string Name, string Description)> parameters)
     {
         foreach (var (name, description) in parameters)
@@ -1020,8 +1038,11 @@ public static class ClientEmitter
         docs.Add(("cancellationToken", "Passed to the underlying HTTP request."));
     }
 
-    // A parent-id parameter exists because the path names its collection under another resource. Naming the segment
-    // it fills is the fact the parameter name does not carry — "clusterId" does not say it binds "{cluster_id}".
+    /// <summary>
+    ///     A parent-id parameter exists because the path names its collection under another resource. Naming the
+    ///     segment it fills is the fact the parameter name does not carry — "clusterId" does not say it binds
+    ///     "{cluster_id}".
+    /// </summary>
     private static List<(string Name, string Description)> ParentParameterDocs(List<(string Token, string Parameter)> parentParameters)
     {
         return parentParameters.Select(parent => (parent.Parameter, $"Binds the <c>{{{parent.Token}}}</c> segment of the path.")).ToList();
@@ -1032,7 +1053,9 @@ public static class ClientEmitter
         return $"Scaleway ID of the {resourceName} to address. The transport appends it to <c>{XmlEscape(basePath)}</c>.";
     }
 
-    // Which scope fields each request/query record declares, so a method can fill them before sending.
+    /// <summary>
+    ///     Which scope fields each request/query record declares, so a method can fill them before sending.
+    /// </summary>
     private static Dictionary<string, (bool Project, bool Organization)> ScopeKindsByRecord(ParsedApi api)
     {
         var kinds = new Dictionary<string, (bool, bool)>(StringComparer.Ordinal);
@@ -1050,8 +1073,11 @@ public static class ClientEmitter
         return kinds;
     }
 
-    // Applies the client's scope to a request variable. Order matters for the ProjectIdentifier pair: fill project
-    // first so the organization fill sees it and no-ops, keeping the mutually-exclusive fields from both being set.
+    /// <summary>
+    ///     Applies the client's scope to a request variable. Order matters for the ProjectIdentifier pair: fill project
+    ///     first so the organization fill sees it and no-ops, keeping the mutually-exclusive fields from both being
+    ///     set.
+    /// </summary>
     private static string EmitScopeFill(string variable, string recordName, Dictionary<string, (bool Project, bool Organization)> scopeKinds, string indent)
     {
         if (!scopeKinds.TryGetValue(recordName, out var kind))

@@ -80,7 +80,7 @@ public static class TenantUserMcpServer
         return Results.StatusCode(StatusCodes.Status405MethodNotAllowed);
     }
 
-    // The refresh scope is left out: it says nothing about what a client may do with the resource.
+    /// <summary>The refresh scope is left out: it says nothing about what a client may do with the resource.</summary>
     private static IResult DescribeProtectedResource(IConfiguration configuration)
     {
         return Results.Json(new

@@ -242,8 +242,10 @@ public static class StaffIdentityProvider
         );
     }
 
-    // Deployed environments sign with the Terraform-generated key every replica shares (and clients cache through the
-    // JWKS endpoint). Local development, which has none, signs with a key that lives as long as the process.
+    /// <summary>
+    ///     Deployed environments sign with the Terraform-generated key every replica shares (and clients cache through
+    ///     the JWKS endpoint). Local development, which has none, signs with a key that lives as long as the process.
+    /// </summary>
     private static RsaSecurityKey LoadSigningKey(IConfiguration configuration)
     {
         var rsa = RSA.Create(2048);

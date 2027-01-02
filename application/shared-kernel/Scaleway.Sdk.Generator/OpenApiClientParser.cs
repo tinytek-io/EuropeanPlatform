@@ -130,8 +130,10 @@ public static class OpenApiClientParser
         return resolved?.Prefix ?? basePath;
     }
 
-    // The id segment must be a template token: a literal segment would be overwritten by the caller's id at
-    // request time, which is the same defect in a different disguise.
+    /// <summary>
+    ///     The id segment must be a template token: a literal segment would be overwritten by the caller's id at
+    ///     request time, which is the same defect in a different disguise.
+    /// </summary>
     private static bool TryTrimIdSegment(string itemPath, out string prefix)
     {
         prefix = "";
@@ -151,9 +153,11 @@ public static class OpenApiClientParser
         return true;
     }
 
-    // Declared actions are found by exact operationId. A declaration that doesn't resolve to a supported shape
-    // (present; a body-less GET, or a POST/PATCH whose body is absent or an inline object; a typed response) throws:
-    // the declaration is a promise the schema must keep.
+    /// <summary>
+    ///     Declared actions are found by exact operationId. A declaration that doesn't resolve to a supported shape
+    ///     (present; a body-less GET, or a POST/PATCH whose body is absent or an inline object; a typed response)
+    ///     throws: the declaration is a promise the schema must keep.
+    /// </summary>
     private static List<ParsedActionOperation> ParseActions(JsonElement root, string[] actionOperations, RecordResolver resolver, List<ParsedRecord> queryRecords)
     {
         var actions = new List<ParsedActionOperation>();
@@ -240,10 +244,12 @@ public static class OpenApiClientParser
                );
     }
 
-    // A List's query parameters (order_by, page, filters) — and an action's, which may instead be what names the
-    // target — become a typed request record: one field per `in: query` parameter, with the same enum/scalar
-    // resolution a body field gets. Path parameters (region/zone) are handled by the transport, so they're skipped
-    // here. Returns null when there are no query parameters.
+    /// <summary>
+    ///     A List's query parameters (order_by, page, filters) — and an action's, which may instead be what names the
+    ///     target — become a typed request record: one field per `in: query` parameter, with the same enum/scalar
+    ///     resolution a body field gets. Path parameters (region/zone) are handled by the transport, so they're skipped
+    ///     here. Returns null when there are no query parameters.
+    /// </summary>
     private static string? ReadQueryRecord(JsonElement operation, string operationId, RecordResolver resolver, List<ParsedRecord> queryRecords)
     {
         if (!operation.TryGetProperty("parameters", out var parameters))
@@ -331,7 +337,10 @@ public static class OpenApiClientParser
         return formatted.ToString();
     }
 
-    // Scaleway names operations "<Verb><Resource>" ("CreateContainer") and lists "List<Plural>" ("ListPolicies").
+    /// <summary>
+    ///     Scaleway names operations "&lt;Verb&gt;&lt;Resource&gt;" ("CreateContainer") and lists "List&lt;Plural&gt;"
+    ///     ("ListPolicies").
+    /// </summary>
     private static bool TryMatchOperation(string operationId, string singular, string plural, out ApiOperationKind kind)
     {
         kind = default;
@@ -377,8 +386,11 @@ public static class OpenApiClientParser
         return requestName;
     }
 
-    // Create/Get/Update/Delete return the resource DTO; List returns a "{ <plural>: [DTO], total_count }" wrapper —
-    // the transport unwraps to the array, so the generated method deals in the element DTO, not the wrapper.
+    /// <summary>
+    ///     Create/Get/Update/Delete return the resource DTO; List returns a "{ &lt;plural&gt;: [DTO], total_count }"
+    ///     wrapper — the transport unwraps to the array, so the generated method deals in the element DTO, not the
+    ///     wrapper.
+    /// </summary>
     private static string? ReadResponseType(JsonElement operation, RecordResolver resolver)
     {
         var name = ReadResponseComponent(operation);
@@ -393,10 +405,12 @@ public static class OpenApiClientParser
         return name;
     }
 
-    // An action is sent with the transport's plain GET or POST, which returns the body as Scaleway sends it, so its
-    // response is the declared component even when that is a list wrapper (ListOfferSubscriptions answers
-    // "{ offer_subscriptions: [...], total_count }"). Unwrapping it as a List does would deserialize the wrapper into
-    // its element type and silently yield an empty record.
+    /// <summary>
+    ///     An action is sent with the transport's plain GET or POST, which returns the body as Scaleway sends it, so
+    ///     its response is the declared component even when that is a list wrapper (ListOfferSubscriptions answers "{
+    ///     offer_subscriptions: [...], total_count }"). Unwrapping it as a List does would deserialize the wrapper into
+    ///     its element type and silently yield an empty record.
+    /// </summary>
     private static string? ReadActionResponseType(JsonElement operation, RecordResolver resolver)
     {
         var name = ReadResponseComponent(operation);
@@ -406,7 +420,9 @@ public static class OpenApiClientParser
         return name;
     }
 
-    // The short name of the component a 2xx JSON response references, or null when it references none.
+    /// <summary>
+    ///     The short name of the component a 2xx JSON response references, or null when it references none.
+    /// </summary>
     private static string? ReadResponseComponent(JsonElement operation)
     {
         if (!operation.TryGetProperty("responses", out var responses))
@@ -431,7 +447,9 @@ public static class OpenApiClientParser
         return found && schema.TryGetProperty("$ref", out var refElement) ? ShortName(refElement.GetString()!) : null;
     }
 
-    // YamlDotNet's JSON-compatible serializer renders YAML booleans as strings, so a raw GetBoolean() throws.
+    /// <summary>
+    ///     YamlDotNet's JSON-compatible serializer renders YAML booleans as strings, so a raw GetBoolean() throws.
+    /// </summary>
     private static bool ReadBool(JsonElement element, string propertyName)
     {
         if (!element.TryGetProperty(propertyName, out var value))
@@ -450,9 +468,9 @@ public static class OpenApiClientParser
     /// <summary>
     ///     The name a component is known by in generated code: everything after its API version segment, so a nested
     ///     component keeps its parent (<c>scaleway.transactional_email.v1alpha1.Domain.Status</c> is
-    ///     <c>DomainStatus</c>). Taking only the last segment made <c>Domain.Status</c> and <c>Email.Status</c> one
-    ///     <c>Status</c>, and every reference to the domain's status resolved to the email statuses. A component without
-    ///     a version segment (<c>google.protobuf.StringValue</c>) keeps its last segment.
+    ///     <c>DomainStatus</c>). The parent is what keeps <c>Domain.Status</c> and <c>Email.Status</c> two types
+    ///     instead of one <c>Status</c>. A component without a version segment
+    ///     (<c>google.protobuf.StringValue</c>) keeps its last segment.
     /// </summary>
     internal static string ShortName(string reference)
     {

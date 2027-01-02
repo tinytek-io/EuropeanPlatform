@@ -130,8 +130,10 @@ public sealed class GetUserFeatureFlagsHandler(IFeatureFlagRepository featureFla
         return RolloutBucketHasher.IsInRolloutBucketRange(rolloutBucket, baseRow.BucketStart.Value, baseRow.BucketEnd.Value);
     }
 
-    // Pins are unconditional and bypass the rollout, so AlwaysOn → 0 (always included) and
-    // NeverOn → null (never included by rollout). Without a pin we fall back to the per-key threshold.
+    /// <summary>
+    ///     Pins are unconditional and bypass the rollout, so AlwaysOn → 0 (always included) and NeverOn → null (never
+    ///     included by rollout). Without a pin we fall back to the per-key threshold.
+    /// </summary>
     private static int? ComputeInclusionThresholdPercentage(FeatureFlagDefinition definition, int rolloutBucket, AbInclusionPin? abInclusionPin)
     {
         if (!definition.IsAbTestEligible) return null;

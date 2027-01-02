@@ -16,7 +16,9 @@ namespace SharedKernel.Integrations.Email;
 /// </remarks>
 public sealed class ScalewayTransactionalEmailClient(HttpClient httpClient, ILogger<ScalewayTransactionalEmailClient> logger) : IEmailClient
 {
-    // Provider incidents last hours rather than seconds, so a sooner retry would only be refused again.
+    /// <summary>
+    ///     Provider incidents last hours rather than seconds, so a sooner retry would only be refused again.
+    /// </summary>
     private static readonly TimeSpan RecipientDomainRetryAfter = TimeSpan.FromMinutes(15);
 
     private readonly string _projectId = Environment.GetEnvironmentVariable("SCW_DEFAULT_PROJECT_ID")

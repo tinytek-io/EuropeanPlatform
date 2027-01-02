@@ -27,6 +27,9 @@ public sealed record ParsedApi(
 ///     a body (StartJobDefinition, UpdateOfferSubscription), whose body becomes a typed request record exactly as a
 ///     CRUD create's does. The parser fails loudly on anything else.
 /// </summary>
+/// <param name="OperationId">Scaleway's <c>operationId</c>, which the generated method is named after.</param>
+/// <param name="PathTemplate">The path as the schema writes it, without its leading slash and with its <c>{tokens}</c>.</param>
+/// <param name="ResponseTypeName">The C# type the response deserializes to.</param>
 /// <param name="QueryRecordName">
 ///     The typed query record the action's <c>in: query</c> parameters resolve to, or <c>null</c> when it declares
 ///     none. Same record shape a List gets, so a scoped client fills <c>project_id</c> here too.
@@ -36,6 +39,8 @@ public sealed record ParsedApi(
 ///     default, so a caller cannot omit the parameters that name the target — the shape of
 ///     <c>AccessSecretVersionByPath</c>.
 /// </param>
+/// <param name="Summary">The operation's <c>summary</c> in the schema, emitted as the method's documentation.</param>
+/// <param name="Deprecated">Whether the schema marks the operation <c>deprecated</c>.</param>
 /// <param name="HttpMethod"><c>GET</c>, <c>POST</c> or <c>PATCH</c>, upper-case.</param>
 /// <param name="RequestRecordName">
 ///     The typed record a POST or PATCH body resolves to, or <c>null</c> for a body-less GET or an empty-body POST.
@@ -63,6 +68,8 @@ public sealed record ParsedDroppedField(string RecordName, string FieldName, str
 ///     A resource (e.g. Container, Namespace) and the CRUD operations available on it. <c>Plural</c> is the
 ///     operation/method plural (e.g. Policies, APIKeys) — Scaleway's plurals are irregular, so they're passed in.
 /// </summary>
+/// <param name="Name">The singular name (Container), as the operation ids spell it.</param>
+/// <param name="Plural">The plural the List operation id uses (Policies, APIKeys).</param>
 /// <param name="BasePath">The collection path List and Create address.</param>
 /// <param name="ItemPath">
 ///     The prefix Get/Update/Delete address, which the transport completes with <c>/{id}</c>. Usually identical to
@@ -70,6 +77,7 @@ public sealed record ParsedDroppedField(string RecordName, string FieldName, str
 ///     item flat — Kapsule lists pools at <c>/clusters/{cluster_id}/pools</c> and fetches one at
 ///     <c>/pools/{pool_id}</c>. Derived from the item operations' own paths rather than assumed.
 /// </param>
+/// <param name="Operations">The CRUD operations the schema declares for the resource.</param>
 public sealed record ParsedResourceGroup(string Name, string Plural, string BasePath, string ItemPath, List<ParsedOperation> Operations);
 
 public sealed record ParsedOperation(
@@ -92,6 +100,8 @@ public enum ApiOperationKind
 }
 
 /// <summary>A generated request/response record: a C# <c>record</c> with one <see cref="ParsedRecordField" /> per field.</summary>
+/// <param name="Name">The C# name of the record.</param>
+/// <param name="Fields">The fields the generator could type; a field it could not is a <see cref="ParsedDroppedField" />.</param>
 /// <param name="Description">
 ///     The component schema's own <c>description</c>, emitted as the record's <c>&lt;summary&gt;</c>. Often
 ///     <c>null</c> — Scaleway documents properties far more consistently than the components that hold them

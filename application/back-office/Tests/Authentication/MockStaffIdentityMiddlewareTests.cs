@@ -214,9 +214,11 @@ public sealed class MockStaffIdentityMiddlewareTests
         context.Response.Headers.Location.ToString().Should().Be("/login?returnPath=%2F");
     }
 
-    // A minimal pipeline host — configuration (optionally with a fully configured OIDC provider),
-    // a development environment, and a terminal handler — invoked on the login path, enough to
-    // observe whether UseMockStaffIdentityWhenEnabled registered the mock selector.
+    /// <summary>
+    ///     A minimal pipeline host — configuration (optionally with a fully configured OIDC provider), a development
+    ///     environment, and a terminal handler — invoked on the login path, enough to observe whether
+    ///     UseMockStaffIdentityWhenEnabled registered the mock selector.
+    /// </summary>
     private static (RequestDelegate Pipeline, HttpContext Context) BuildPipeline(bool staffSignInConfigured)
     {
         var settings = new Dictionary<string, string?>

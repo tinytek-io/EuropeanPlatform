@@ -41,9 +41,11 @@ public sealed class ScalewaySecretManagerConfigurationProvider : ConfigurationPr
         _httpClient.Dispose();
     }
 
-    // The startup load fails loud: a workload that cannot read its secrets (a wrong key, a missing
-    // SecretManagerReadOnly permission or path condition, an API outage) must crash-loop visibly
-    // rather than start on placeholder values and fail per request later.
+    /// <summary>
+    ///     The startup load fails loud: a workload that cannot read its secrets (a wrong key, a missing
+    ///     SecretManagerReadOnly permission or path condition, an API outage) must crash-loop visibly rather than start
+    ///     on placeholder values and fail per request later.
+    /// </summary>
     public override void Load()
     {
         Data = ReadSecretsAsync().GetAwaiter().GetResult();
@@ -54,9 +56,11 @@ public sealed class ScalewaySecretManagerConfigurationProvider : ConfigurationPr
         }
     }
 
-    // The timer fires on its interval regardless of how long the previous refresh took, and an
-    // exception on a timer thread is an unobserved task failure. Overlapping refreshes are skipped,
-    // a failed refresh keeps the previous snapshot, and listeners are only notified of real changes.
+    /// <summary>
+    ///     The timer fires on its interval regardless of how long the previous refresh took, and an exception on a
+    ///     timer thread is an unobserved task failure. Overlapping refreshes are skipped, a failed refresh keeps the
+    ///     previous snapshot, and listeners are only notified of real changes.
+    /// </summary>
     private async Task RefreshAsync()
     {
         if (Interlocked.CompareExchange(ref _refreshInProgress, 1, 0) == 1)
@@ -111,8 +115,10 @@ public sealed class ScalewaySecretManagerConfigurationProvider : ConfigurationPr
         return secrets.Select(secret => new SecretSummary(secret.Id!, secret.Name!));
     }
 
-    // A secret without an enabled version (deliberately disabled) answers 404, which the SDK
-    // returns as null: the value is left out. Any other failure propagates.
+    /// <summary>
+    ///     A secret without an enabled version (deliberately disabled) answers 404, which the SDK returns as null: the
+    ///     value is left out. Any other failure propagates.
+    /// </summary>
     private async Task<string?> AccessSecretValueAsync(SecretSummary secret)
     {
         var response = await _secretApi.AccessSecretVersionAsync(secret.Id, "latest_enabled", _region);

@@ -43,13 +43,15 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>, ITenantScopedE
 
     /// <summary>
     ///     The ex-VAT price the subscription will charge after the scheduled downgrade activates at
-    ///     <see cref="CurrentPeriodEnd" />. ALWAYS ex-VAT: MRR is revenue accounting, VAT is collected
-    ///     on behalf of tax authorities and never our revenue, so every internal recurring-revenue
-    ///     number is net-of-tax. Sourced from the price catalog at sync time; the catalog itself
-    ///     normalizes from Stripe's inc-VAT listed amount when <c>tax_behavior=inclusive</c>. Null
-    ///     when no downgrade is scheduled. The inc-VAT customer-facing amount only appears in
-    ///     <see cref="PaymentTransaction" /> for invoice display.
+    ///     <see cref="CurrentPeriodEnd" />. ALWAYS ex-VAT: MRR is revenue accounting, VAT is collected on behalf of tax
+    ///     authorities and never our revenue, so every internal recurring-revenue number is net-of-tax. Sourced from
+    ///     the price catalog at sync time; the catalog itself normalizes from Stripe's inc-VAT listed amount when
+    ///     <c>tax_behavior=inclusive</c>.
     /// </summary>
+    /// <remarks>
+    ///     Null when no downgrade is scheduled. The inc-VAT customer-facing amount only appears in
+    ///     <see cref="PaymentTransaction" /> for invoice display.
+    /// </remarks>
     public decimal? ScheduledPriceAmount { get; private set; }
 
     public StripeCustomerId? StripeCustomerId { get; private set; }
@@ -57,15 +59,16 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>, ITenantScopedE
     public StripeSubscriptionId? StripeSubscriptionId { get; private set; }
 
     /// <summary>
-    ///     The ex-VAT price the subscription currently charges per <see cref="CurrentPeriodEnd" />.
-    ///     ALWAYS ex-VAT: MRR is revenue accounting, VAT is collected on behalf of tax authorities and
-    ///     never our revenue, so every internal recurring-revenue number is net-of-tax. The real Stripe
-    ///     client normalizes from <c>price.unit_amount</c> based on <c>price.tax_behavior</c> — for
-    ///     <c>inclusive</c> prices it subtracts the VAT component before persisting; for
-    ///     <c>exclusive</c> it stores the listed amount unchanged. Null on Basis plans and brand-new
-    ///     tenants. The inc-VAT customer-facing amount only appears in <see cref="PaymentTransaction" />
-    ///     for invoice display.
+    ///     The ex-VAT price the subscription currently charges per <see cref="CurrentPeriodEnd" />. ALWAYS ex-VAT: MRR
+    ///     is revenue accounting, VAT is collected on behalf of tax authorities and never our revenue, so every
+    ///     internal recurring-revenue number is net-of-tax. The real Stripe client normalizes from
+    ///     <c>price.unit_amount</c> based on <c>price.tax_behavior</c> — for <c>inclusive</c> prices it subtracts the
+    ///     VAT component before persisting; for <c>exclusive</c> it stores the listed amount unchanged.
     /// </summary>
+    /// <remarks>
+    ///     Null on Basis plans and brand-new tenants. The inc-VAT customer-facing amount only appears in
+    ///     <see cref="PaymentTransaction" /> for invoice display.
+    /// </remarks>
     public decimal? CurrentPriceAmount { get; private set; }
 
     public string? CurrentPriceCurrency { get; private set; }
@@ -81,23 +84,27 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>, ITenantScopedE
     public string? CancellationFeedback { get; private set; }
 
     /// <summary>
-    ///     Denormalized cache of <c>MIN(occurred_at)</c> across every <c>SubscriptionCreated</c> BillingEvent
-    ///     for this tenant. The BillingEvent log is the source of truth; this column exists so paginated reads
-    ///     don't have to walk history. Mutated only via <see cref="AdvanceSubscribedSinceBackwardFromBillingEvent" />,
-    ///     which is monotonic-backward — a late-arriving recovered event can rewind it earlier, but lifecycle
-    ///     transitions (cancel, expire, reactivate on a brand-new Stripe subscription) never move it forward.
-    ///     Null when no <c>SubscriptionCreated</c> event has yet been emitted for the tenant.
+    ///     Denormalized cache of <c>MIN(occurred_at)</c> across every <c>SubscriptionCreated</c> BillingEvent for this
+    ///     tenant. The BillingEvent log is the source of truth; this column exists so paginated reads don't have to
+    ///     walk history. Mutated only via <see cref="AdvanceSubscribedSinceBackwardFromBillingEvent" />, which is
+    ///     monotonic-backward — a late-arriving recovered event can rewind it earlier, but lifecycle transitions
+    ///     (cancel, expire, reactivate on a brand-new Stripe subscription) never move it forward.
     /// </summary>
+    /// <remarks>
+    ///     Null when no <c>SubscriptionCreated</c> event has yet been emitted for the tenant.
+    /// </remarks>
     public DateTimeOffset? SubscribedSince { get; private set; }
 
     /// <summary>
     ///     The <c>Event.Created</c> of the most recent Stripe event applied to this subscription via the
-    ///     events.list-driven hot path. Used as the <c>created.gte</c> anchor on the next sync so we only
-    ///     fetch events Stripe has produced since we were last in sync. Stripe retains events for 30 days
-    ///     (see https://docs.stripe.com/api/events); the background sweeper re-syncs every active customer
-    ///     well within that window so this anchor never falls out of range. Null on subscriptions that
-    ///     have never been synced (e.g. fresh tenants on Basis).
+    ///     events.list-driven hot path. Used as the <c>created.gte</c> anchor on the next sync so we only fetch events
+    ///     Stripe has produced since we were last in sync. Stripe retains events for 30 days (see
+    ///     https://docs.stripe.com/api/events); the background sweeper re-syncs every active customer well within that
+    ///     window so this anchor never falls out of range.
     /// </summary>
+    /// <remarks>
+    ///     Null on subscriptions that have never been synced (e.g. fresh tenants on Basis).
+    /// </remarks>
     public DateTimeOffset? LastSyncedStripeEventCreatedAt { get; private set; }
 
     public ImmutableArray<PaymentTransaction> PaymentTransactions { get; private set; }
@@ -189,10 +196,14 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>, ITenantScopedE
         PaymentMethod = paymentMethod;
     }
 
-    // ENTITLEMENT POLICY: Failed payments do NOT immediately revoke plan-tier entitlements.
-    // Stripe Smart Retries handle recovery during the dunning window (typically ~3 weeks).
-    // If all retries fail, Stripe cancels the subscription server-side and subscriptionSuspended
-    // flips Plan to Basis. During the retry window the customer keeps premium features by design.
+    /// <summary>
+    ///     ENTITLEMENT POLICY: Failed payments do NOT immediately revoke plan-tier entitlements.
+    /// </summary>
+    /// <remarks>
+    ///     Stripe Smart Retries handle recovery during the dunning window (typically ~3 weeks). If all retries fail,
+    ///     Stripe cancels the subscription server-side and subscriptionSuspended flips Plan to Basis. During the retry
+    ///     window the customer keeps premium features by design.
+    /// </remarks>
     public void SetPaymentFailed(DateTimeOffset failedAt)
     {
         FirstPaymentFailedAt = failedAt;

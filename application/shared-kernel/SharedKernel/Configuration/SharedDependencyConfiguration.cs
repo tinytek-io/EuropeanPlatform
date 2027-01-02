@@ -23,7 +23,7 @@ namespace SharedKernel.Configuration;
 
 public static class SharedDependencyConfiguration
 {
-    // Ensure that enums are serialized as strings and use CamelCase
+    /// <summary>Enums are serialized as strings with their member names, and property names use camelCase.</summary>
     public static readonly JsonSerializerOptions DefaultJsonSerializerOptions = new()
     {
         Converters = { new JsonStringEnumConverter() },
@@ -64,8 +64,10 @@ public static class SharedDependencyConfiguration
                 .RegisterRepositories(assemblies);
         }
 
-        // Database-less variant for BFF-style systems (the back-office calls other systems'
-        // internal APIs instead of owning a database): everything except the persistence helpers.
+        /// <summary>
+        ///     Database-less variant for BFF-style systems (the back-office calls other systems' internal APIs instead
+        ///     of owning a database): everything except the persistence helpers.
+        /// </summary>
         public IServiceCollection AddSharedServices(Assembly[] assemblies)
         {
             services.AddHttpContextAccessor();

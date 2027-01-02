@@ -97,9 +97,11 @@ public sealed class MockStaffIdentityMiddleware(RequestDelegate next)
         context.Response.Redirect(redirect);
     }
 
-    // Returns a guaranteed safe in-app redirect target. Anything that is not a single-leading-slash
-    // relative path (rejecting protocol-relative "//", schemes, traversal, backslashes, etc.) falls back
-    // to "/", so the redirect callers below cannot send the browser to an attacker-controlled URL.
+    /// <summary>
+    ///     Returns a guaranteed safe in-app redirect target. Anything that is not a single-leading-slash relative path
+    ///     (rejecting protocol-relative "//", schemes, traversal, backslashes, etc.) falls back to "/", so the redirect
+    ///     callers below cannot send the browser to an attacker-controlled URL.
+    /// </summary>
     private static string SafeRelativeRedirect(string candidate)
     {
         if (string.IsNullOrEmpty(candidate)) return "/";
@@ -112,11 +114,12 @@ public sealed class MockStaffIdentityMiddleware(RequestDelegate next)
 
 public static class MockStaffIdentityMiddlewareExtensions
 {
-    // The single decision for whether the mock identity selector is active. The real staff sign-in
-    // (a configured staff identity file) always wins: the mock would otherwise intercept the login
-    // path, offering a bypass around the real sign-in. Otherwise it is on during local development,
-    // and MockStaffIdentity:Enabled turns it on explicitly for other environments; it must NEVER be
-    // enabled in production.
+    /// <summary>
+    ///     The single decision for whether the mock identity selector is active. The real staff sign-in (a configured
+    ///     staff identity file) always wins: the mock would otherwise intercept the login path, offering a bypass
+    ///     around the real sign-in. Otherwise it is on during local development, and MockStaffIdentity:Enabled turns it
+    ///     on explicitly for other environments; it must NEVER be enabled in production.
+    /// </summary>
     public static bool IsMockStaffIdentityEnabled(IConfiguration configuration, IHostEnvironment environment)
     {
         if (configuration.IsStaffSignInEnabled()) return false;

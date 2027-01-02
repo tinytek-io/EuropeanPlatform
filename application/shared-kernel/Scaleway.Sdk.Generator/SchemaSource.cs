@@ -20,16 +20,20 @@ public static class SchemaSource
         return groups.Length == 0 ? null : OpenApiClientParser.Parse(service, YamlToJson(yaml), groups, ClientActionOperations(service));
     }
 
-    // Scaleway publishes each schema as YAML; the parser walks it with System.Text.Json. YamlDotNet's
-    // JSON-compatible serializer re-emits the parsed YAML graph as valid JSON, so no converter is checked in.
+    /// <summary>
+    ///     Scaleway publishes each schema as YAML; the parser walks it with System.Text.Json. YamlDotNet's
+    ///     JSON-compatible serializer re-emits the parsed YAML graph as valid JSON, so no converter is checked in.
+    /// </summary>
     public static string YamlToJson(string yaml)
     {
         var yamlObject = new DeserializerBuilder().Build().Deserialize<object>(yaml);
         return new SerializerBuilder().JsonCompatible().Build().Serialize(yamlObject);
     }
 
-    // Maps a checked-in schema's doc slug to the ServiceCatalog service name (the short scaleway-sdk name the
-    // emitter's category/prefix scheme is keyed on), e.g. serverless-containers -> container.
+    /// <summary>
+    ///     Maps a checked-in schema's doc slug to the ServiceCatalog service name (the short scaleway-sdk name the
+    ///     emitter's category/prefix scheme is keyed on), e.g. serverless-containers -&gt; container.
+    /// </summary>
     public static string ServiceForSlug(string slug)
     {
         return slug switch
@@ -51,8 +55,10 @@ public static class SchemaSource
         };
     }
 
-    // The deploy-path resources to generate a typed client for, per service, as (Singular, Plural) — Scaleway's
-    // plurals are irregular (Policy → Policies, APIKey → APIKeys), so they're spelled out rather than derived.
+    /// <summary>
+    ///     The deploy-path resources to generate a typed client for, per service, as (Singular, Plural) — Scaleway's
+    ///     plurals are irregular (Policy → Policies, APIKey → APIKeys), so they're spelled out rather than derived.
+    /// </summary>
     public static (string Singular, string Plural)[] ClientResourceGroups(string service)
     {
         return service switch
@@ -139,13 +145,13 @@ public static class SchemaSource
     ///     Where a service's generated <c>*Api</c> hangs off the hand-written entry points, as it appears in the
     ///     manifest. Declared here rather than read from the SDK because the generator does not reference the package
     ///     it generates into — and because a manifest that is incomplete until a test fills it in is not an artifact
-    ///     the README can be rendered from. Nothing checks the declaration against the actual property, so a
-    ///     service whose entry point moves must be updated here too.
-    ///     <para>
-    ///         Throwing is deliberate: a service that generates a client nobody can reach is the breadth failure mode
-    ///         this guards against, so it fails generation rather than emitting an unreachable client.
-    ///     </para>
+    ///     the README can be rendered from. Nothing checks the declaration against the actual property, so a service
+    ///     whose entry point moves must be updated here too.
     /// </summary>
+    /// <remarks>
+    ///     Throwing is deliberate: a service that generates a client nobody can reach is the breadth failure mode this
+    ///     guards against, so it fails generation rather than emitting an unreachable client.
+    /// </remarks>
     public static (string Client, string Property) EntryPointFor(string service)
     {
         return service switch
@@ -180,14 +186,14 @@ public static class SchemaSource
 
     /// <summary>
     ///     How thoroughly each generated resource group has actually been checked, rendered into the manifest.
-    ///     <para>
-    ///         A tier is a claim about verification, never about intent, and the failure mode this manifest exists to
-    ///         stop is a coverage claim that drifts upward on its own. No test in this repository exercises a group's
-    ///         create, update and delete against a simulation, or its answers against live Scaleway, so every group is
-    ///         claimed at <see cref="ValidationTier.StructurallyConformant" />: the floor generation itself enforces.
-    ///         Raise a group only in the same change that adds the test which verifies it.
-    ///     </para>
     /// </summary>
+    /// <remarks>
+    ///     A tier is a claim about verification, never about intent, and the failure mode this manifest exists to stop
+    ///     is a coverage claim that drifts upward on its own. No test in this repository exercises a group's create,
+    ///     update and delete against a simulation, or its answers against live Scaleway, so every group is claimed at
+    ///     <see cref="ValidationTier.StructurallyConformant" />: the floor generation itself enforces. Raise a group
+    ///     only in the same change that adds the test which verifies it.
+    /// </remarks>
     /// <param name="service">The generator's service name.</param>
     /// <param name="resourceGroup">The resource group's singular name.</param>
     public static ValidationTier ValidationTierFor(string service, string resourceGroup)

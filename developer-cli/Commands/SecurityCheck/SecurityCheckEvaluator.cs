@@ -1,5 +1,4 @@
 // DeveloperCli.Tests compiles this file from outside its folder; the namespace matches its place in the CLI.
-// ReSharper disable once CheckNamespace
 
 namespace DeveloperCli.Commands.SecurityCheck;
 
@@ -33,9 +32,11 @@ public static class SecurityCheckEvaluator
         ];
     }
 
-    // Envoy routes by SNI, not by frontend, so a single frontend that accepts any source serves every hostname
-    // without the WAF. Every frontend on the gateway LB must therefore refuse everything but Edge Services before
-    // any other rule applies: its first ACL denies unless the source is an Edge Services IP.
+    /// <summary>
+    ///     Envoy routes by SNI, not by frontend, so a single frontend that accepts any source serves every hostname
+    ///     without the WAF. Every frontend on the gateway LB must therefore refuse everything but Edge Services before
+    ///     any other rule applies: its first ACL denies unless the source is an Edge Services IP.
+    /// </summary>
     private static SecurityCheckResult CheckGatewayFrontendsAreEdgeOnly(SecurityInventory inventory)
     {
         if (inventory.LoadBalancers.All(loadBalancer => loadBalancer.Id != inventory.GatewayLoadBalancerId))
@@ -59,7 +60,7 @@ public static class SecurityCheckEvaluator
         return firstAcl is { ActionType: DenyAction, MatchesEdgeServices: true, Invert: true, IpSubnets.Length: 0 };
     }
 
-    // Any other public LB in the project is an entry point the edge does not front.
+    /// <summary>Any other public LB in the project is an entry point the edge does not front.</summary>
     private static SecurityCheckResult CheckOnlyGatewayLoadBalancerIsPublic(SecurityInventory inventory)
     {
         var findings = inventory.LoadBalancers
@@ -70,8 +71,11 @@ public static class SecurityCheckEvaluator
         return new SecurityCheckResult(OnlyGatewayLoadBalancerIsPublic, findings);
     }
 
-    // Every pipeline must block (not just log) with the managed ruleset, carry no exclusions the platform has not
-    // reviewed (none today; a reviewed exclusion changes this rule with it), and route all traffic through the WAF.
+    /// <summary>
+    ///     Every pipeline must block (not just log) with the managed ruleset, carry no exclusions the platform has not
+    ///     reviewed (none today; a reviewed exclusion changes this rule with it), and route all traffic through the
+    ///     WAF.
+    /// </summary>
     private static SecurityCheckResult CheckEdgeWafIsEnforced(SecurityInventory inventory)
     {
         if (inventory.EdgePipelines.Length == 0)

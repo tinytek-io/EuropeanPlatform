@@ -8,8 +8,10 @@ using SharedKernel.Persistence;
 
 namespace BackOffice.Features.Users;
 
-// Mirrors account's GetBackOfficeUsers contract (see the dashboard queries for the mirror rules),
-// including the query's normalization (Search is trimmed and lowercased).
+/// <summary>
+///     Mirrors account's GetBackOfficeUsers contract (see the dashboard queries for the mirror rules), including the
+///     query's normalization (Search is trimmed and lowercased).
+/// </summary>
 [PublicAPI]
 public sealed record GetBackOfficeUsersQuery(
     string? Search = null,

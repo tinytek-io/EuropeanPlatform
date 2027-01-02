@@ -159,8 +159,10 @@ internal sealed class ScalewayS3Client(ScalewayCredentialConfig credentials, Tim
         return request;
     }
 
-    // S3 errors are XML, not Scaleway's JSON shape; map the cases the provisioning paths act on and surface
-    // the rest with the S3 error code, mirroring how the JSON transport surfaces Scaleway's error type.
+    /// <summary>
+    ///     S3 errors are XML, not Scaleway's JSON shape; map the cases the provisioning paths act on and surface the
+    ///     rest with the S3 error code, mirroring how the JSON transport surfaces Scaleway's error type.
+    /// </summary>
     private static async Task EnsureS3SuccessAsync(HttpResponseMessage response, string operation, CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)

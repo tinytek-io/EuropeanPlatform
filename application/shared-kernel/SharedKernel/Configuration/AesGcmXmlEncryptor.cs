@@ -11,7 +11,7 @@ namespace SharedKernel.Configuration;
 ///     Encrypts Data Protection keyring elements with AES-256-GCM before they are persisted to Object Storage.
 ///     Without this the master keys serialize as plaintext XML, so anyone with read access to the bucket
 ///     holds the keys that antiforgery and OAuth state stand on. The key comes from Scaleway Secret Manager,
-///     so bucket access alone no longer yields usable key material.
+///     so bucket access alone does not yield usable key material.
 /// </summary>
 public sealed class AesGcmXmlEncryptor(DataProtectionEncryptionKey encryptionKey) : IXmlEncryptor
 {

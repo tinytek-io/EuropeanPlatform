@@ -16,26 +16,25 @@ public sealed record StripeEventId(string Value) : StronglyTypedString<StripeEve
 }
 
 /// <summary>
-///     A durable archive of every Stripe webhook payload we have observed for this account. Two roles:
-///     (1) inbox for two-phase webhook processing (Pending → Processed), and
-///     (2) authoritative source for replaying BillingEvents beyond Stripe's 30-day events.list retention
-///     (see https://docs.stripe.com/api/events).
-///     This table is INSERT-only. The <em>state machine columns</em> (<see cref="Status" />,
-///     <see cref="ProcessedAt" />, <see cref="Error" />, <see cref="TenantId" />,
-///     <see cref="StripeSubscriptionId" />) are mutable as the row progresses Pending → Processed (or
-///     Ignored / Failed). The <em>payload and payload-derived columns</em> (<see cref="Payload" />,
-///     <see cref="ApiVersion" />, <see cref="PayloadHash" />, <see cref="StripeCreatedAt" />,
-///     <see cref="RecoveredAt" />, <see cref="RecoverySource" />) are immutable after insert — written
-///     once at ingestion and never re-hashed, backfilled, or recomputed from the stored payload. Stripe
-///     owns the payload schema and is free to send null, omit fields, or change shape, so every
-///     payload-derived column is nullable and tolerant of null on read.
-///     Subsequent redeliveries of the same event id are deduplicated at insert time and never overwrite
-///     an existing row. If the same event id is observed with a different payload, it is logged as a
-///     forensic anomaly and the existing row is preserved unchanged.
-///     Hard rule: rows in this table are never updated (except for the state machine transitions noted
-///     above), deleted, or truncated. Schema changes use ALTER TABLE ADD/DROP COLUMN, never
-///     DROP/TRUNCATE/DELETE FROM.
+///     A durable archive of every Stripe webhook payload we have observed for this account. Two roles: (1) inbox for
+///     two-phase webhook processing (Pending → Processed), and (2) authoritative source for replaying BillingEvents
+///     beyond Stripe's 30-day events.list retention (see https://docs.stripe.com/api/events). This table is
+///     INSERT-only.
 /// </summary>
+/// <remarks>
+///     The <em>state machine columns</em> (<see cref="Status" />, <see cref="ProcessedAt" />, <see cref="Error" />,
+///     <see cref="TenantId" />, <see cref="StripeSubscriptionId" />) are mutable as the row progresses Pending →
+///     Processed (or Ignored / Failed). The <em>payload and payload-derived columns</em> (<see cref="Payload" />,
+///     <see cref="ApiVersion" />, <see cref="PayloadHash" />, <see cref="StripeCreatedAt" />,
+///     <see cref="RecoveredAt" />, <see cref="RecoverySource" />) are immutable after insert — written once at
+///     ingestion and never re-hashed, backfilled, or recomputed from the stored payload. Stripe owns the payload schema
+///     and is free to send null, omit fields, or change shape, so every payload-derived column is nullable and tolerant
+///     of null on read. Subsequent redeliveries of the same event id are deduplicated at insert time and never
+///     overwrite an existing row. If the same event id is observed with a different payload, it is logged as a forensic
+///     anomaly and the existing row is preserved unchanged. Hard rule: rows in this table are never updated (except for
+///     the state machine transitions noted above), deleted, or truncated. Schema changes use ALTER TABLE ADD/DROP
+///     COLUMN, never DROP/TRUNCATE/DELETE FROM.
+/// </remarks>
 public sealed class StripeEvent : AggregateRoot<StripeEventId>
 {
     private StripeEvent(StripeEventId id) : base(id)
@@ -61,12 +60,14 @@ public sealed class StripeEvent : AggregateRoot<StripeEventId>
     public string? Error { get; private set; }
 
     /// <summary>
-    ///     The Stripe API version active when Stripe created this event. Pinned at event creation time and
-    ///     never changes (see https://docs.stripe.com/api/events). The replayer uses this to dispatch to
-    ///     the correct <c>IStripeEventPayloadResolver</c> when the JSON shape changes between Stripe API
-    ///     versions. Nullable because Stripe owns the payload schema and may omit the field; readers fall
-    ///     back to the resolver's default behavior for unknown versions.
+    ///     The Stripe API version active when Stripe created this event. Pinned at event creation time and never
+    ///     changes (see https://docs.stripe.com/api/events). The replayer uses this to dispatch to the correct
+    ///     <c>IStripeEventPayloadResolver</c> when the JSON shape changes between Stripe API versions.
     /// </summary>
+    /// <remarks>
+    ///     Nullable because Stripe owns the payload schema and may omit the field; readers fall back to the resolver's
+    ///     default behavior for unknown versions.
+    /// </remarks>
     public string? ApiVersion { get; private set; }
 
     /// <summary>

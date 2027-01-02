@@ -10,9 +10,11 @@ namespace SharedKernel.Emails;
 
 public static class EmailRenderingConfiguration
 {
-    // Path segment under which email assets (images, fonts, etc.) referenced from rendered HTML
-    // are served. Templates author absolute URLs like {{publicUrl}}/emails/assets/logo.png so the
-    // same markup works in dev (localhost) and production (CDN/public host).
+    /// <summary>
+    ///     Path segment under which email assets (images, fonts, etc.) referenced from rendered HTML are served.
+    ///     Templates author absolute URLs like {{publicUrl}}/emails/assets/logo.png so the same markup works in dev
+    ///     (localhost) and production (CDN/public host).
+    /// </summary>
     public const string EmailStaticFilesRequestPath = "/emails/assets";
 
     private static string ResolveEmailsDistPath(string webAppProjectName)
@@ -54,15 +56,18 @@ public static class EmailRenderingConfiguration
 
     extension(IApplicationBuilder app)
     {
-        // `includePreviewArtifacts` controls whether the *.preview.html/.txt files are reachable.
-        // Those are dev-tooling renders (sample data, no secrets) consumed only by the back-office
-        // email preview page: served on the auth-gated back-office host, 404'd on the public host
-        // so they are not publicly fetchable by guessing the path.
-        //
-        // Preview artifacts keep an unsubstituted {{PublicUrl}} placeholder (the email build no
-        // longer bakes it). When previews are served it is resolved here to `appPublicUrl` -- the
-        // always-on public app host -- so the preview's logo and links point exactly where a real
-        // email loads them, with nothing email-related hosted on the back-office.
+        /// <summary>
+        ///     `includePreviewArtifacts` controls whether the *.preview.html/.txt files are reachable. Those are
+        ///     dev-tooling renders (sample data, no secrets) consumed only by the back-office email preview page:
+        ///     served on the auth-gated back-office host, 404'd on the public host so they are not publicly fetchable
+        ///     by guessing the path.
+        /// </summary>
+        /// <remarks>
+        ///     Preview artifacts keep an unsubstituted {{PublicUrl}} placeholder (the email build does not bake it).
+        ///     When previews are served it is resolved here to `appPublicUrl` -- the always-on public app host -- so
+        ///     the preview's logo and links point exactly where a real email loads them, with nothing email-related
+        ///     hosted on the back-office.
+        /// </remarks>
         public IApplicationBuilder UseEmailStaticFiles(
             string webAppProjectName,
             bool includePreviewArtifacts,

@@ -16,8 +16,10 @@ public sealed class RecordingAccountApiHandler : HttpMessageHandler
 
     public List<(HttpRequestMessage Request, string Body)> Requests { get; } = [];
 
-    // The factory host is shared across a test class, so each test starts from a clean recording
-    // surface (xUnit constructs a new test-class instance — and so calls this — before each test).
+    /// <summary>
+    ///     The factory host is shared across a test class, so each test starts from a clean recording surface (xUnit
+    ///     constructs a new test-class instance — and so calls this — before each test).
+    /// </summary>
     public void Reset()
     {
         Requests.Clear();
@@ -29,8 +31,10 @@ public sealed class RecordingAccountApiHandler : HttpMessageHandler
         _responses.Enqueue((statusCode, body));
     }
 
-    // Account's domain failures arrive as ProblemDetails (the same shape ApiResult emits), so the
-    // BFF's error-propagation tests enqueue this shape.
+    /// <summary>
+    ///     Account's domain failures arrive as ProblemDetails (the same shape ApiResult emits), so the BFF's
+    ///     error-propagation tests enqueue this shape.
+    /// </summary>
     public void EnqueueProblem(HttpStatusCode statusCode, string detail, params (string Property, string Error)[] errors)
     {
         var errorJson = errors.Length == 0

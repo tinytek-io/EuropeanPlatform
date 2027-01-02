@@ -10,8 +10,10 @@ using SharedKernel.Persistence;
 
 namespace BackOffice.Features.FeatureFlags;
 
-// Mirrors account's GetFeatureFlagTenants contract (see the dashboard queries for the mirror
-// rules): the flag-scoped tenant audience page, including override and evaluation fields.
+/// <summary>
+///     Mirrors account's GetFeatureFlagTenants contract (see the dashboard queries for the mirror rules): the
+///     flag-scoped tenant audience page, including override and evaluation fields.
+/// </summary>
 [PublicAPI]
 public sealed record GetFeatureFlagTenantsQuery(
     string? Search = null,
@@ -57,8 +59,10 @@ public sealed record GetFeatureFlagTenantsResponse(
     FeatureFlagTenantInfo[] Tenants
 );
 
-// Field names mirror account's record; the tenant subset matches TenantSummary, override and
-// evaluation fields come from account's feature-flag evaluation.
+/// <summary>
+///     Field names mirror account's record; the tenant subset matches TenantSummary, override and evaluation fields
+///     come from account's feature-flag evaluation.
+/// </summary>
 [PublicAPI]
 public sealed record FeatureFlagTenantInfo(
     TenantId Id,
@@ -111,7 +115,7 @@ public sealed class GetFeatureFlagTenantsHandler(AccountInternalApiClient accoun
     }
 }
 
-// Mirrors account's GetFeatureFlagUsers contract: the flag-scoped user audience page.
+/// <summary>Mirrors account's GetFeatureFlagUsers contract: the flag-scoped user audience page.</summary>
 [PublicAPI]
 public sealed record GetFeatureFlagUsersQuery(
     string? Search = null,

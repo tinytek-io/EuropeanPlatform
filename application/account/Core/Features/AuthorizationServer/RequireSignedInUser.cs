@@ -10,11 +10,14 @@ namespace Account.Features.AuthorizationServer;
 
 /// <summary>
 ///     Sends a visitor who is not signed in to the sign-in page, which returns to the same authorization request once
-///     the user has a session. The request travels as a protected value, since the sign-in page only returns to a
-///     plain path. Runs before the client is looked up, so an anonymous request never makes the server fetch a client
-///     metadata document. OpenIddict handles the request before the authentication middleware has set the user, so
-///     the user is authenticated here.
+///     the user has a session. The request travels as a protected value, since the sign-in page only returns to a plain
+///     path. Runs before the client is looked up, so an anonymous request never makes the server fetch a client
+///     metadata document.
 /// </summary>
+/// <remarks>
+///     OpenIddict handles the request before the authentication middleware has set the user, so the user is
+///     authenticated here.
+/// </remarks>
 public sealed class RequireSignedInUser(AuthorizationRequestProtector requestProtector) : IOpenIddictServerHandler<ValidateAuthorizationRequestContext>
 {
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } = OpenIddictServerHandlerDescriptor

@@ -14,14 +14,17 @@ using SharedKernel.Telemetry;
 
 namespace Main.Tests;
 
-// Shared host for all Main API endpoint tests in a class. Constructed once via xUnit's IClassFixture,
-// the host wires its DbContext, telemetry collector, and email client to a per-test MainTestContext
-// stored in an AsyncLocal — so the same host can serve every test in the class while each test still
-// has isolated state.
+/// <summary>
+///     Shared host for all Main API endpoint tests in a class. Constructed once via xUnit's IClassFixture, the host
+///     wires its DbContext, telemetry collector, and email client to a per-test MainTestContext stored in an AsyncLocal
+///     — so the same host can serve every test in the class while each test still has isolated state.
+/// </summary>
 public class MainWebApplicationFactory : WebApplicationFactory<Program>
 {
-    // Tests use the in-memory test server (WebApplicationFactory); no real listener is bound.
-    // SinglePageAppConfiguration only consumes this as a URI for CSP construction.
+    /// <summary>
+    ///     Tests use the in-memory test server (WebApplicationFactory); no real listener is bound.
+    ///     SinglePageAppConfiguration only consumes this as a URI for CSP construction.
+    /// </summary>
     private const string TestPublicUrl = "https://localhost";
 
     private readonly AsyncLocal<MainTestContext?> _currentContext = new();
@@ -39,18 +42,21 @@ public class MainWebApplicationFactory : WebApplicationFactory<Program>
     private MainTestContext CurrentContext => _currentContext.Value
                                               ?? throw new InvalidOperationException("MainTestContext is not set. Call BeginTest before resolving services.");
 
-    // Sets the per-test context for the calling logical-call context. The returned scope clears the
-    // context on Dispose so the AsyncLocal does not leak past the test instance lifetime.
+    /// <summary>
+    ///     Sets the per-test context for the calling logical-call context. The returned scope clears the context on
+    ///     Dispose so the AsyncLocal does not leak past the test instance lifetime.
+    /// </summary>
     public IDisposable BeginTest(MainTestContext context)
     {
         _currentContext.Value = context;
         return new TestScope(this);
     }
 
-    // TestServer.PreserveExecutionContext defaults to false, which means the calling test's
-    // ExecutionContext (and therefore the AsyncLocal-stored MainTestContext) does not flow into request
-    // handling. Enabling it preserves the flow so per-request DI resolutions see the current test's
-    // context.
+    /// <summary>
+    ///     TestServer.PreserveExecutionContext defaults to false, which means the calling test's ExecutionContext (and
+    ///     therefore the AsyncLocal-stored MainTestContext) does not flow into request handling. Enabling it preserves
+    ///     the flow so per-request DI resolutions see the current test's context.
+    /// </summary>
     protected override IHost CreateHost(IHostBuilder builder)
     {
         var host = base.CreateHost(builder);

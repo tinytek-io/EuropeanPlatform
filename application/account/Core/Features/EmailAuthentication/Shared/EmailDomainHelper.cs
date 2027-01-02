@@ -4,9 +4,11 @@ namespace Account.Features.EmailAuthentication.Shared;
 
 internal static class EmailDomainHelper
 {
-    // Resolves the host portion of PUBLIC_URL (e.g. "app.platformplatform.net"). The OtpAutofill
-    // helper renders this as the "@<domain> #<code>" suffix in the email plaintext, which iOS Mail and
-    // Gmail use to bind the OTP to the verify-form host so autofill only triggers on the correct site.
+    /// <summary>
+    ///     Resolves the host portion of PUBLIC_URL (e.g. "app.platformplatform.net"). The OtpAutofill helper renders
+    ///     this as the "@&lt;domain&gt; #&lt;code&gt;" suffix in the email plaintext, which iOS Mail and Gmail use to
+    ///     bind the OTP to the verify-form host so autofill only triggers on the correct site.
+    /// </summary>
     public static string GetPublicHost()
     {
         var publicUrl = Environment.GetEnvironmentVariable(SinglePageAppConfiguration.PublicUrlKey);

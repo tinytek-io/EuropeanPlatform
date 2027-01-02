@@ -23,8 +23,10 @@ public sealed record ClientConnection(
 ///     The clients a user has connected. A connection is a user and a client with at least one valid grant. Nothing in
 ///     the database makes a grant unique per user and client, and two approvals arriving at the same instant can each
 ///     store one, so a connection is listed once however many grants it has, and disconnecting revokes all of them.
-///     A connection is named by the id of its oldest grant.
 /// </summary>
+/// <remarks>
+///     A connection is named by the id of its oldest grant.
+/// </remarks>
 public sealed class ClientConnections(AccountDbContext dbContext, IOpenIddictAuthorizationManager authorizationManager, IOpenIddictTokenManager tokenManager)
 {
     public async Task<ClientConnection[]> GetAsync(UserId userId, CancellationToken cancellationToken)
@@ -89,8 +91,10 @@ public sealed class ClientConnections(AccountDbContext dbContext, IOpenIddictAut
             .Where(grant => subjects.Contains(grant.Subject) && grant.Status == Statuses.Valid && grant.Type == AuthorizationTypes.Permanent);
     }
 
-    // The MCP endpoint and the token endpoint both refuse a token whose grant is revoked. The tokens are revoked as
-    // well, so nothing about a disconnected client is left valid.
+    /// <summary>
+    ///     The MCP endpoint and the token endpoint both refuse a token whose grant is revoked. The tokens are revoked
+    ///     as well, so nothing about a disconnected client is left valid.
+    /// </summary>
     private async Task RevokeGrantsAsync(string[] grantIds, CancellationToken cancellationToken)
     {
         foreach (var grantId in grantIds)

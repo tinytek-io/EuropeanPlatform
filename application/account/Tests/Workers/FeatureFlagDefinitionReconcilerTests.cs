@@ -14,7 +14,7 @@ using FeatureFlagDefinitionReconciler = workers::Account.Workers.FeatureFlagDefi
 namespace Account.Tests.Workers;
 
 /// <summary>
-///     Backend acceptance tests for the FeatureFlagDefinitionReconciler per PP-1250. The reconciler runs
+///     Backend acceptance tests for the FeatureFlagDefinitionReconciler. The reconciler runs
 ///     inline at Worker startup and converges the feature_flags table to the C# definitions in
 ///     <c>SharedKernel.FeatureFlags.FeatureFlags</c>. These tests exercise the reconciler against the
 ///     production code path that the existing test harness's hand-built fixtures do not cover.
@@ -87,8 +87,8 @@ public sealed class FeatureFlagDefinitionReconcilerTests(AccountWebApplicationFa
     public async Task Reconciler_WhenFlagFlipsFromManualToPlan_ShouldRemoveStaleManualTenantOverride()
     {
         // Arrange - the test seeder created the sso base row with default Source=Manual. Add a Manual
-        // tenant override for a Basis tenant to simulate the pre-PP-1250 state where the flag was
-        // operator-set rather than plan-derived.
+        // tenant override for a Basis tenant to simulate a flag that was operator-set rather than
+        // plan-derived.
         var staleOverrideId = FeatureFlagId.NewId().ToString();
         Connection.Insert("feature_flags", [
                 ("id", staleOverrideId),

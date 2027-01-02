@@ -58,8 +58,11 @@ public sealed record GetFeatureFlagTenantsResponse(
     FeatureFlagTenantInfo[] Tenants
 );
 
-// Field names mirror TenantSummary so Mapster's convention-based mapping covers the shared subset. Override fields
-// (RolloutBucket, IsEnabled, Source) come from the feature-flag evaluation and are applied via `with` on top of Adapt.
+/// <summary>
+///     Field names mirror TenantSummary so Mapster's convention-based mapping covers the shared subset. Override fields
+///     (RolloutBucket, IsEnabled, Source) come from the feature-flag evaluation and are applied via `with` on top of
+///     Adapt.
+/// </summary>
 [PublicAPI]
 public sealed record FeatureFlagTenantInfo(
     TenantId Id,
@@ -209,7 +212,9 @@ public sealed class GetFeatureFlagTenantsHandler(
         return new GetFeatureFlagTenantsResponse(totalCount, query.PageSize, totalPages, query.PageOffset, enabledCount, disabledCount, overrideCount, paged);
     }
 
-    // Stable tie-break by Id keeps paginated results deterministic when the primary key has duplicates.
+    /// <summary>
+    ///     Stable tie-break by Id keeps paginated results deterministic when the primary key has duplicates.
+    /// </summary>
     private static IEnumerable<FeatureFlagTenantInfo> Sort(FeatureFlagTenantInfo[] items, SortableFeatureFlagTenantProperties orderBy, SortOrder sortOrder)
     {
         return (orderBy, sortOrder) switch
@@ -231,8 +236,10 @@ public sealed class GetFeatureFlagTenantsHandler(
         };
     }
 
-    // The state a tenant would have if no manual override existed. Pins are unconditional: AlwaysOn includes
-    // the tenant regardless of rollout, NeverOn excludes them regardless of rollout. Mirrors FeatureFlagEvaluator.
+    /// <summary>
+    ///     The state a tenant would have if no manual override existed. Pins are unconditional: AlwaysOn includes the
+    ///     tenant regardless of rollout, NeverOn excludes them regardless of rollout. Mirrors FeatureFlagEvaluator.
+    /// </summary>
     private static bool ComputeDefaultEnabled(FeatureFlagDefinition definition, FeatureFlag? baseRow, int rolloutBucket, AbInclusionPin? abInclusionPin)
     {
         if (baseRow?.IsActive != true) return false;
@@ -248,8 +255,10 @@ public sealed class GetFeatureFlagTenantsHandler(
         return RolloutBucketHasher.IsInRolloutBucketRange(rolloutBucket, baseRow.BucketStart.Value, baseRow.BucketEnd.Value);
     }
 
-    // Pinned entities bypass the rollout: AlwaysOn → 0 (always included) and NeverOn → null (never included
-    // by rollout). Without a pin we fall back to the per-key threshold.
+    /// <summary>
+    ///     Pinned entities bypass the rollout: AlwaysOn → 0 (always included) and NeverOn → null (never included by
+    ///     rollout). Without a pin we fall back to the per-key threshold.
+    /// </summary>
     private static int? ComputeInclusionThresholdPercentage(FeatureFlagDefinition definition, int rolloutBucket, AbInclusionPin? abInclusionPin, string flagKey)
     {
         if (!definition.IsAbTestEligible) return null;

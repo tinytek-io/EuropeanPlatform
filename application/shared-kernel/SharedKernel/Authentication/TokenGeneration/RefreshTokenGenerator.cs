@@ -7,8 +7,10 @@ namespace SharedKernel.Authentication.TokenGeneration;
 
 public sealed class RefreshTokenGenerator(ITokenSigningClient tokenSigningClient, TimeProvider timeProvider)
 {
-    // Refresh tokens are stored as a persistent cookie in the user's browser.
-    // Similar to Facebook and GitHub, when a user logs in, the session will be valid for a very long time.
+    /// <summary>
+    ///     Refresh tokens are stored as a persistent cookie in the user's browser. Similar to Facebook and GitHub, when
+    ///     a user logs in, the session will be valid for a very long time.
+    /// </summary>
     public const int ValidForHours = 2160; // 24 hours * 90 days
 
     /// <summary>Creates initial refresh token for new sessions (login/signup).</summary>

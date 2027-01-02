@@ -4,9 +4,11 @@ using SharedKernel.Cqrs;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's DashboardTrendPeriod: serialized as strings, so the values must stay in sync
-// with the internal API's contract. The internal API is the single source of the data; this mirror
-// exists so the SPA-facing OpenAPI document describes the same shape account returns.
+/// <summary>
+///     Mirrors account's DashboardTrendPeriod: serialized as strings, so the values must stay in sync with the internal
+///     API's contract. The internal API is the single source of the data; this mirror exists so the SPA-facing OpenAPI
+///     document describes the same shape account returns.
+/// </summary>
 public enum DashboardTrendPeriod
 {
     Last7Days,

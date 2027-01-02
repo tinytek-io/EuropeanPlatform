@@ -7,8 +7,10 @@ using SharedKernel.Domain;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's GetDashboardRecentPayments contract (see GetDashboardTrends for the mirror
-// rules). PaymentTransactionId and PaymentTransactionStatus come from the shared contract mirrors.
+/// <summary>
+///     Mirrors account's GetDashboardRecentPayments contract (see GetDashboardTrends for the mirror rules).
+///     PaymentTransactionId and PaymentTransactionStatus come from the shared contract mirrors.
+/// </summary>
 [PublicAPI]
 public sealed record GetDashboardRecentPaymentsQuery(int Limit = 6)
     : IRequest<Result<BackOfficeDashboardRecentPaymentsResponse>>;
