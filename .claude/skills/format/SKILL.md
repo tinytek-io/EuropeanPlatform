@@ -1,6 +1,6 @@
 ---
 name: format
-description: Auto-format code via the developer CLI - backend (.NET via JetBrains cleanupcode), frontend (oxfmt + oxlint --fix), and the developer CLI itself.
+description: Auto-format code via the developer CLI - backend (.NET via the SDK formatter), frontend (oxfmt + oxlint --fix), and the developer CLI itself.
 ---
 
 # Format
@@ -11,12 +11,12 @@ dotnet run --project developer-cli -- format [--backend] [--frontend] [--cli] [-
 
 Use `developer-cli` exactly as written - do not expand to an absolute worktree path.
 
-- `--backend` - .NET (JetBrains cleanupcode)
+- `--backend` - .NET (layout, plus the fix of every code-style rule that `.editorconfig` sets to warning)
 - `--frontend` - React/TypeScript (oxfmt + oxlint --fix)
 - `--cli` - the developer CLI itself
 - `--self-contained-system <name>` - narrows backend formatting to one SCS (e.g. `account`, `main`)
-- `--no-build` - skip the `dotnet tool restore` step (faster after a recent run)
-- `--all-files` - format every file in the solution. Default is to format only `.cs` files changed against `origin/main` (faster).
+- `--no-build` - skip restoring packages (faster after a recent build)
+- `--all-files` - format every file in the solution. Default is to format only `.cs` files that are new or changed against `origin/main` (faster).
 
 No arguments formats everything (changed-only by default). Unformatted code fails CI - commit all changes, never revert.
 
@@ -33,4 +33,4 @@ dotnet run --project developer-cli -- format --backend --self-contained-system a
 
 ## Always pass --quiet
 
-Verbose output goes to a log file. On success the CLI prints a single line; on failure it prints a short error message - read the log if you need details. Backend is slow - run last. Frontend is fast.
+Verbose output goes to a log file. On success the CLI prints a single line; on failure it prints a short error message - read the log if you need details. Line breaks are left as written.

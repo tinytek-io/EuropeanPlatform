@@ -181,7 +181,7 @@ public sealed class GenerationGuardTests
     }
 
     [Fact]
-    public void PostActionWithABody_SendsItsTypedRequestThroughCreateResourceAsync()
+    public void PostActionWithABody_SendsItsTypedRequestThroughCreateResource()
     {
         // StartJobDefinition's shape: a POST on an action segment whose body carries the run's overrides.
         var api = ParseWithBodyAction("post", """{ "startup_command": { "type": "array", "items": { "type": "string" } } }""");

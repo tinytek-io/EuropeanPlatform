@@ -237,14 +237,14 @@ public sealed class StripeClient(
             var itemId = subscription.Items.Data.Single().Id;
 
             var updatedSubscription = await subscriptionService.UpdateAsync(stripeSubscriptionId.Value, new SubscriptionUpdateOptions
-                {
-                    Items =
+            {
+                Items =
                     [
                         new SubscriptionItemOptions { Id = itemId, Price = priceId }
                     ],
-                    ProrationBehavior = "always_invoice",
-                    PaymentBehavior = "pending_if_incomplete"
-                }, GetRequestOptions(), cancellationToken
+                ProrationBehavior = "always_invoice",
+                PaymentBehavior = "pending_if_incomplete"
+            }, GetRequestOptions(), cancellationToken
             );
 
             string? clientSecret = null;
@@ -252,9 +252,9 @@ public sealed class StripeClient(
             {
                 var invoiceService = new InvoiceService();
                 var invoice = await invoiceService.GetAsync(updatedSubscription.LatestInvoiceId, new InvoiceGetOptions
-                    {
-                        Expand = ["payments.data.payment.payment_intent"]
-                    }, GetRequestOptions(), cancellationToken
+                {
+                    Expand = ["payments.data.payment.payment_intent"]
+                }, GetRequestOptions(), cancellationToken
                 );
 
                 clientSecret = invoice.Payments?.Data
@@ -299,9 +299,9 @@ public sealed class StripeClient(
             }
 
             var schedule = await service.CreateAsync(new SubscriptionScheduleCreateOptions
-                {
-                    FromSubscription = stripeSubscriptionId.Value
-                }, GetRequestOptions(), cancellationToken
+            {
+                FromSubscription = stripeSubscriptionId.Value
+            }, GetRequestOptions(), cancellationToken
             );
 
             var currentPhase = schedule.Phases.First();
@@ -309,8 +309,8 @@ public sealed class StripeClient(
                 .Select(i => new SubscriptionSchedulePhaseItemOptions { Price = i.PriceId, Quantity = i.Quantity }).ToList();
 
             await service.UpdateAsync(schedule.Id, new SubscriptionScheduleUpdateOptions
-                {
-                    Phases =
+            {
+                Phases =
                     [
                         new SubscriptionSchedulePhaseOptions { Items = currentPhaseItems, StartDate = currentPhase.StartDate, EndDate = currentPhase.EndDate, AutomaticTax = new SubscriptionSchedulePhaseAutomaticTaxOptions { Enabled = true } },
                         new SubscriptionSchedulePhaseOptions
@@ -319,7 +319,7 @@ public sealed class StripeClient(
                             AutomaticTax = new SubscriptionSchedulePhaseAutomaticTaxOptions { Enabled = true }
                         }
                     ]
-                }, GetRequestOptions(), cancellationToken
+            }, GetRequestOptions(), cancellationToken
             );
 
             logger.LogInformation("Scheduled downgrade for subscription '{SubscriptionId}' to '{Plan}'", stripeSubscriptionId, newPlan);
@@ -382,14 +382,14 @@ public sealed class StripeClient(
             }
 
             await subscriptionService.UpdateAsync(stripeSubscriptionId.Value, new SubscriptionUpdateOptions
+            {
+                CancelAtPeriodEnd = true,
+                CancellationDetails = new SubscriptionCancellationDetailsOptions
                 {
-                    CancelAtPeriodEnd = true,
-                    CancellationDetails = new SubscriptionCancellationDetailsOptions
-                    {
-                        Feedback = MapCancellationFeedback(reason),
-                        Comment = feedback
-                    }
-                }, GetRequestOptions(), cancellationToken
+                    Feedback = MapCancellationFeedback(reason),
+                    Comment = feedback
+                }
+            }, GetRequestOptions(), cancellationToken
             );
 
             logger.LogInformation("Scheduled cancellation for subscription '{SubscriptionId}'", stripeSubscriptionId);
@@ -413,9 +413,9 @@ public sealed class StripeClient(
         {
             var subscriptionService = new SubscriptionService();
             await subscriptionService.UpdateAsync(stripeSubscriptionId.Value, new SubscriptionUpdateOptions
-                {
-                    CancelAtPeriodEnd = false
-                }, GetRequestOptions(), cancellationToken
+            {
+                CancelAtPeriodEnd = false
+            }, GetRequestOptions(), cancellationToken
             );
 
             logger.LogInformation("Reactivated subscription '{SubscriptionId}'", stripeSubscriptionId);
@@ -561,21 +561,21 @@ public sealed class StripeClient(
         {
             var customerService = new CustomerService();
             await customerService.UpdateAsync(stripeCustomerId.Value, new CustomerUpdateOptions
+            {
+                Name = billingInfo.Name,
+                BusinessName = billingInfo.Name,
+                Email = billingInfo.Email,
+                Address = new AddressOptions
                 {
-                    Name = billingInfo.Name,
-                    BusinessName = billingInfo.Name,
-                    Email = billingInfo.Email,
-                    Address = new AddressOptions
-                    {
-                        Line1 = billingInfo.Address?.Line1,
-                        Line2 = billingInfo.Address?.Line2,
-                        City = billingInfo.Address?.City,
-                        State = billingInfo.Address?.State,
-                        PostalCode = billingInfo.Address?.PostalCode,
-                        Country = billingInfo.Address?.Country
-                    },
-                    PreferredLocales = locale == "da-DK" ? ["da", "en"] : locale is not null ? [locale[..2]] : ["en"]
-                }, GetRequestOptions(), cancellationToken
+                    Line1 = billingInfo.Address?.Line1,
+                    Line2 = billingInfo.Address?.Line2,
+                    City = billingInfo.Address?.City,
+                    State = billingInfo.Address?.State,
+                    PostalCode = billingInfo.Address?.PostalCode,
+                    Country = billingInfo.Address?.Country
+                },
+                PreferredLocales = locale == "da-DK" ? ["da", "en"] : locale is not null ? [locale[..2]] : ["en"]
+            }, GetRequestOptions(), cancellationToken
             );
 
             logger.LogInformation("Updated billing info for customer '{CustomerId}'", stripeCustomerId);
@@ -608,10 +608,10 @@ public sealed class StripeClient(
             {
                 var taxIdType = InferTaxIdType(taxId);
                 await customerTaxIdService.CreateAsync(stripeCustomerId.Value, new CustomerTaxIdCreateOptions
-                    {
-                        Type = taxIdType,
-                        Value = taxId
-                    }, GetRequestOptions(), cancellationToken
+                {
+                    Type = taxIdType,
+                    Value = taxId
+                }, GetRequestOptions(), cancellationToken
                 );
             }
 
@@ -636,10 +636,10 @@ public sealed class StripeClient(
         {
             var setupIntentService = new SetupIntentService();
             var setupIntent = await setupIntentService.CreateAsync(new SetupIntentCreateOptions
-                {
-                    Customer = stripeCustomerId.Value,
-                    AutomaticPaymentMethods = new SetupIntentAutomaticPaymentMethodsOptions { Enabled = true }
-                }, GetRequestOptions(), cancellationToken
+            {
+                Customer = stripeCustomerId.Value,
+                AutomaticPaymentMethods = new SetupIntentAutomaticPaymentMethodsOptions { Enabled = true }
+            }, GetRequestOptions(), cancellationToken
             );
 
             logger.LogInformation("Created SetupIntent for customer '{CustomerId}'", stripeCustomerId);
@@ -683,9 +683,9 @@ public sealed class StripeClient(
         {
             var subscriptionService = new SubscriptionService();
             await subscriptionService.UpdateAsync(stripeSubscriptionId.Value, new SubscriptionUpdateOptions
-                {
-                    DefaultPaymentMethod = paymentMethodId
-                }, GetRequestOptions(), cancellationToken
+            {
+                DefaultPaymentMethod = paymentMethodId
+            }, GetRequestOptions(), cancellationToken
             );
 
             logger.LogInformation("Updated default payment method for subscription '{SubscriptionId}'", stripeSubscriptionId);
@@ -709,9 +709,9 @@ public sealed class StripeClient(
         {
             var customerService = new CustomerService();
             await customerService.UpdateAsync(stripeCustomerId.Value, new CustomerUpdateOptions
-                {
-                    InvoiceSettings = new CustomerInvoiceSettingsOptions { DefaultPaymentMethod = paymentMethodId }
-                }, GetRequestOptions(), cancellationToken
+            {
+                InvoiceSettings = new CustomerInvoiceSettingsOptions { DefaultPaymentMethod = paymentMethodId }
+            }, GetRequestOptions(), cancellationToken
             );
 
             logger.LogInformation("Updated default payment method for customer '{CustomerId}'", stripeCustomerId);
@@ -854,19 +854,19 @@ public sealed class StripeClient(
 
             var invoiceService = new InvoiceService();
             var invoice = await invoiceService.CreatePreviewAsync(new InvoiceCreatePreviewOptions
+            {
+                Customer = subscription.CustomerId,
+                Subscription = stripeSubscriptionId.Value,
+                SubscriptionDetails = new InvoiceSubscriptionDetailsOptions
                 {
-                    Customer = subscription.CustomerId,
-                    Subscription = stripeSubscriptionId.Value,
-                    SubscriptionDetails = new InvoiceSubscriptionDetailsOptions
-                    {
-                        Items =
+                    Items =
                         [
                             new InvoiceSubscriptionDetailsItemOptions { Id = itemId, Price = priceId }
                         ],
-                        ProrationBehavior = "always_invoice"
-                    },
-                    AutomaticTax = new InvoiceAutomaticTaxOptions { Enabled = true }
-                }, GetRequestOptions(), cancellationToken
+                    ProrationBehavior = "always_invoice"
+                },
+                AutomaticTax = new InvoiceAutomaticTaxOptions { Enabled = true }
+            }, GetRequestOptions(), cancellationToken
             );
 
             var lineItems = invoice.Lines.Data
@@ -913,14 +913,14 @@ public sealed class StripeClient(
 
             var invoiceService = new InvoiceService();
             var invoice = await invoiceService.CreatePreviewAsync(new InvoiceCreatePreviewOptions
+            {
+                Customer = stripeCustomerId.Value,
+                SubscriptionDetails = new InvoiceSubscriptionDetailsOptions
                 {
-                    Customer = stripeCustomerId.Value,
-                    SubscriptionDetails = new InvoiceSubscriptionDetailsOptions
-                    {
-                        Items = [new InvoiceSubscriptionDetailsItemOptions { Price = priceId }]
-                    },
-                    AutomaticTax = new InvoiceAutomaticTaxOptions { Enabled = true }
-                }, GetRequestOptions(), cancellationToken
+                    Items = [new InvoiceSubscriptionDetailsItemOptions { Price = priceId }]
+                },
+                AutomaticTax = new InvoiceAutomaticTaxOptions { Enabled = true }
+            }, GetRequestOptions(), cancellationToken
             );
 
             var totalTax = (invoice.TotalTaxes ?? []).Sum(t => t.Amount);
@@ -970,13 +970,13 @@ public sealed class StripeClient(
 
             var subscriptionService = new SubscriptionService();
             var subscription = await subscriptionService.CreateAsync(new SubscriptionCreateOptions
-                {
-                    Customer = stripeCustomerId.Value,
-                    Items = [new SubscriptionItemOptions { Price = priceId }],
-                    DefaultPaymentMethod = defaultPaymentMethodId,
-                    AutomaticTax = new SubscriptionAutomaticTaxOptions { Enabled = true },
-                    PaymentBehavior = "default_incomplete"
-                }, GetRequestOptions(), cancellationToken
+            {
+                Customer = stripeCustomerId.Value,
+                Items = [new SubscriptionItemOptions { Price = priceId }],
+                DefaultPaymentMethod = defaultPaymentMethodId,
+                AutomaticTax = new SubscriptionAutomaticTaxOptions { Enabled = true },
+                PaymentBehavior = "default_incomplete"
+            }, GetRequestOptions(), cancellationToken
             );
 
             string? clientSecret = null;
@@ -1022,14 +1022,14 @@ public sealed class StripeClient(
             );
             var refundedAmountByPaymentIntentId = charges.Data
                 .Where(c => c.AmountRefunded > 0 && c.PaymentIntentId is not null)
-                .ToDictionary(c => c.PaymentIntentId!, c => c.AmountRefunded);
+                .ToDictionary(c => c.PaymentIntentId, c => c.AmountRefunded);
 
             // Track the latest refund's timestamp per payment intent so the billing-history UI can render
             // the refund as a separate row at the moment it actually happened, not at the original invoice
             // date. Stripe returns the most recent refunds inline on the charge by default.
             var latestRefundedAtByPaymentIntentId = charges.Data
                 .Where(c => c.AmountRefunded > 0 && c.PaymentIntentId is not null && c.Refunds is { Data.Count: > 0 })
-                .ToDictionary(c => c.PaymentIntentId!, c => c.Refunds.Data.Max(r => r.Created));
+                .ToDictionary(c => c.PaymentIntentId, c => c.Refunds.Data.Max(r => r.Created));
 
             var creditNoteService = new CreditNoteService();
             var creditNotes = await creditNoteService.ListAsync(

@@ -52,7 +52,7 @@ public sealed class ResendEmailLoginCodeHandler(
 
         var oneTimePassword = OneTimePasswordHelper.GenerateOneTimePassword(6);
         var oneTimePasswordHash = passwordHasher.HashPassword(this, oneTimePassword);
-        emailLogin.UpdateVerificationCode(oneTimePasswordHash, timeProvider.GetUtcNow());
+        emailLogin.UpdateVerificationCode(oneTimePasswordHash);
         emailLoginRepository.Update(emailLogin);
 
         var user = await userRepository.GetUserByEmailUnfilteredAsync(emailLogin.Email, cancellationToken);

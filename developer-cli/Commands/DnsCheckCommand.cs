@@ -151,9 +151,9 @@ public sealed partial class DnsCheckCommand : Command
         );
 
         using var apiClient = new ScalewayApiClient(new ScalewayCredentialConfig
-            {
-                AccessKey = credentials.AccessKey, SecretKey = credentials.SecretKey, OrganizationId = OrganizationId.Parse(organizationId)
-            }
+        {
+            AccessKey = credentials.AccessKey, SecretKey = credentials.SecretKey, OrganizationId = OrganizationId.Parse(organizationId)
+        }
         );
 
         var edgePipelineIds = expected.Select(record => record.EdgePipelineId).OfType<string>().Where(id => !edgePipelinesWithDrift.Contains(id)).Distinct().ToArray();

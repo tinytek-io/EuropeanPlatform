@@ -15,7 +15,7 @@ public class FormatCommand : Command
         var cliOption = new Option<bool>("--cli", "-c") { Description = "Format developer-cli code" };
         var selfContainedSystemOption = new Option<string?>("<self-contained-system>", "--self-contained-system", "-s") { Description = "The name of the self-contained system to format (e.g., main, account, back-office)" };
         var gatewayOption = new Option<bool>("--gateway", "-g") { Description = "Scope backend formatting to AppGateway and AppGateway.Tests" };
-        var noBuildOption = new Option<bool>("--no-build") { Description = "Skip building and restoring before formatting" };
+        var noBuildOption = new Option<bool>("--no-build") { Description = "Skip restoring packages before formatting" };
         var allFilesOption = new Option<bool>("--all-files") { Description = "Format every file in the solution. Default is to format only .cs files changed against origin/main." };
         var quietOption = new Option<bool>("--quiet", "-q") { Description = "Minimal output mode" };
 
@@ -52,7 +52,9 @@ public class FormatCommand : Command
 
         try
         {
-            const string cacheKey = "format";
+            // The key names what this run formats, so a run of one target never marks another target as formatted.
+            string?[] cacheKeyParts = ["format", formatBackend ? "backend" : null, formatFrontend ? "frontend" : null, formatDeveloperCli ? "cli" : null, selfContainedSystem, gateway ? "gateway" : null, allFiles ? "all-files" : null];
+            var cacheKey = string.Join("-", cacheKeyParts.Where(part => part is not null));
             if (SourceStateCache.IsUpToDate(cacheKey))
             {
                 if (quiet)
@@ -153,7 +155,7 @@ public class FormatCommand : Command
         {
             if (allFiles)
             {
-                includeArgument = $""" --include="{AppGatewayHelper.IncludeGlob}" """.TrimEnd();
+                includeArgument = " --include AppGateway/ AppGateway.Tests/";
             }
             else
             {
@@ -164,7 +166,7 @@ public class FormatCommand : Command
                     return;
                 }
 
-                includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
+                includeArgument = $" --include {string.Join(" ", changedCsFiles.Select(file => $"\"{file}\""))}";
                 if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed AppGateway file(s)...[/]");
             }
         }
@@ -177,17 +179,23 @@ public class FormatCommand : Command
                 return;
             }
 
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
+            includeArgument = $" --include {string.Join(" ", changedCsFiles.Select(file => $"\"{file}\""))}";
             if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed file(s)...[/]");
         }
 
-        if (!noBuild)
-        {
-            ProcessHelper.Run("dotnet tool restore", solutionFile.Directory!.FullName, "Tool restore", quiet);
-        }
+        if (!noBuild) ProcessHelper.Run($"dotnet restore {solutionFile.Name}", solutionFile.Directory!.FullName, "Restore", quiet);
 
+        // The layout is configured in .editorconfig. Line breaks are left as written.
         ProcessHelper.Run(
-            $"""dotnet jb cleanupcode {solutionFile.FullName} --profile=".NET only" --no-build{includeArgument}""",
+            $"dotnet format whitespace {solutionFile.FullName} --no-restore{includeArgument}",
+            solutionFile.Directory!.FullName,
+            "Format",
+            quiet
+        );
+
+        // Applies the fix of every code-style rule that .editorconfig sets to warning.
+        ProcessHelper.Run(
+            $"dotnet format style {solutionFile.FullName} --no-restore --severity warn{includeArgument}",
             solutionFile.Directory!.FullName,
             "Format",
             quiet
@@ -216,17 +224,21 @@ public class FormatCommand : Command
                 return;
             }
 
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
+            includeArgument = $" --include {string.Join(" ", changedCsFiles.Select(file => $"\"{file}\""))}";
             if (!quiet) AnsiConsole.MarkupLine($"[blue]Formatting {changedCsFiles.Length} changed file(s)...[/]");
         }
 
-        if (!noBuild)
-        {
-            ProcessHelper.Run("dotnet tool restore", solutionFile.Directory!.FullName, "Tool restore", quiet);
-        }
+        if (!noBuild) ProcessHelper.Run($"dotnet restore {solutionFile.Name}", solutionFile.Directory!.FullName, "Restore", quiet);
 
         ProcessHelper.Run(
-            $"""dotnet jb cleanupcode {solutionFile.FullName} --profile=".NET only" --no-build{includeArgument}""",
+            $"dotnet format whitespace {solutionFile.FullName} --no-restore{includeArgument}",
+            solutionFile.Directory!.FullName,
+            "Format",
+            quiet
+        );
+
+        ProcessHelper.Run(
+            $"dotnet format style {solutionFile.FullName} --no-restore --severity warn{includeArgument}",
             solutionFile.Directory!.FullName,
             "Format",
             quiet

@@ -34,7 +34,7 @@ public abstract record StronglyTypedUlid<T>(string Value) : StronglyTypedId<stri
 
     public static bool TryParse(string? value, [NotNullWhen(true)] out T? result)
     {
-        if (value is null || !value.StartsWith($"{Prefix}_"))
+        if (value?.StartsWith($"{Prefix}_") != true)
         {
             result = null;
             return false;

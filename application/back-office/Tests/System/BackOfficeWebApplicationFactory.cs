@@ -66,15 +66,15 @@ public class BackOfficeWebApplicationFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration((_, configuration) =>
             {
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["BackOffice:Host"] = BackOfficeHost,
-                        // Match the AppHost wiring: the mock admin identity carries this group id,
-                        // so the BackOfficeAdmin policy and MeResponse.IsAdmin resolve admin status
-                        // the same way they do in development.
-                        ["BackOffice:AdminsGroupId"] = MockStaffIdentities.MockAdminsGroupId,
-                        // The delegation handler signs every forwarded request with the back-office key.
-                        [BackOfficeDelegationDefaults.SigningKeyConfigurationKey] = TestBackOfficeDelegationKeys.SigningKeyPem
-                    }
+                {
+                    ["BackOffice:Host"] = BackOfficeHost,
+                    // Match the AppHost wiring: the mock admin identity carries this group id,
+                    // so the BackOfficeAdmin policy and MeResponse.IsAdmin resolve admin status
+                    // the same way they do in development.
+                    ["BackOffice:AdminsGroupId"] = MockStaffIdentities.MockAdminsGroupId,
+                    // The delegation handler signs every forwarded request with the back-office key.
+                    [BackOfficeDelegationDefaults.SigningKeyConfigurationKey] = TestBackOfficeDelegationKeys.SigningKeyPem
+                }
                 );
                 configuration.AddInMemoryCollection(AdditionalSettings);
             }

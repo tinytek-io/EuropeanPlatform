@@ -65,7 +65,7 @@ public static partial class ScalewayEnvironment
 
         AnsiConsole.MarkupLine($"[red]No tier configuration found at {Markup.Escape(tierFile)}.[/] Every environment must declare its tier file (see environments/stage.tfvars).");
         Environment.Exit(1);
-        return null!;
+        return null;
     }
 
     /// <summary>The partial backend configuration (state bucket and endpoint) both modules share.</summary>
@@ -76,7 +76,7 @@ public static partial class ScalewayEnvironment
 
         AnsiConsole.MarkupLine($"[red]No backend configuration found at {Markup.Escape(backendConfiguration)}.[/] Every environment declares its state bucket there (see environments/stage.backend.hcl).");
         Environment.Exit(1);
-        return null!;
+        return null;
     }
 
     /// <summary>
@@ -118,7 +118,7 @@ public static partial class ScalewayEnvironment
 
         AnsiConsole.MarkupLine($"[red]{Markup.Escape(tierFile)} sets no environment_type.[/] Add a line like environment_type = \"staging\" (review, test, staging or production).");
         Environment.Exit(1);
-        return null!;
+        return null;
     }
 
     public static string ReadPrefix(string terraformEnvironment)
@@ -194,7 +194,7 @@ public static partial class ScalewayEnvironment
             : $"Export SCW_ACCESS_KEY and SCW_SECRET_KEY, or run the bootstrap command, which writes the '{profile}' profile to {ScalewayConfigFile.DefaultPath}.";
         AnsiConsole.MarkupLine($"[red]No Scaleway API key found.[/] {Markup.Escape(hint)}");
         Environment.Exit(1);
-        return null!;
+        return null;
     }
 
     /// <summary>
@@ -204,9 +204,9 @@ public static partial class ScalewayEnvironment
     public static ScalewayClient CreateClient(ScalewayCredentials credentials, string organizationId)
     {
         return new ScalewayClient(new ScalewayCredentialConfig
-            {
-                AccessKey = credentials.AccessKey, SecretKey = credentials.SecretKey, OrganizationId = OrganizationId.Parse(organizationId)
-            }
+        {
+            AccessKey = credentials.AccessKey, SecretKey = credentials.SecretKey, OrganizationId = OrganizationId.Parse(organizationId)
+        }
         );
     }
 
@@ -307,6 +307,6 @@ public static partial class ScalewayEnvironment
         }
 
         Environment.Exit(1);
-        return default!;
+        return default;
     }
 }

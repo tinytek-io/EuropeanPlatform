@@ -134,11 +134,11 @@ public sealed class EnvironmentProfilesTests
                 foreach (var environmentType in EnvironmentTypes.Where(environmentType => role != "api" || environmentType != omitApiEnvironment))
                 {
                     lines.Add(role switch
-                        {
-                            "migrator" => $"      {environmentType}: {{ {(migratorReplicas ? "replicas: 1, " : "")}memoryRequest: 64Mi, memoryLimit: 256Mi }}",
-                            "api" => $"      {environmentType}: {{ replicas: 1, memoryRequest: {(environmentType == "production" ? apiProductionMemoryRequest : "96Mi")}, memoryLimit: 384Mi }}",
-                            _ => $"      {environmentType}: {{ replicas: 1, memoryRequest: 64Mi, memoryLimit: 256Mi }}"
-                        }
+                    {
+                        "migrator" => $"      {environmentType}: {{ {(migratorReplicas ? "replicas: 1, " : "")}memoryRequest: 64Mi, memoryLimit: 256Mi }}",
+                        "api" => $"      {environmentType}: {{ replicas: 1, memoryRequest: {(environmentType == "production" ? apiProductionMemoryRequest : "96Mi")}, memoryLimit: 384Mi }}",
+                        _ => $"      {environmentType}: {{ replicas: 1, memoryRequest: 64Mi, memoryLimit: 256Mi }}"
+                    }
                     );
                 }
             }

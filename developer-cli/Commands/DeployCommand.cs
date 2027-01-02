@@ -499,7 +499,7 @@ public sealed partial class DeployCommand : Command
 
         AnsiConsole.MarkupLine("[red]The environment's Terraform state records no environment type yet.[/] Deploy once without --skip-plan-check so Terraform records it.");
         Environment.Exit(1);
-        return null!;
+        return null;
     }
 
     private static async Task<bool> ApplyEnvironmentChangesAsync(string terraformEnvironment, string projectId, bool autoApprove, string declinedMessage, string additionalPlanArguments = "", Func<string, Task>? reviewPlan = null)

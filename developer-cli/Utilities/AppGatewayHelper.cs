@@ -4,16 +4,12 @@ using Spectre.Console;
 namespace DeveloperCli.Utilities;
 
 // AppGateway is not a self-contained system (no .slnf, no Api/Core/Tests/WebApp layout), so the
-// generic SCS helper does not apply. The CLI scopes AppGateway work via this helper: a build/test
-// target csproj for dotnet build/test, and an include-glob for JetBrains inspectcode/cleanupcode.
+// generic SCS helper does not apply. The CLI scopes AppGateway work via this helper: a target csproj
+// for building and testing, and a filter that narrows a list of changed files for formatting.
 public static class AppGatewayHelper
 {
     // Building/testing the test project transitively builds AppGateway itself plus SharedKernel.
     public const string TestProjectRelativePath = "AppGateway.Tests/AppGateway.Tests.csproj";
-
-    // Include glob for JetBrains tools. Covers both the AppGateway project and its test project,
-    // expressed relative to the application/ working directory where the slnx lives.
-    public const string IncludeGlob = "AppGateway/**/*.cs;AppGateway.Tests/**/*.cs";
 
     // Prefixes used to filter the changed-file list (which is relative to application/) down to
     // AppGateway scope. Both prefixes are checked because GetChangedCsFilesInDirectory normalizes

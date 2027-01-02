@@ -21,14 +21,8 @@ public sealed class HostMatchConfigFilter(IOptions<HostnamesOptions> hostnamesOp
             return new ValueTask<RouteConfig>(route);
         }
 
-        var hosts = ResolveHosts(hostnameKey);
-        if (hosts is null)
-        {
-            throw new InvalidOperationException(
-                $"Route '{route.RouteId}' declares HostnameKey '{hostnameKey}' which does not match any configured hostname."
-            );
-        }
-
+        var hosts = ResolveHosts(hostnameKey)
+                    ?? throw new InvalidOperationException($"Route '{route.RouteId}' declares HostnameKey '{hostnameKey}' which does not match any configured hostname.");
         return new ValueTask<RouteConfig>(route with { Match = route.Match with { Hosts = hosts } });
     }
 

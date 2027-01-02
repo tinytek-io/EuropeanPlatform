@@ -18,7 +18,7 @@ public abstract class Entity<T>(T id) : IEquatable<Entity<T>> where T : ICompara
 
     public virtual bool Equals(Entity<T>? other)
     {
-        return !ReferenceEquals(null, other)
+        return other is not null
                && (ReferenceEquals(this, other) || EqualityComparer<T>.Default.Equals(Id, other.Id));
     }
 

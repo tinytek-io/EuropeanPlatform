@@ -26,7 +26,7 @@ public sealed class ExternalAvatarClient(HttpClient httpClient, ILogger<External
             }
 
             var contentType = response.Content.Headers.ContentType?.MediaType;
-            if (contentType is null || !contentType.StartsWith("image/", StringComparison.Ordinal))
+            if (contentType?.StartsWith("image/", StringComparison.Ordinal) != true)
             {
                 logger.LogWarning("External avatar from '{AvatarUrl}' has unexpected content type '{ContentType}'", avatarUrl, contentType);
                 return null;

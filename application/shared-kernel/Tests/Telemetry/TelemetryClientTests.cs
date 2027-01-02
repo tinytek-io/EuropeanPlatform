@@ -28,10 +28,10 @@ public sealed class TelemetryClientTests
 
         // Act
         telemetryClient.TrackEvent("LoginCompleted", new Dictionary<string, string>
-            {
-                ["event.user_id"] = userId.Value,
-                ["event.login_time_in_seconds"] = "3"
-            }
+        {
+            ["event.user_id"] = userId.Value,
+            ["event.login_time_in_seconds"] = "3"
+        }
         );
 
         // Assert
@@ -168,10 +168,10 @@ public sealed class TelemetryClientTests
 
         // Act
         telemetryClient.TrackPageViewPerformance("dashboard", "https://app.staging.europeanplatform.net/dashboard", new Dictionary<string, double>
-            {
-                ["networkConnect"] = 12.5,
-                ["perfTotal"] = 1234.5
-            }
+        {
+            ["networkConnect"] = 12.5,
+            ["perfTotal"] = 1234.5
+        }
         );
 
         // Assert
@@ -253,13 +253,13 @@ public sealed class TelemetryClientTests
 
         // Act
         telemetryClient.TrackPageView("dashboard", null, new Dictionary<string, string>
-            {
-                ["event.name"] = "login_completed",
-                ["tenant.id"] = "99999",
-                ["user.id"] = "forged-user",
-                ["user.role"] = "Owner",
-                ["type"] = "page"
-            }
+        {
+            ["event.name"] = "login_completed",
+            ["tenant.id"] = "99999",
+            ["user.id"] = "forged-user",
+            ["user.role"] = "Owner",
+            ["type"] = "page"
+        }
         );
 
         // Assert

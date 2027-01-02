@@ -363,23 +363,23 @@ public sealed class McpEndpointTests(AuthorizationServerWebApplicationFactory fa
         var signingCredentials = WebApplicationServices.GetRequiredService<IOptionsMonitor<OpenIddictServerOptions>>().CurrentValue.SigningCredentials[0];
         var expiresAt = expires ?? DateTime.UtcNow.AddMinutes(5);
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            TokenType = "at+jwt",
+            Issuer = issuer ?? claims.GetProperty("iss").GetString(),
+            Audience = audience ?? claims.GetProperty("aud").GetString(),
+            NotBefore = expiresAt.AddMinutes(-10),
+            IssuedAt = expiresAt.AddMinutes(-10),
+            Expires = expiresAt,
+            SigningCredentials = signingCredentials,
+            Claims = new Dictionary<string, object>
             {
-                TokenType = "at+jwt",
-                Issuer = issuer ?? claims.GetProperty("iss").GetString(),
-                Audience = audience ?? claims.GetProperty("aud").GetString(),
-                NotBefore = expiresAt.AddMinutes(-10),
-                IssuedAt = expiresAt.AddMinutes(-10),
-                Expires = expiresAt,
-                SigningCredentials = signingCredentials,
-                Claims = new Dictionary<string, object>
-                {
-                    ["sub"] = claims.GetProperty("sub").GetString()!,
-                    ["tenant_id"] = claims.GetProperty("tenant_id").GetString()!,
-                    ["role"] = claims.GetProperty("role").GetString()!,
-                    ["oi_au_id"] = claims.GetProperty("oi_au_id").GetString()!,
-                    ["scope"] = scope ?? claims.GetProperty("scope").GetString()!
-                }
+                ["sub"] = claims.GetProperty("sub").GetString()!,
+                ["tenant_id"] = claims.GetProperty("tenant_id").GetString()!,
+                ["role"] = claims.GetProperty("role").GetString()!,
+                ["oi_au_id"] = claims.GetProperty("oi_au_id").GetString()!,
+                ["scope"] = scope ?? claims.GetProperty("scope").GetString()!
             }
+        }
         );
     }
 }

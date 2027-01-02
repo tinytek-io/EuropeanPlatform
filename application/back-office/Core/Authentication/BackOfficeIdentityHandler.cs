@@ -73,7 +73,7 @@ public sealed class BackOfficeIdentityHandler(
 
         var result = await Context.AuthenticateAsync(StaffSessionDefaults.Scheme);
         return result.Succeeded
-            ? AuthenticateResult.Success(new AuthenticationTicket(result.Principal!, Scheme.Name))
+            ? AuthenticateResult.Success(new AuthenticationTicket(result.Principal, Scheme.Name))
             : AuthenticateResult.NoResult();
     }
 

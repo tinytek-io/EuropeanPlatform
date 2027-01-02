@@ -42,32 +42,32 @@ public static class SslCertificateManager
         }
 
         Process.Start(new ProcessStartInfo
-            {
-                FileName = "dotnet",
-                Arguments = $"dev-certs https --trust --export-path {certificateLocation} --password {password}",
-                RedirectStandardOutput = false,
-                RedirectStandardError = false,
-                UseShellExecute = false
-            }
+        {
+            FileName = "dotnet",
+            Arguments = $"dev-certs https --trust --export-path {certificateLocation} --password {password}",
+            RedirectStandardOutput = false,
+            RedirectStandardError = false,
+            UseShellExecute = false
+        }
         )!.WaitForExit();
     }
 
     private static bool HasRequiredSan(X509Certificate2 certificate)
     {
         var sanExtension = certificate.Extensions.OfType<X509SubjectAlternativeNameExtension>().FirstOrDefault();
-        return sanExtension is not null && sanExtension.EnumerateDnsNames().Any(name => name == RequiredSanDnsName);
+        return sanExtension?.EnumerateDnsNames().Any(name => name == RequiredSanDnsName) == true;
     }
 
     private static void CleanExistingDeveloperCertificates()
     {
         Process.Start(new ProcessStartInfo
-            {
-                FileName = "dotnet",
-                Arguments = "dev-certs https --clean",
-                RedirectStandardOutput = false,
-                RedirectStandardError = false,
-                UseShellExecute = false
-            }
+        {
+            FileName = "dotnet",
+            Arguments = "dev-certs https --clean",
+            RedirectStandardOutput = false,
+            RedirectStandardError = false,
+            UseShellExecute = false
+        }
         )!.WaitForExit();
     }
 

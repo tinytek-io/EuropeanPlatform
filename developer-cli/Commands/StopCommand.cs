@@ -197,17 +197,17 @@ public sealed class StopCommand : Command
         {
             var externalEntries = GetAllRunningAppHostPids()
                 .Select(pid => new
-                    {
-                        Pid = pid,
-                        CommandLine = ProcessHelper.StartProcess($"ps -p {pid} -o args=", redirectOutput: true, exitOnError: false).Trim()
-                    }
+                {
+                    Pid = pid,
+                    CommandLine = ProcessHelper.StartProcess($"ps -p {pid} -o args=", redirectOutput: true, exitOnError: false).Trim()
+                }
                 )
                 .Where(e => !ppWorktreePaths.Any(w => e.CommandLine.Contains(w, StringComparison.OrdinalIgnoreCase)))
                 .Select(e => new
-                    {
-                        e.Pid,
-                        SourceFolder = ExtractSourceFolderFromCommandLine(e.CommandLine) ?? e.CommandLine
-                    }
+                {
+                    e.Pid,
+                    SourceFolder = ExtractSourceFolderFromCommandLine(e.CommandLine) ?? e.CommandLine
+                }
                 )
                 .GroupBy(e => e.SourceFolder)
                 .Select(g => g.OrderBy(e => int.Parse(e.Pid)).First());
@@ -254,7 +254,7 @@ public sealed class StopCommand : Command
         var groups = orphanNames
             .Select(name => new { Name = name, Suffix = ExtractSessionSuffix(name) })
             .Where(x => x.Suffix is not null)
-            .GroupBy(x => x.Suffix!);
+            .GroupBy(x => x.Suffix);
 
         foreach (var group in groups)
         {

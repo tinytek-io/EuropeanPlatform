@@ -21,7 +21,7 @@ public sealed class CancelSubscriptionValidator : AbstractValidator<CancelSubscr
         RuleFor(x => x.Feedback)
             .MaximumLength(500)
             .WithMessage("Feedback must be no longer than 500 characters.")
-            .Must(feedback => !feedback!.Contains('<') && !feedback.Contains('>'))
+            .Must(feedback => !feedback.Contains('<') && !feedback.Contains('>'))
             .WithMessage("Feedback must be no longer than 500 characters.")
             .When(x => x.Feedback is not null);
     }

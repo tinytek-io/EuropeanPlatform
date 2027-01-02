@@ -30,8 +30,8 @@ public sealed class UnknownHostFallbackTests(AppGatewayApplicationFactory factor
         problemDetails.GetProperty("detail").GetString().Should().Contain(unknownHost);
 
         var canonicalUrls = problemDetails.GetProperty("canonicalUrls").EnumerateArray().Select(e => e.GetString()).ToArray();
-        canonicalUrls.Should().Contain(url => url!.Contains("app.dev.localhost"));
-        canonicalUrls.Should().NotContain(url => url!.Contains("back-office.dev.localhost"));
+        canonicalUrls.Should().Contain(url => url.Contains("app.dev.localhost"));
+        canonicalUrls.Should().NotContain(url => url.Contains("back-office.dev.localhost"));
     }
 
     [Theory]

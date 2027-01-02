@@ -6,7 +6,7 @@ description: Build (compile) the solution via the developer CLI - backend (.NET)
 # Build
 
 ```bash
-dotnet run --project developer-cli -- build [--backend] [--frontend] [--cli] [--self-contained-system <name>] --quiet
+dotnet run --project developer-cli -- build [--backend] [--frontend] [--cli] [--self-contained-system <name>] [--no-analyzers] --quiet
 ```
 
 Use `developer-cli` exactly as written - do not expand to an absolute worktree path.
@@ -15,6 +15,7 @@ Use `developer-cli` exactly as written - do not expand to an absolute worktree p
 - `--frontend` - React/TypeScript
 - `--cli` - the developer CLI itself
 - `--self-contained-system <name>` - narrows the backend build to one SCS (e.g. `account`, `main`)
+- `--no-analyzers` - builds .NET code without running the analyzers. It is faster, but lint findings are not reported, so finish with a build without it
 
 No arguments builds everything.
 

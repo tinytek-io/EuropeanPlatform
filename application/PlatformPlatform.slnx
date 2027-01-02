@@ -26,6 +26,8 @@
     <Folder Name="/shared-kernel/">
         <Project Path="shared-kernel\Aspire.Hosting.EuropeanPlatform\Aspire.Hosting.EuropeanPlatform.csproj"/>
         <Project Path="shared-kernel\Aspire.Hosting.EuropeanPlatform.Tests\Aspire.Hosting.EuropeanPlatform.Tests.csproj"/>
+        <Project Path="shared-kernel\CodeAnalyzers\CodeAnalyzers.csproj"/>
+        <Project Path="shared-kernel\CodeAnalyzers.Tests\CodeAnalyzers.Tests.csproj"/>
         <Project Path="shared-kernel\SharedKernel\SharedKernel.csproj"/>
         <Project Path="shared-kernel\Scaleway.Sdk\Scaleway.Sdk.csproj"/>
         <Project Path="shared-kernel\Scaleway.Sdk.Generator\Scaleway.Sdk.Generator.csproj"/>

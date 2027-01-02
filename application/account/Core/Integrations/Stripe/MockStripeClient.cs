@@ -237,10 +237,10 @@ public sealed class MockStripeClient(IConfiguration configuration, TimeProvider 
     {
         EnsureEnabled();
         return Task.FromResult<IReadOnlyDictionary<string, SubscriptionPlan>>(new Dictionary<string, SubscriptionPlan>
-            {
-                ["price_mock_standard"] = SubscriptionPlan.Standard,
-                ["price_mock_premium"] = SubscriptionPlan.Premium
-            }
+        {
+            ["price_mock_standard"] = SubscriptionPlan.Standard,
+            ["price_mock_premium"] = SubscriptionPlan.Premium
+        }
         );
     }
 

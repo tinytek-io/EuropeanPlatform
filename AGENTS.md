@@ -16,7 +16,7 @@ Use the developer CLI skills (`build`, `test`, `format`, `lint`, `e2e`, `aspire-
 
 Run `build` first, then `format`, `lint`, `test` in parallel with `--no-build`.
 
-**Slow:** Aspire restart, backend format, backend lint, end-to-end tests. **Fast:** frontend format/lint, backend test.
+**Slow:** Aspire restart, end-to-end tests. **Fast:** format, lint, backend test. Backend lint findings are build errors, so after a `build` without `--no-analyzers`, `lint --backend --no-build` has nothing left to check.
 
 **Aspire**: The `aspire-restart` skill manages the AppHost - always use it; never `aspire run`, `aspire restart`, or the developer CLI's `run` command. Port = `.workspace/port.txt` base + 4. Never trust Aspire MCP for the port — a common critical failure that silently runs SQL on another worktree's database. If you need other Aspire MCP data, call `mcp__aspire__select_apphost` with the cwd path first. In the agentic workflow, only the Guardian agent restarts Aspire. All other agents must notify the Guardian if they need it restarted.
 

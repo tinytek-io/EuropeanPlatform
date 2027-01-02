@@ -225,8 +225,8 @@ public sealed class EuropeanPlatform
         // What the Aspire publisher cannot express yet (migration Jobs, internal TLS, network policies, the adopted Load
         // Balancer, rollout strategy, replicas, image pull secrets), patched into the generated chart before Helm runs.
         // The workload list is read when the action runs, after every system has been added.
-        Builder.Pipeline.WithFinalAction("publish-kubernetes", context =>
-            new HelmChartPatches(Builder, _internalTlsWorkloads.ToArray(), _publicRouteWorkloads.ToArray(), deployment.Region, _workloadSizing).PatchGeneratedChartAsync(context)
+        Builder.Pipeline.WithFinalAction("publish-kubernetes", _ =>
+            new HelmChartPatches(Builder, _internalTlsWorkloads.ToArray(), _publicRouteWorkloads.ToArray(), deployment.Region, _workloadSizing).PatchGeneratedChartAsync()
         );
 
         return kubernetes;

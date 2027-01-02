@@ -15,11 +15,12 @@ public partial class End2EndCommand : Command
     private static readonly string[] AvailableSelfContainedSystems = SelfContainedSystemHelper.GetAvailableSelfContainedSystems();
 
     private static readonly HttpClient HttpClient = new(new HttpClientHandler
-        {
-            AllowAutoRedirect = true,
-            ServerCertificateCustomValidationCallback = (_, _, _, _) => true
-        }
-    ) { Timeout = TimeSpan.FromSeconds(5) };
+    {
+        AllowAutoRedirect = true,
+        ServerCertificateCustomValidationCallback = (_, _, _, _) => true
+    }
+    )
+    { Timeout = TimeSpan.FromSeconds(5) };
 
     public End2EndCommand() : base("e2e", "Run end-to-end tests using Playwright")
     {
@@ -652,7 +653,7 @@ public partial class End2EndCommand : Command
         // Handle browser project first as it affects test selection
         if (!browser.Equals("all", StringComparison.CurrentCultureIgnoreCase))
         {
-            var playwrightBrowser = browser.ToLowerInvariant() == "safari" ? "webkit" : browser.ToLowerInvariant();
+            var playwrightBrowser = browser.Equals("safari", StringComparison.OrdinalIgnoreCase) ? "webkit" : browser.ToLowerInvariant();
             args.Add($"--project={playwrightBrowser}");
         }
 
@@ -686,7 +687,10 @@ public partial class End2EndCommand : Command
         {
             args.Add($"--workers={workers.Value}");
         }
-        else if (runSequential) args.Add("--workers=1");
+        else if (runSequential)
+        {
+            args.Add("--workers=1");
+        }
 
         if (stopOnFirstFailure) args.Add("-x");
 

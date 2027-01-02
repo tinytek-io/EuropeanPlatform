@@ -34,7 +34,7 @@ public sealed class FeatureFlagsManifestContractTests
 
         var missing = expectedKeys.Except(manifestKeys).ToArray();
         missing.Should().BeEmpty(
-            $"At least one FeatureFlagDefinition subtype exposes properties that the manifest emitter does not project. "
+            "At least one FeatureFlagDefinition subtype exposes properties that the manifest emitter does not project. "
             + $"Add these to FeatureFlagsManifestEmitter.cs and regenerate: {string.Join(", ", missing)}"
         );
     }

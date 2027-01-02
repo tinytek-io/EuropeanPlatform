@@ -28,6 +28,6 @@ public sealed class LocalhostRedirectTests(AppGatewayApplicationFactory factory)
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.MovedPermanently);
         response.Headers.Location.Should().NotBeNull();
-        response.Headers.Location!.ToString().Should().Be(expectedLocation);
+        response.Headers.Location.ToString().Should().Be(expectedLocation);
     }
 }

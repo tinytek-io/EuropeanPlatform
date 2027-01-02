@@ -16,8 +16,7 @@ public class LintCommand : Command
         var cliOption = new Option<bool>("--cli", "-c") { Description = "Run developer-cli linting" };
         var selfContainedSystemOption = new Option<string?>("<self-contained-system>", "--self-contained-system", "-s") { Description = "The name of the self-contained system to lint (e.g., main, account, back-office)" };
         var gatewayOption = new Option<bool>("--gateway", "-g") { Description = "Scope backend linting to AppGateway and AppGateway.Tests" };
-        var noBuildOption = new Option<bool>("--no-build") { Description = "Skip building and restoring the solution before running linting" };
-        var changedOnlyOption = new Option<bool>("--changed-only") { Description = "Lint only .cs files changed against origin/main. Default is to lint the full solution. Recommended for routine local runs; CI always lints the full solution." };
+        var noBuildOption = new Option<bool>("--no-build") { Description = "Skip the backend and developer-cli linting, which the build has already done" };
         var quietOption = new Option<bool>("--quiet", "-q") { Description = "Minimal output mode" };
 
         Options.Add(backendOption);
@@ -26,7 +25,6 @@ public class LintCommand : Command
         Options.Add(selfContainedSystemOption);
         Options.Add(gatewayOption);
         Options.Add(noBuildOption);
-        Options.Add(changedOnlyOption);
         Options.Add(quietOption);
 
         SetAction(parseResult => Execute(
@@ -36,13 +34,12 @@ public class LintCommand : Command
                 parseResult.GetValue(selfContainedSystemOption),
                 parseResult.GetValue(gatewayOption),
                 parseResult.GetValue(noBuildOption),
-                parseResult.GetValue(changedOnlyOption),
                 parseResult.GetValue(quietOption)
             )
         );
     }
 
-    private static void Execute(bool backend, bool frontend, bool developerCli, string? selfContainedSystem, bool gateway, bool noBuild, bool changedOnly, bool quiet)
+    private static void Execute(bool backend, bool frontend, bool developerCli, string? selfContainedSystem, bool gateway, bool noBuild, bool quiet)
     {
         if (gateway) AppGatewayHelper.EnsureNotCombinedWithSelfContainedSystem(selfContainedSystem);
 
@@ -53,7 +50,9 @@ public class LintCommand : Command
 
         try
         {
-            const string cacheKey = "lint";
+            // The key names what this run checks, so a run of one target never marks another target as linted.
+            string?[] cacheKeyParts = ["lint", lintBackend ? "backend" : null, lintFrontend ? "frontend" : null, lintDeveloperCli ? "cli" : null, selfContainedSystem, gateway ? "gateway" : null];
+            var cacheKey = string.Join("-", cacheKeyParts.Where(part => part is not null));
             if (SourceStateCache.IsUpToDate(cacheKey))
             {
                 if (quiet)
@@ -72,7 +71,7 @@ public class LintCommand : Command
             if (lintBackend)
             {
                 Prerequisite.Ensure(Prerequisite.Dotnet);
-                hasIssues = RunBackendLinting(selfContainedSystem, gateway, noBuild, changedOnly, quiet);
+                hasIssues = RunBackendLinting(selfContainedSystem, gateway, noBuild, quiet);
                 backendTime = Stopwatch.GetElapsedTime(startTime);
             }
 
@@ -87,18 +86,21 @@ public class LintCommand : Command
             if (lintDeveloperCli)
             {
                 Prerequisite.Ensure(Prerequisite.Dotnet);
-                var developerCliHasIssues = RunDeveloperCliLinting(noBuild, changedOnly, quiet);
+                var developerCliHasIssues = RunDeveloperCliLinting(noBuild, quiet);
                 hasIssues = hasIssues || developerCliHasIssues;
                 developerCliTime = Stopwatch.GetElapsedTime(startTime) - backendTime - frontendTime;
             }
 
-            if (!hasIssues) SourceStateCache.Save(cacheKey);
+            // A run that skipped the backend or the developer CLI has not checked them, so it must not mark the
+            // source as linted.
+            var skippedByNoBuild = noBuild && (lintBackend || lintDeveloperCli);
+            if (!hasIssues && !skippedByNoBuild) SourceStateCache.Save(cacheKey);
 
             if (quiet)
             {
                 if (hasIssues)
                 {
-                    Console.WriteLine("Issues found. Check result.json in the project directories.");
+                    Console.WriteLine("Issues found.");
                     Environment.Exit(1);
                 }
 
@@ -139,82 +141,30 @@ public class LintCommand : Command
         }
     }
 
-    private static bool RunBackendLinting(string? selfContainedSystem, bool gateway, bool noBuild, bool changedOnly, bool quiet)
+    // Backend findings are compiler, code-style and analyzer warnings, and every warning fails the build. Linting the
+    // backend is therefore building it: when the build has already passed there is nothing left to check.
+    private static bool RunBackendLinting(string? selfContainedSystem, bool gateway, bool noBuild, bool quiet)
     {
-        var solutionFile = SelfContainedSystemHelper.GetSolutionFile(gateway ? null : selfContainedSystem);
-
-        var includeArgument = string.Empty;
-        if (gateway && !changedOnly)
+        if (noBuild)
         {
-            includeArgument = $""" --include="{AppGatewayHelper.IncludeGlob}" """.TrimEnd();
-        }
-        else if (gateway)
-        {
-            var changedCsFiles = AppGatewayHelper.FilterToAppGatewayFiles(GitHelper.GetChangedCsFilesInDirectory(solutionFile.Directory!.FullName));
-            if (changedCsFiles.Length == 0)
-            {
-                if (!quiet) AnsiConsole.MarkupLine("[green]No changed AppGateway C# files found, skipping backend linting.[/]");
-                return false;
-            }
-
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
-            if (!quiet) AnsiConsole.MarkupLine($"[blue]Linting {changedCsFiles.Length} changed AppGateway file(s)...[/]");
-        }
-        else if (changedOnly)
-        {
-            var changedCsFiles = GitHelper.GetChangedCsFilesInDirectory(solutionFile.Directory!.FullName);
-            if (changedCsFiles.Length == 0)
-            {
-                if (!quiet) AnsiConsole.MarkupLine("[green]No changed C# files found, skipping backend linting.[/]");
-                return false;
-            }
-
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
-            if (!quiet) AnsiConsole.MarkupLine($"[blue]Linting {changedCsFiles.Length} changed file(s)...[/]");
+            if (!quiet) AnsiConsole.MarkupLine("[green]Backend findings are reported by the build, skipping backend linting.[/]");
+            return false;
         }
 
-        if (!noBuild)
+        if (!quiet) AnsiConsole.MarkupLine("[blue]Running backend code linting...[/]");
+
+        if (gateway)
         {
-            if (!quiet) AnsiConsole.MarkupLine("[blue]Running backend code linting...[/]");
-            ProcessHelper.Run("dotnet tool restore", solutionFile.Directory!.FullName, "Tool restore", quiet);
-            ProcessHelper.Run($"dotnet build {solutionFile.Name}", solutionFile.Directory!.FullName, "Build", quiet);
+            ProcessHelper.Run($"dotnet build {AppGatewayHelper.TestProjectRelativePath}", Configuration.ApplicationFolder, "Linting", quiet);
+        }
+        else
+        {
+            var solutionFile = SelfContainedSystemHelper.GetSolutionFile(selfContainedSystem);
+            ProcessHelper.Run($"dotnet build {solutionFile.Name}", solutionFile.Directory!.FullName, "Linting", quiet);
         }
 
-        // Delete existing result.json to prevent reading stale results
-        var resultJsonPath = Path.Combine(solutionFile.Directory!.FullName, "result.json");
-        if (File.Exists(resultJsonPath))
-        {
-            File.Delete(resultJsonPath);
-        }
-
-        // Exclude rendered email artifacts from inspection. React Email emits Outlook-required table
-        // attributes (align, border, cellPadding, cellSpacing) that JetBrains flags as obsolete HTML5,
-        // but those attributes are mandatory for cross-client email rendering and cannot be removed.
-        // The dist folder is gitignored build output, not source.
-        ProcessHelper.Run(
-            $"dotnet jb inspectcode {solutionFile.Name} --no-build --no-restore --output=result.json --severity=SUGGESTION --exclude=**/emails/dist/**{includeArgument}",
-            solutionFile.Directory!.FullName,
-            "Linting",
-            quiet
-        );
-
-        var resultJson = File.ReadAllText(Path.Combine(solutionFile.Directory!.FullName, "result.json"));
-        var hasIssues = !resultJson.Contains("\"results\": [],");
-
-        if (!quiet)
-        {
-            if (hasIssues)
-            {
-                AnsiConsole.MarkupLine("[yellow]Backend issues found. Opening result.json...[/]");
-                ProcessHelper.StartProcess("code result.json", solutionFile.Directory!.FullName);
-            }
-            else
-            {
-                AnsiConsole.MarkupLine("[green]No backend issues found![/]");
-            }
-        }
-
-        return hasIssues;
+        if (!quiet) AnsiConsole.MarkupLine("[green]No backend issues found![/]");
+        return false;
     }
 
     private static bool RunFrontendLinting(bool quiet)
@@ -257,8 +207,8 @@ public class LintCommand : Command
             return false;
         }
 
-        // Translation issues do not land in result.json, so always print which files are affected
-        // even in quiet mode. Otherwise the user only sees the generic "Issues found" message.
+        // Always print which files are affected, also in quiet mode. Otherwise the user only sees the generic
+        // "Issues found" message.
         if (quiet)
         {
             Console.WriteLine($"Missing translations found in {filesWithMissing.Count} file(s):");
@@ -279,61 +229,18 @@ public class LintCommand : Command
         return true;
     }
 
-    private static bool RunDeveloperCliLinting(bool noBuild, bool changedOnly, bool quiet)
+    private static bool RunDeveloperCliLinting(bool noBuild, bool quiet)
     {
-        var solutionFile = new FileInfo(Path.Combine(Configuration.CliFolder, "DeveloperCli.slnx"));
-
-        var includeArgument = string.Empty;
-        if (changedOnly)
+        if (noBuild)
         {
-            var changedCsFiles = GitHelper.GetChangedCsFilesInDirectory(solutionFile.Directory!.FullName);
-            if (changedCsFiles.Length == 0)
-            {
-                if (!quiet) AnsiConsole.MarkupLine("[green]No changed C# files found, skipping developer-cli linting.[/]");
-                return false;
-            }
-
-            includeArgument = $""" --include="{string.Join(";", changedCsFiles)}" """.TrimEnd();
-            if (!quiet) AnsiConsole.MarkupLine($"[blue]Linting {changedCsFiles.Length} changed file(s)...[/]");
+            if (!quiet) AnsiConsole.MarkupLine("[green]Developer-cli findings are reported by the build, skipping developer-cli linting.[/]");
+            return false;
         }
 
-        if (!noBuild)
-        {
-            if (!quiet) AnsiConsole.MarkupLine("[blue]Running developer-cli code linting...[/]");
-            ProcessHelper.Run("dotnet tool restore", solutionFile.Directory!.FullName, "Tool restore", quiet);
-            ProcessHelper.Run($"dotnet build {solutionFile.Name}", solutionFile.Directory!.FullName, "Build", quiet);
-        }
+        if (!quiet) AnsiConsole.MarkupLine("[blue]Running developer-cli code linting...[/]");
+        ProcessHelper.Run(DeveloperCliBuild.StrictBuildCommand, Configuration.CliFolder, "Linting", quiet);
 
-        // Delete existing result.json to prevent reading stale results
-        var resultJsonPath = Path.Combine(solutionFile.Directory!.FullName, "result.json");
-        if (File.Exists(resultJsonPath))
-        {
-            File.Delete(resultJsonPath);
-        }
-
-        ProcessHelper.Run(
-            $"dotnet jb inspectcode {solutionFile.Name} --no-build --no-restore --output=result.json --severity=SUGGESTION{includeArgument}",
-            solutionFile.Directory!.FullName,
-            "Linting",
-            quiet
-        );
-
-        var resultJson = File.ReadAllText(Path.Combine(solutionFile.Directory!.FullName, "result.json"));
-        var hasIssues = !resultJson.Contains("\"results\": [],");
-
-        if (!quiet)
-        {
-            if (hasIssues)
-            {
-                AnsiConsole.MarkupLine("[yellow]Developer-cli issues found. Opening result.json...[/]");
-                ProcessHelper.StartProcess("code result.json", solutionFile.Directory!.FullName);
-            }
-            else
-            {
-                AnsiConsole.MarkupLine("[green]No developer-cli issues found![/]");
-            }
-        }
-
-        return hasIssues;
+        if (!quiet) AnsiConsole.MarkupLine("[green]No developer-cli issues found![/]");
+        return false;
     }
 }

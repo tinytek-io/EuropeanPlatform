@@ -75,8 +75,7 @@ public static class EmailRenderingConfiguration
             app.Use(async (context, next) =>
                 {
                     var path = context.Request.Path.Value;
-                    var isPreviewArtifact = path is not null
-                                            && path.StartsWith(EmailStaticFilesRequestPath, StringComparison.OrdinalIgnoreCase)
+                    var isPreviewArtifact = path?.StartsWith(EmailStaticFilesRequestPath, StringComparison.OrdinalIgnoreCase) == true
                                             && (path.EndsWith(".preview.html", StringComparison.OrdinalIgnoreCase)
                                                 || path.EndsWith(".preview.txt", StringComparison.OrdinalIgnoreCase));
 
@@ -113,10 +112,10 @@ public static class EmailRenderingConfiguration
             );
 
             return app.UseStaticFiles(new StaticFileOptions
-                {
-                    FileProvider = new PhysicalFileProvider(distRoot),
-                    RequestPath = EmailStaticFilesRequestPath
-                }
+            {
+                FileProvider = new PhysicalFileProvider(distRoot),
+                RequestPath = EmailStaticFilesRequestPath
+            }
             );
         }
     }

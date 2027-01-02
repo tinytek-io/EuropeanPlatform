@@ -33,8 +33,8 @@ public sealed class Subscription : AggregateRoot<SubscriptionId>, ITenantScopedE
     {
         TenantId = tenantId;
         Plan = SubscriptionPlan.Basis;
-        PaymentTransactions = ImmutableArray<PaymentTransaction>.Empty;
-        DriftDiscrepancies = ImmutableArray<DriftDiscrepancy>.Empty;
+        PaymentTransactions = [];
+        DriftDiscrepancies = [];
     }
 
     public SubscriptionPlan Plan { get; private set; }

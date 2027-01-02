@@ -1,0 +1,10 @@
+<Project>
+
+    <!-- Skips shared-kernel/Directory.Build.props, whose global usings this project does not have packages for. -->
+    <Import Project="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+
+    <PropertyGroup>
+        <UseArtifactsOutput>true</UseArtifactsOutput>
+    </PropertyGroup>
+
+</Project>

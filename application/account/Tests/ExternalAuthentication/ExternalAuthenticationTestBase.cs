@@ -77,9 +77,9 @@ public abstract class ExternalAuthenticationTestBase : IDisposable
                 builder.ConfigureAppConfiguration((_, config) =>
                     {
                         config.AddInMemoryCollection(new Dictionary<string, string?>
-                            {
-                                ["OAuth:AllowMockProvider"] = "true"
-                            }
+                        {
+                            ["OAuth:AllowMockProvider"] = "true"
+                        }
                         );
                     }
                 );
@@ -134,7 +134,7 @@ public abstract class ExternalAuthenticationTestBase : IDisposable
         return (response.Headers.Location!.ToString(), ExtractSetCookieHeaders(response));
     }
 
-    protected async Task<HttpResponseMessage> CallCallback(string callbackUrl, IEnumerable<string> cookies, string flowType = "login")
+    protected async Task<HttpResponseMessage> CallCallback(string callbackUrl, IEnumerable<string> cookies)
     {
         var uri = ToAbsoluteUri(callbackUrl);
         var queryParams = HttpUtility.ParseQueryString(uri.Query);

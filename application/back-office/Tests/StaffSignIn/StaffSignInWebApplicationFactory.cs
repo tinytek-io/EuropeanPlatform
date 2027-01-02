@@ -29,7 +29,7 @@ public sealed partial class StaffSignInWebApplicationFactory : BackOfficeWebAppl
     public const string ClientRedirectUri = "https://tool.test.localhost/oauth/callback";
 
     // One staff member per sign-in test, so no test runs into another's code-request limit.
-    public static readonly string[] SignInTestEmails = Enumerable.Range(1, 8).Select(number => $"staff.member{number}@example.com").ToArray();
+    public static readonly IReadOnlyList<string> SignInTestEmails = Enumerable.Range(1, 8).Select(number => $"staff.member{number}@example.com").ToArray();
 
     private readonly string _staffIdentityFile = Path.Combine(Path.GetTempPath(), $"staff-identity-{Guid.NewGuid():N}.yaml");
 

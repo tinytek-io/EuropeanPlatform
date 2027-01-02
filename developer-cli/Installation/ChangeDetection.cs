@@ -222,7 +222,7 @@ public static class ChangeDetection
         return XDocument.Load(projectFile)
             .Descendants("Compile")
             .Select(item => item.Attribute("Include")?.Value)
-            .Where(include => include is not null && include.StartsWith(".."))
+            .Where(include => include?.StartsWith("..") == true)
             .Select(include => Path.GetFullPath(Path.Combine(Configuration.CliFolder, include!.Replace('\\', Path.DirectorySeparatorChar))))
             .Where(File.Exists)
             .OrderBy(path => path, StringComparer.Ordinal);

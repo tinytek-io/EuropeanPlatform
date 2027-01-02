@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Aspire.Hosting.EuropeanPlatform.Profiles;
-using Aspire.Hosting.Pipelines;
 
 namespace Aspire.Hosting.EuropeanPlatform.Deployment;
 
@@ -98,7 +97,7 @@ internal sealed class HelmChartPatches(
                                                        "helm.sh/hook-weight": "-2"
                                                    """;
 
-    public async Task PatchGeneratedChartAsync(PipelineStepContext context)
+    public async Task PatchGeneratedChartAsync()
     {
         var templatesFolder = Path.Combine(builder.AppHostDirectory, "aspire-output", "templates");
         if (!Directory.Exists(templatesFolder))

@@ -60,14 +60,11 @@ public sealed class PlanBasedFeatureFlagEvaluator(
                     telemetryEventsCollector.CollectEvent(new FeatureFlagPlanOverrideActivated(definition.Key, tenantId, subscriptionPlanTier));
                 }
             }
-            else
+            else if (existingOverride?.IsActive == true)
             {
-                if (existingOverride?.IsActive == true)
-                {
-                    existingOverride.Deactivate(now);
-                    featureFlagRepository.Update(existingOverride);
-                    telemetryEventsCollector.CollectEvent(new FeatureFlagPlanOverrideDeactivated(definition.Key, tenantId, subscriptionPlanTier));
-                }
+                existingOverride.Deactivate(now);
+                featureFlagRepository.Update(existingOverride);
+                telemetryEventsCollector.CollectEvent(new FeatureFlagPlanOverrideDeactivated(definition.Key, tenantId, subscriptionPlanTier));
             }
         }
 

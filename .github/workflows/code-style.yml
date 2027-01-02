@@ -7,12 +7,14 @@ on:
     paths:
       - "application/**"
       - "developer-cli/**"
+      - ".editorconfig"
       - ".github/workflows/code-style.yml"
       - "!**.md"
   pull_request:
     paths:
       - "application/**"
       - "developer-cli/**"
+      - ".editorconfig"
       - ".github/workflows/code-style.yml"
       - "!**.md"
   workflow_dispatch:
@@ -32,8 +34,6 @@ jobs:
     outputs:
       backend_scope: ${{ steps.scope.outputs.backend_scope }}
       backend_label: ${{ steps.scope.outputs.backend_label }}
-      format_all_files_flag: ${{ steps.scope.outputs.format_all_files_flag }}
-      format_label: ${{ steps.scope.outputs.format_label }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -48,7 +48,7 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           # Run scoped commands only when exactly one SCS's backend changed and nothing shared.
-          # Anything shared (shared-kernel, AppGateway, root, or developer-cli) forces a full pass,
+          # Anything shared (shared-kernel, AppGateway, root, developer-cli, or the C# rules) forces a full pass,
           # since per-SCS slnf scopes don't cover those projects.
           changed=$(git diff --name-only "$BASE_REF" "$HEAD_REF")
 
@@ -65,7 +65,7 @@ jobs:
                 main=true ;;
               application/back-office/Api/*|application/back-office/Core/*|application/back-office/Workers/*|application/back-office/Tests/*)
                 back_office=true ;;
-              application/AppGateway/*|application/shared-kernel/*|developer-cli/*)
+              application/AppGateway/*|application/shared-kernel/*|developer-cli/*|.editorconfig)
                 other=true ;;
               application/*)
                 # Files directly under application/ (slnx, package.json, etc.) — treat as shared.
@@ -92,22 +92,9 @@ jobs:
             echo "backend_label=full backend (default — no backend paths matched)" >> "$GITHUB_OUTPUT"
           fi
 
-          # Force --all-files when the JetBrains tool manifest moves. Tool upgrades change the
-          # inspectcode + cleanupcode rule sets, so latent issues in untouched files need to be
-          # caught in the same PR. Otherwise the next PR that happens to touch one of those files
-          # fails CI on issues it didn't introduce.
-          if echo "$changed" | grep -q '^application/dotnet-tools.json$'; then
-            echo "format_all_files_flag=--all-files" >> "$GITHUB_OUTPUT"
-            echo "format_label=all files (JetBrains tools upgraded)" >> "$GITHUB_OUTPUT"
-          else
-            echo "format_all_files_flag=" >> "$GITHUB_OUTPUT"
-            echo "format_label=changed .cs files only" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Print Scope
         run: |
           echo "Backend scope - ${{ steps.scope.outputs.backend_label }}"
-          echo "Format mode   - ${{ steps.scope.outputs.format_label }}"
 
   code-linting:
     name: Code Linting
@@ -140,38 +127,11 @@ jobs:
         working-directory: application
         run: dotnet restore
 
-      - name: Build Backend Solution
-        working-directory: developer-cli
-        run: dotnet run -- build --backend ${{ needs.detect-scope.outputs.backend_scope }} --quiet
-
+      # Backend findings are compiler, code-style and analyzer warnings, and every warning fails the build, so
+      # linting the backend is building it.
       - name: Run Backend Linting
         working-directory: developer-cli
-        run: |
-          set +e
-          dotnet run lint --backend ${{ needs.detect-scope.outputs.backend_scope }} --no-build
-          LINT_EXIT_CODE=$?
-          set -e
-
-          if [ $LINT_EXIT_CODE -ne 0 ]; then
-            echo ""
-            echo "::error::Code linting issues found."
-            echo ""
-
-            RESULT_FILE=$(find ${GITHUB_WORKSPACE}/application -maxdepth 2 -name result.json -type f 2>/dev/null | head -n 1)
-
-            if [ -n "$RESULT_FILE" ] && [ -f "$RESULT_FILE" ]; then
-              cat "$RESULT_FILE"
-              echo ""
-              echo "### Code Inspection Issues" >> $GITHUB_STEP_SUMMARY
-              echo '```json' >> $GITHUB_STEP_SUMMARY
-              cat "$RESULT_FILE" >> $GITHUB_STEP_SUMMARY
-              echo "" >> $GITHUB_STEP_SUMMARY
-              echo '```' >> $GITHUB_STEP_SUMMARY
-            else
-              echo "Result file not found in application/"
-            fi
-            exit 1
-          fi
+        run: dotnet run -- lint --backend ${{ needs.detect-scope.outputs.backend_scope }}
 
       - name: Build Full Backend for API Contracts
         # The frontend build reads every system's generated API contract, so a scoped backend build is not enough.
@@ -226,13 +186,15 @@ jobs:
         working-directory: developer-cli
         run: dotnet run -- build --backend ${{ needs.detect-scope.outputs.backend_scope }} --quiet
 
+      # Every file in scope is checked, not only the changed ones: the formatter takes seconds, and a change to
+      # the rules or the SDK also changes how untouched files are formatted.
       - name: Check for Backend Formatting Issues
         working-directory: developer-cli
         run: |
-          dotnet run format --backend ${{ needs.detect-scope.outputs.backend_scope }} ${{ needs.detect-scope.outputs.format_all_files_flag }} --no-build
+          dotnet run format --backend ${{ needs.detect-scope.outputs.backend_scope }} --all-files --no-build
 
           git diff --exit-code || {
-            echo "Formatting issues detected. Please run 'dotnet run --project developer-cli -- format --backend ${{ needs.detect-scope.outputs.backend_scope }} ${{ needs.detect-scope.outputs.format_all_files_flag }}' locally and commit the formatted code."
+            echo "Formatting issues detected. Please run 'dotnet run --project developer-cli -- format --backend ${{ needs.detect-scope.outputs.backend_scope }} --all-files' locally and commit the formatted code."
             exit 1
           }
 

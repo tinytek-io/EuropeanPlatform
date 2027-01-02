@@ -77,9 +77,9 @@ public class AccountWebApplicationFactory : WebApplicationFactory<Program>
                 // on each MapFallback. The TestServer sends requests to "localhost" by default, so
                 // configure Hostnames:App to match for the user-facing SPA shell.
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                    {
-                        ["Hostnames:App"] = "localhost"
-                    }
+                {
+                    ["Hostnames:App"] = "localhost"
+                }
                 );
             }
         );

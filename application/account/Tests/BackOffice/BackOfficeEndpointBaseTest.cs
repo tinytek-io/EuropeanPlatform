@@ -47,11 +47,11 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
         // BeginTest must run before any service resolution so the host's startup hosted services
         // (PlatformCurrencyStartupResolver) see the per-test state.
         _testScope = factory.BeginTest(new BackOfficeTestContext
-            {
-                Connection = Connection,
-                TelemetryCollector = TelemetryEventsCollectorSpy,
-                StripeState = StripeState
-            }
+        {
+            Connection = Connection,
+            TelemetryCollector = TelemetryEventsCollectorSpy,
+            StripeState = StripeState
+        }
         );
 
         // Fill this test's database from the seeded template with a fast binary copy instead of
@@ -95,10 +95,10 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
     protected HttpClient CreateClientForHost(string host)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri($"https://{host}"),
-                AllowAutoRedirect = false
-            }
+        {
+            BaseAddress = new Uri($"https://{host}"),
+            AllowAutoRedirect = false
+        }
         );
         client.DefaultRequestHeaders.Host = host;
         return client;
@@ -107,10 +107,10 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
     private HttpClient CreateClientWithoutIdentity()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri($"https://{BackOfficeHost}"),
-                AllowAutoRedirect = false
-            }
+        {
+            BaseAddress = new Uri($"https://{BackOfficeHost}"),
+            AllowAutoRedirect = false
+        }
         );
         client.DefaultRequestHeaders.Host = BackOfficeHost;
         return client;
@@ -133,14 +133,14 @@ public abstract class BackOfficeEndpointBaseTest : IDisposable
         var client = CreateClientWithoutIdentity();
         var now = _factory.Services.GetRequiredService<TimeProvider>().GetUtcNow();
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(BuildStaffPrincipal(identity).Claims),
-                NotBefore = now.UtcDateTime,
-                Expires = now.AddMinutes(2).UtcDateTime,
-                Issuer = BackOfficeDelegationDefaults.DelegationIssuer,
-                Audience = BackOfficeDelegationDefaults.DelegationAudience,
-                SigningCredentials = _factory.Services.GetRequiredService<ITokenSigningClient>().GetSigningCredentials()
-            }
+        {
+            Subject = new ClaimsIdentity(BuildStaffPrincipal(identity).Claims),
+            NotBefore = now.UtcDateTime,
+            Expires = now.AddMinutes(2).UtcDateTime,
+            Issuer = BackOfficeDelegationDefaults.DelegationIssuer,
+            Audience = BackOfficeDelegationDefaults.DelegationAudience,
+            SigningCredentials = _factory.Services.GetRequiredService<ITokenSigningClient>().GetSigningCredentials()
+        }
         );
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;

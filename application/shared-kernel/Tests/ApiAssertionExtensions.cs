@@ -76,12 +76,12 @@ public static class ApiAssertionExtensions
 
             if (exact is not null)
             {
-                response.Headers.Location!.ToString().Should().Be(exact);
+                response.Headers.Location.ToString().Should().Be(exact);
             }
 
             if (startsWith is not null)
             {
-                response.Headers.Location!.ToString().StartsWith(startsWith).Should().BeTrue();
+                response.Headers.Location.ToString().StartsWith(startsWith).Should().BeTrue();
             }
         }
 

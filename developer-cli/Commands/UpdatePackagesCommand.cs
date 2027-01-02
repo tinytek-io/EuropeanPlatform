@@ -100,6 +100,13 @@ public sealed class UpdatePackagesCommand : Command
             foreach (var propsFile in Directory.GetFiles(Configuration.SourceCodeFolder, "Directory.Packages.props", SearchOption.AllDirectories))
             {
                 await UpdateNuGetPackagesAsync(propsFile, "PackageVersion", dryRun, excludedPackagesArray);
+                await UpdateNuGetPackagesAsync(propsFile, "GlobalPackageReference", dryRun, excludedPackagesArray, true);
+            }
+
+            // Update the analyzer packages that a Directory.Build.props file references for every project below it
+            foreach (var propsFile in Directory.GetFiles(Configuration.SourceCodeFolder, "Directory.Build.props", SearchOption.AllDirectories))
+            {
+                await UpdateNuGetPackagesAsync(propsFile, "PackageReference", dryRun, excludedPackagesArray, true);
             }
 
             // Update .csproj files that have inline PackageReference versions (not using central package management)
@@ -207,11 +214,11 @@ public sealed class UpdatePackagesCommand : Command
         // and should be updated together to maintain compatibility
         var packageFamiliesByVersion = packageElements
             .Select(p => new
-                {
-                    Name = p.Attribute("Include")?.Value,
-                    Version = p.Attribute("Version")?.Value,
-                    Element = p
-                }
+            {
+                Name = p.Attribute("Include")?.Value,
+                Version = p.Attribute("Version")?.Value,
+                Element = p
+            }
             )
             .Where(p => !string.IsNullOrEmpty(p.Name) && !string.IsNullOrEmpty(p.Version))
             .GroupBy(p => p.Version)
@@ -521,7 +528,7 @@ public sealed class UpdatePackagesCommand : Command
 
         // Get all versions including pre-release
         var allVersions = versions.EnumerateArray()
-            .Select(v => v.GetString()!)
+            .Select(v => v.GetString())
             .ToList();
 
         // Return the latest version (last in the array as they're sorted)
@@ -587,7 +594,7 @@ public sealed class UpdatePackagesCommand : Command
         // Both have same base version, compare pre-release parts if any
         if (version1.Contains('-') && version2.Contains('-'))
         {
-            return string.Compare(version1, version2, StringComparison.Ordinal) > 0;
+            return string.CompareOrdinal(version1, version2) > 0;
         }
 
         return false;
@@ -757,13 +764,7 @@ public sealed class UpdatePackagesCommand : Command
                 return candidateVersions.First();
             }
 
-            // If the current version already satisfies the requirement, keep it
-            if (!IsNewerVersion(minRequiredVersion, currentVersion))
-            {
-                return null; // No update needed
-            }
-
-            // If we can't find a suitable version, return null
+            // Either the current version already satisfies the requirement, or there is no suitable version
             return null;
         }
         catch
@@ -1315,7 +1316,7 @@ public sealed class UpdatePackagesCommand : Command
                 if (!_quietMode) AnsiConsole.MarkupLine($"[green]{relativePath} updated successfully![/]");
 
                 // Restore the manifest so the newly pinned tool versions are installed and available to later commands
-                var manifestDirectory = Path.GetDirectoryName(dotnetToolsPath)!;
+                var manifestDirectory = Path.GetDirectoryName(dotnetToolsPath);
                 ProcessHelper.StartProcess("dotnet tool restore", manifestDirectory, _quietMode);
             }
             else if (dotnetToolUpdatesToApply.Count > 0 && !_quietMode)
@@ -1483,7 +1484,7 @@ public sealed class UpdatePackagesCommand : Command
         {
             var content = await File.ReadAllTextAsync(filePath);
             var jsonDocument = JsonDocument.Parse(content);
-            var currentVersion = jsonDocument.RootElement.GetProperty("sdk").GetProperty("version").GetString()!;
+            var currentVersion = jsonDocument.RootElement.GetProperty("sdk").GetProperty("version").GetString();
 
             if (currentVersion == newVersion) continue;
 
@@ -1559,14 +1560,13 @@ public sealed class UpdatePackagesCommand : Command
         var latestMajor = releasesIndex.RootElement
             .GetProperty("releases-index")
             .EnumerateArray()
-            .Select(release =>
+            .Max(release =>
                 {
                     var channelVersion = release.GetProperty("channel-version").GetString()!;
                     var parts = channelVersion.Split('.');
                     return int.Parse(parts[0]);
                 }
-            )
-            .Max();
+            );
 
         return latestMajor;
     }

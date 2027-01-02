@@ -14,4 +14,31 @@
         <AssemblyMetadata Include="DeploymentGithubActionId" Value="$(DeploymentGithubActionId)" Condition="'$(DeploymentGithubActionId)' != ''" />
     </ItemGroup>
 
+    <!-- Every warning fails the build, so a finding cannot be left for later. A newly published package advisory
+         (NU1901 to NU1904) stays a warning: it appears without a code change and must not block unrelated work. -->
+    <PropertyGroup>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    </PropertyGroup>
+
+    <!-- The code-style rules in .editorconfig are checked in every build, not only in the editor. -->
+    <PropertyGroup>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <!-- The compiler only reports unused usings (IDE0005) when it also writes the documentation file. Public members
+             are not required to have documentation comments (CS1591), nor a tag for every parameter (CS1573). -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    </PropertyGroup>
+
+    <!-- Microsoft.Extensions.StaticAnalysis ships one curated rule set per kind of code. Tier1 is its smallest set. -->
+    <PropertyGroup>
+        <StaticAnalysisCodeType>General-Tier1</StaticAnalysisCodeType>
+        <StaticAnalysisCodeType Condition="$(MSBuildProjectName.EndsWith('Tests'))">Test-Tier1</StaticAnalysisCodeType>
+    </PropertyGroup>
+
+    <!-- The platform's own analyzers run in every build of every project. -->
+    <ItemGroup Condition="!$(MSBuildProjectName.StartsWith('CodeAnalyzers'))">
+        <ProjectReference Include="$(MSBuildThisFileDirectory)shared-kernel/CodeAnalyzers/CodeAnalyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+
 </Project>

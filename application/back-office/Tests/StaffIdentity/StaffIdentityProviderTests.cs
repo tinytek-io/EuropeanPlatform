@@ -171,13 +171,13 @@ public sealed class StaffIdentityProviderTests(StaffSignInWebApplicationFactory 
     private async Task<HttpResponseMessage> ExchangeCode(string code, string clientSecret = StaffSignInWebApplicationFactory.ClientSecret)
     {
         return await CreateClient().PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
-                {
-                    ["grant_type"] = "authorization_code",
-                    ["code"] = code,
-                    ["redirect_uri"] = StaffSignInWebApplicationFactory.ClientRedirectUri,
-                    ["client_id"] = StaffSignInWebApplicationFactory.ClientId,
-                    ["client_secret"] = clientSecret
-                }
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = StaffSignInWebApplicationFactory.ClientRedirectUri,
+            ["client_id"] = StaffSignInWebApplicationFactory.ClientId,
+            ["client_secret"] = clientSecret
+        }
             )
         );
     }

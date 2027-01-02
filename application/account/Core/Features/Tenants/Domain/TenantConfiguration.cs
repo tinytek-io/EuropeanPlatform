@@ -20,7 +20,7 @@ public sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(t => t.AllowedAiClientProviders)
             .HasColumnType("jsonb")
             .HasDefaultValueSql("'[]'")
-            .HasSentinel(ImmutableArray<string>.Empty)
+            .HasSentinel([])
             .HasConversion(
                 v => JsonSerializer.Serialize(v.ToArray(), JsonSerializerOptions.Default),
                 v => JsonSerializer.Deserialize<ImmutableArray<string>>(v, JsonSerializerOptions.Default)

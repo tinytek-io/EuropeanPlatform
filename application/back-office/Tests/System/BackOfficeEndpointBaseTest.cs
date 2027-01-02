@@ -42,10 +42,10 @@ public abstract class BackOfficeEndpointBaseTest
     private HttpClient CreateClient()
     {
         return Factory.CreateClient(new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri($"https://{BackOfficeWebApplicationFactory.BackOfficeHost}"),
-                AllowAutoRedirect = false
-            }
+        {
+            BaseAddress = new Uri($"https://{BackOfficeWebApplicationFactory.BackOfficeHost}"),
+            AllowAutoRedirect = false
+        }
         );
     }
 }

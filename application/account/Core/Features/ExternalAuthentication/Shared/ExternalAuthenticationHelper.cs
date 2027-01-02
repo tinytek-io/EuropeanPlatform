@@ -50,7 +50,7 @@ public sealed class ExternalAuthenticationHelper(
         if (externalLoginIdFromState is null && externalLoginCookie is null)
         {
             logger.LogWarning("Missing state and cookie");
-            return FailedRedirect(null!, externalLoginCookie!, ExternalLoginResult.InvalidState, loginType);
+            return FailedRedirect(null, externalLoginCookie!, ExternalLoginResult.InvalidState, loginType);
         }
 
         Activity.Current?.SetTag("flow_id", externalLoginIdFromState?.ToString() ?? externalLoginCookie?.ExternalLoginId.ToString());
@@ -58,20 +58,20 @@ public sealed class ExternalAuthenticationHelper(
         if (externalLoginIdFromState is null)
         {
             logger.LogWarning("Missing external login ID from state");
-            return FailedRedirect(null!, externalLoginCookie!, ExternalLoginResult.InvalidState, loginType);
+            return FailedRedirect(null, externalLoginCookie!, ExternalLoginResult.InvalidState, loginType);
         }
 
         if (externalLoginCookie is null)
         {
             logger.LogWarning("Replay detected for flow '{FlowId}' - session cookie missing", externalLoginIdFromState);
-            return FailedRedirect(null!, externalLoginCookie!, ExternalLoginResult.LoginReplayDetected, loginType);
+            return FailedRedirect(null, externalLoginCookie!, ExternalLoginResult.LoginReplayDetected, loginType);
         }
 
         var externalLogin = await externalLoginRepository.GetByIdAsync(externalLoginIdFromState, cancellationToken);
         if (externalLogin is null)
         {
             logger.LogWarning("Session not found for external login '{ExternalLoginId}'", externalLoginIdFromState);
-            return FailedRedirect(null!, externalLoginCookie, ExternalLoginResult.SessionNotFound, loginType);
+            return FailedRedirect(null, externalLoginCookie, ExternalLoginResult.SessionNotFound, loginType);
         }
 
         if (externalLoginIdFromState != externalLoginCookie.ExternalLoginId)

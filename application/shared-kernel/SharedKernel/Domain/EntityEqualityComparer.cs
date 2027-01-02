@@ -5,8 +5,8 @@ public sealed class EntityEqualityComparer<T> : IEqualityComparer<Entity<T>> whe
     public bool Equals(Entity<T>? x, Entity<T>? y)
     {
         return ReferenceEquals(x, y) ||
-               (!ReferenceEquals(x, null) &&
-                !ReferenceEquals(y, null) &&
+               (x is not null &&
+                y is not null &&
                 EqualityComparer<T>.Default.Equals(x.Id, y.Id)
                );
     }

@@ -51,7 +51,7 @@ public abstract class SharedKernelDbContext<TContext>(DbContextOptions<TContext>
                 continue;
             }
 
-            var tableName = entityType.GetTableName()!.Pluralize();
+            var tableName = entityType.GetTableName().Pluralize();
             entityType.SetTableName(tableName);
         }
 

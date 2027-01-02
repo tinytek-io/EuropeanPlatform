@@ -176,12 +176,12 @@ public sealed class ScribanEmailRendererTests
         var plainText = "{{ customer }}, you owe {{ amount | format_currency \"USD\" \"en-US\" }} due on {{ dueDate | format_date \"en-US\" \"yyyy-MM-dd\" }} ({{ lineItemCount | pluralize \"item\" }}).";
         var renderer = CreateRenderer(html, plainText);
         var template = new TestTemplate("receipt", "en-US", new
-            {
-                customer = "Bob",
-                amount = 99.95m,
-                dueDate = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero),
-                lineItemCount = 3
-            }
+        {
+            customer = "Bob",
+            amount = 99.95m,
+            dueDate = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero),
+            lineItemCount = 3
+        }
         );
 
         // Act
@@ -247,11 +247,11 @@ public sealed class ScribanEmailRendererTests
         var html = "<html><head><title>Code: {{ OneTimePassword }}</title></head><body><p>Tenant: {{ TenantName }}, login at {{ LoginUrl }}</p></body></html>";
         var renderer = CreateRenderer(html, "Code: {{ OneTimePassword }} for {{ TenantName }}");
         var template = new TestTemplate("pascal-case", "en-US", new
-            {
-                OneTimePassword = "ABC123",
-                TenantName = "Acme",
-                LoginUrl = "https://example.com/login"
-            }
+        {
+            OneTimePassword = "ABC123",
+            TenantName = "Acme",
+            LoginUrl = "https://example.com/login"
+        }
         );
 
         // Act

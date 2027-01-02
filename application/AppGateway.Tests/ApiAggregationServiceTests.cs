@@ -164,7 +164,7 @@ public sealed class ApiAggregationServiceTests
 
     private sealed class StubProxyConfig(IReadOnlyList<ClusterConfig> clusters) : IProxyConfig
     {
-        public IReadOnlyList<RouteConfig> Routes => Array.Empty<RouteConfig>();
+        public IReadOnlyList<RouteConfig> Routes => [];
 
         public IReadOnlyList<ClusterConfig> Clusters => clusters;
 
