@@ -26,6 +26,9 @@ may include breaking changes in minor releases; each is called out under `Change
   inside an `IHttpClientFactory` registration), and the scoped entry points `ScalewayClient` (organization) and `ScalewayProjectClient`
   (project), whose operations fill `organization_id`, `project_id` and the default region themselves.
 
+- A generated client takes the optional `ScalewayRequestScope` only when one of its operations reads it. The constructor
+  of `ProductCatalogApi`, whose operations name no region, project or organization, takes the transport alone.
+
 - Hand-written clients where Scaleway publishes no usable schema or the operation is a composite: `ScalewayS3Client`
   (Object Storage), `ScalewaySecretClient` (get-or-create and set, optionally under a path) and
   `ScalewayPricingCatalogClient` (the generated Product Catalog listing per region, zone or globally, with a 24-hour

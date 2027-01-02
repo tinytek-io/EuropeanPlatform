@@ -10,11 +10,7 @@ namespace Scaleway.Sdk.ProductCatalog.V2Alpha1;
 ///     after Scaleway's <c>operationId</c> so it matches their documentation, CLI and other SDKs verbatim.
 /// </summary>
 /// <param name="client">Transport carrying the base address, the auth token, snake_case serialization and pagination.</param>
-/// <param name="scope">
-///     Fills <c>project_id</c>, <c>organization_id</c> and the default region into requests that declare them.
-///     Null — a raw client — sends requests exactly as given and requires a region on every region-scoped call.
-/// </param>
-public sealed class ProductCatalogApi(IScalewayApiClient client, ScalewayRequestScope? scope = null)
+public sealed class ProductCatalogApi(IScalewayApiClient client)
 {
     private static ProductCatalogJsonContext Json => ProductCatalogJsonContext.Default;
 

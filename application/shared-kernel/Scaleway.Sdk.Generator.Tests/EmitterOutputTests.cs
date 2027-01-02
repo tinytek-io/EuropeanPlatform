@@ -220,6 +220,25 @@ public sealed class EmitterOutputTests
     }
 
     [Fact]
+    public void AClientWithAScopedOperation_TakesTheScopeAndDocumentsIt()
+    {
+        Client.Should().Contain("/// <param name=\"scope\">");
+        Client.Should().Contain("///     Fills <c>project_id</c>, <c>organization_id</c> and the default region into requests that declare them.");
+    }
+
+    [Fact]
+    public void AClientWithoutAScopedOperation_TakesNoScope()
+    {
+        // No operation of this schema names a region, a project or an organization
+        var api = OpenApiClientParser.Parse("widget", OneOfSchema, ("Widget", "Widgets"));
+        var client = ClientEmitter.EmitClient(api, "Test.Ns", "WidgetApi");
+
+        client.Should().Contain("public sealed class WidgetApi(IScalewayApiClient client)");
+        client.Should().Contain("/// <param name=\"client\">");
+        client.Should().NotContain("scope");
+    }
+
+    [Fact]
     public void EveryRecord_SerializesThroughTheServicesSourceGeneratedContext_NotReflection()
     {
         // Reflection-based System.Text.Json fails under Native AOT and is trimmed away; the generated context is
