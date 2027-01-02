@@ -7,16 +7,16 @@ namespace Scaleway.Sdk;
 /// <summary>
 ///     Reads the Scaleway Product Catalog, a public API that needs no authentication, through the generated
 ///     <see cref="ProductCatalogApi" />. Products are listed per locality: a region holds regional products (managed
-///     databases), a zone holds zonal ones (Instances and therefore Kubernetes nodes, Load Balancers, Public
-///     Gateways), and global products (Edge Services) belong to neither. Responses are cached on disk in
+///     databases), a zone holds zonal ones (Instances and therefore Kubernetes nodes, Load Balancers, Public Gateways),
+///     and global products (Edge Services) belong to neither. Responses are cached on disk in
 ///     <c>~/.platformplatform/scaleway-pricing-cache-{locality}.json</c> for 24 hours so repeated callers avoid the
 ///     network round-trip; <c>SCW_PRICING_CACHE_DISABLED=1</c> turns the disk cache off.
-///     <para>
-///         The catalog states a price per unit (<c>hour</c>, <c>node</c>, <c>ip</c>, <c>plan</c>, <c>gigabyte</c>,
-///         ...) but not the period it is billed over: an Instance's price is per hour, an Edge Services plan's per
-///         month. Turning a product into a monthly estimate is therefore the caller's job, product by product.
-///     </para>
 /// </summary>
+/// <remarks>
+///     The catalog states a price per unit (<c>hour</c>, <c>node</c>, <c>ip</c>, <c>plan</c>, <c>gigabyte</c>, ...) but
+///     not the period it is billed over: an Instance's price is per hour, an Edge Services plan's per month. Turning a
+///     product into a monthly estimate is therefore the caller's job, product by product.
+/// </remarks>
 public sealed class ScalewayPricingCatalogClient(HttpClient httpClient, string? cacheDirectory = null, bool? cacheDisabled = null) : IDisposable
 {
     private const decimal NanosPerUnit = 1_000_000_000m;
@@ -26,8 +26,10 @@ public sealed class ScalewayPricingCatalogClient(HttpClient httpClient, string? 
     private readonly string _cacheDirectory = cacheDirectory ?? DefaultCacheDirectory();
     private readonly bool _cacheDisabled = cacheDisabled ?? Environment.GetEnvironmentVariable("SCW_PRICING_CACHE_DISABLED") == "1";
 
-    // Process-level cache. The disk cache is the cross-process backing store; this layer earns its keep when
-    // SCW_PRICING_CACHE_DISABLED=1 (CI) and the disk path is off.
+    /// <summary>
+    ///     Process-level cache. The disk cache is the cross-process backing store; this layer earns its keep when
+    ///     SCW_PRICING_CACHE_DISABLED=1 (CI) and the disk path is off.
+    /// </summary>
     private readonly ConcurrentDictionary<string, IReadOnlyList<CatalogProduct>> _inMemoryCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -36,8 +38,10 @@ public sealed class ScalewayPricingCatalogClient(HttpClient httpClient, string? 
     /// </summary>
     private readonly bool _ownsHttpClient;
 
-    // The transport pages to the end of the catalog and names the SDK in the User-Agent, a caller-supplied client
-    // included. It sends no X-Auth-Token unless the caller's client already carries one: the catalog needs none.
+    /// <summary>
+    ///     The transport pages to the end of the catalog and names the SDK in the User-Agent, a caller-supplied client
+    ///     included. It sends no X-Auth-Token unless the caller's client already carries one: the catalog needs none.
+    /// </summary>
     private readonly ProductCatalogApi _productCatalog = new(new ScalewayApiClient(httpClient));
 
     /// <summary>
@@ -99,8 +103,10 @@ public sealed class ScalewayPricingCatalogClient(HttpClient httpClient, string? 
         return products;
     }
 
-    // A product without a price, unit or locality omits the object or sends null, so every lookup tolerates its
-    // absence: no price reads as zero, and no unit of measure as a single unit.
+    /// <summary>
+    ///     A product without a price, unit or locality omits the object or sends null, so every lookup tolerates its
+    ///     absence: no price reads as zero, and no unit of measure as a single unit.
+    /// </summary>
     private static CatalogProduct ToCatalogProduct(PublicCatalogProduct product)
     {
         var retailPrice = product.Price?.RetailPrice;

@@ -4,8 +4,10 @@ using SharedKernel.Cqrs;
 
 namespace BackOffice.Features.BillingDrift;
 
-// Mirrors account's billing drift summary contracts (see the dashboard queries for the mirror
-// rules). These three summaries feed the dashboard's drift banner.
+/// <summary>
+///     Mirrors account's billing drift summary contracts (see the dashboard queries for the mirror rules). These three
+///     summaries feed the dashboard's drift banner.
+/// </summary>
 [PublicAPI]
 public sealed record GetBillingDriftSummaryQuery : IRequest<Result<BillingDriftSummaryResponse>>;
 

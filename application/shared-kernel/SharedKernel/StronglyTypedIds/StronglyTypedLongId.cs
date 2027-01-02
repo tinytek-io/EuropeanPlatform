@@ -3,14 +3,16 @@ using System.Diagnostics.CodeAnalysis;
 namespace SharedKernel.StronglyTypedIds;
 
 /// <summary>
-///     This is a special version of <see cref="StronglyTypedLongId{T}" /> for longs which is the recommended type to use.
-///     It uses the <see cref="IdGenerator" />  to create IDs that are chronological and guaranteed to be unique.
+///     This is a special version of <see cref="StronglyTypedLongId{T}" /> for longs which is the recommended type to
+///     use. It uses the <see cref="IdGenerator" /> to create IDs that are chronological and guaranteed to be unique.
 /// </summary>
 public abstract record StronglyTypedLongId<T>(long Value) : StronglyTypedId<long, T>(Value), IParsable<T>
     where T : StronglyTypedLongId<T>
 {
-    // IParsable lets ASP.NET Core bind the ID from a plain value, such as a form part, and the JSON converter parse it
-    // without reflection. Both delegate to TryParse.
+    /// <summary>
+    ///     IParsable lets ASP.NET Core bind the ID from a plain value, such as a form part, and the JSON converter
+    ///     parse it without reflection. Both delegate to TryParse.
+    /// </summary>
     public static T Parse(string value, IFormatProvider? provider)
     {
         return TryParse(value, out var result) ? result : throw new FormatException($"'{value}' is not a valid {typeof(T).Name}.");

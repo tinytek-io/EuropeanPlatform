@@ -33,12 +33,13 @@ public static class ApiDependencyConfiguration
 {
     private const string LocalhostCorsPolicyName = "LocalhostCorsPolicy";
 
-    // The frontend cannot set Accept-Language from JavaScript: the Fetch spec lists it as a
-    // forbidden request header, so Firefox and WebKit silently drop it (only Chromium currently
-    // allows it). The SPA's API client therefore sends X-Locale instead, and this culture provider
-    // is registered ahead of the default Accept-Language provider so the JS-supplied locale wins
-    // when present. Accept-Language remains as a fallback for legitimate browser-driven requests
-    // (e.g. the initial HTML navigation, server-rendered fallbacks).
+    /// <summary>
+    ///     The frontend cannot set Accept-Language from JavaScript: the Fetch spec lists it as a forbidden request
+    ///     header, so Firefox and WebKit silently drop it (only Chromium currently allows it). The SPA's API client
+    ///     therefore sends X-Locale instead, and this culture provider is registered ahead of the default
+    ///     Accept-Language provider so the JS-supplied locale wins when present. Accept-Language remains as a fallback
+    ///     for legitimate browser-driven requests (e.g. the initial HTML navigation, server-rendered fallbacks).
+    /// </summary>
     private const string LocaleHeaderName = "X-Locale";
 
     private static readonly string LocalhostUrl = Environment.GetEnvironmentVariable(SinglePageAppConfiguration.PublicUrlKey)!;
@@ -123,8 +124,8 @@ public static class ApiDependencyConfiguration
                 // validated by the service the API call targets — every API must share one keyring, and it
                 // must survive restarts and scale-out (found live: per-container ephemeral keys 400ed signup).
                 // Registered here rather than in the shared services: workers neither serve token flows nor
-                // need the repository (found live in the prior deployment: main-workers crash-looped
-                // resolving a blob client it neither has nor needs).
+                // need the repository (found live: main-workers crash-looped resolving a blob client it
+                // neither has nor needs).
                 // Single-writer ring: one API owns key generation and rotation, every other API consumes the
                 // ring read-only. Keeping generation in one place removes the cold-start race where two APIs
                 // create a first key simultaneously, and narrows which workload can introduce a key the whole
@@ -175,8 +176,8 @@ public static class ApiDependencyConfiguration
                 .AddHttpForwardHeaders();
 
             // BackOffice:Host is required only when this API hosts the back-office route group.
-            // Other APIs (e.g. Main.Api, the legacy back-office/Api kept until PP-1149) skip the
-            // option so their startup doesn't fail validation for a config they never use.
+            // Other APIs (e.g. Main.Api) skip the option so their startup doesn't fail validation for a config
+            // they never use.
             if (documentLayout == ApiDocumentLayout.AccountAndBackOffice)
             {
                 services.AddOptions<BackOfficeHostOptions>()
@@ -370,7 +371,7 @@ public static class ApiDependencyConfiguration
                     // X-Forwarded-Proto sets Request.Scheme so generated absolute URLs use https.
                     // X-Forwarded-Host is intentionally NOT enabled: each deployed workload
                     // registers only the SPA it serves (see Account.Api Program.cs), so endpoint
-                    // matching no longer depends on Request.Host being rewritten from forwarded
+                    // matching does not depend on Request.Host being rewritten from forwarded
                     // headers, and dev's dual-Kestrel setup delivers the right Host directly.
                     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
                     options.ForwardLimit = 1;
@@ -380,8 +381,8 @@ public static class ApiDependencyConfiguration
                     // the immediate peer for both AppGateway pods and internal account-api / main-api
                     // pods. Externally-exposed services sit behind that envoy, which strips
                     // client-supplied X-Forwarded-* and sets its own, so trusting this range does not
-                    // let external callers spoof the headers. PP-1066: keeps trust scoped to networks
-                    // we control.
+                    // let external callers spoof the headers, and trust stays scoped to networks we
+                    // control.
                     options.KnownIPNetworks.Clear();
                     options.KnownIPNetworks.Add(new IPNetwork(IPAddress.Parse("127.0.0.0"), 8));
                     options.KnownIPNetworks.Add(new IPNetwork(IPAddress.IPv6Loopback, 128));
@@ -422,12 +423,14 @@ public sealed class ConfigureJwtBearerOptions(ITokenSigningClient tokenSigningCl
 }
 
 /// <summary>
-///     Validates back-office delegation tokens: ES256 signatures against the delegation public key,
-///     the back-office issuer, and the delegation audience. Application tokens (HMAC, platform issuer
-///     and audience) fail every one of those checks. The public key resolves on the first delegation
-///     token, so systems without internal back-office routes need no key. Registered as
-///     IConfigureNamedOptions for the same reason as ConfigureJwtBearerOptions.
+///     Validates back-office delegation tokens: ES256 signatures against the delegation public key, the back-office
+///     issuer, and the delegation audience. Application tokens (HMAC, platform issuer and audience) fail every one of
+///     those checks. The public key resolves on the first delegation token, so systems without internal back-office
+///     routes need no key.
 /// </summary>
+/// <remarks>
+///     Registered as IConfigureNamedOptions for the same reason as ConfigureJwtBearerOptions.
+/// </remarks>
 public sealed class ConfigureBackOfficeDelegationJwtOptions(IConfiguration configuration)
     : IConfigureNamedOptions<JwtBearerOptions>
 {

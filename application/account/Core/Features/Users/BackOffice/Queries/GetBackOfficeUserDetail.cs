@@ -32,10 +32,13 @@ public sealed record BackOfficeUserDetailResponse(
     AbInclusionPin? AbInclusionPin
 );
 
-// A "tenant membership" is another user record sharing the same email in a different tenant. Each row in the back-office
-// User detail Tenants section corresponds to a single user-record-per-tenant; we expose its UserId so the frontend can
-// link the row to that other user's detail page when needed. We also surface the tenant logo, plan, currency, MRR and
-// country to render a rich tenant card without requiring a per-membership tenant detail fetch from the SPA.
+/// <summary>
+///     A "tenant membership" is another user record sharing the same email in a different tenant. Each row in the
+///     back-office User detail Tenants section corresponds to a single user-record-per-tenant; we expose its UserId so
+///     the frontend can link the row to that other user's detail page when needed. We also surface the tenant logo,
+///     plan, currency, MRR and country to render a rich tenant card without requiring a per-membership tenant detail
+///     fetch from the SPA.
+/// </summary>
 [PublicAPI]
 public sealed record BackOfficeUserTenantMembership(
     UserId UserId,

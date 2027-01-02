@@ -16,14 +16,17 @@ using SharedKernel.OpenApi;
 
 namespace Account.Api.InternalApi;
 
-// The internal API surface the standalone back-office BFF consumes: the same queries as account's
-// folded /api/back-office/* routes, exposed under /internal-api/back-office/* for the BFF's typed
-// clients. Every route requires the delegation policy — a platform-signed short-lived JWT minted by
-// the BFF from the signed-in staff principal — so in-cluster callers cannot reach back-office
-// data with a forged staff identity. In-cluster only: the gateway blocks /internal-api/*
-// from public traffic. No OpenAPI group: the SPA-facing documents must not leak the internal
-// contract. Mutating routes combine the delegation policy with the admin requirement when they
-// arrive.
+/// <summary>
+///     The internal API surface the standalone back-office BFF consumes: the same queries as account's folded
+///     /api/back-office/* routes, exposed under /internal-api/back-office/* for the BFF's typed clients. Every route
+///     requires the delegation policy — a platform-signed short-lived JWT minted by the BFF from the signed-in staff
+///     principal — so in-cluster callers cannot reach back-office data with a forged staff identity.
+/// </summary>
+/// <remarks>
+///     In-cluster only: the gateway blocks /internal-api/* from public traffic. No OpenAPI group: the SPA-facing
+///     documents must not leak the internal contract. Mutating routes combine the delegation policy with the admin
+///     requirement when they arrive.
+/// </remarks>
 public sealed class BackOfficeInternalEndpoints : IEndpoints
 {
     private const string RoutesPrefix = "/internal-api/back-office";

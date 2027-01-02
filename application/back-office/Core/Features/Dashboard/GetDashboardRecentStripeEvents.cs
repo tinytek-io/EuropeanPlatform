@@ -7,8 +7,10 @@ using SharedKernel.Domain;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's GetDashboardRecentStripeEvents contract (see GetDashboardTrends for the mirror
-// rules). BillingEventId and BillingEventType come from the shared contract mirrors.
+/// <summary>
+///     Mirrors account's GetDashboardRecentStripeEvents contract (see GetDashboardTrends for the mirror rules).
+///     BillingEventId and BillingEventType come from the shared contract mirrors.
+/// </summary>
 [PublicAPI]
 public sealed record GetDashboardRecentStripeEventsQuery(int Limit = 6)
     : IRequest<Result<BackOfficeDashboardRecentStripeEventsResponse>>;

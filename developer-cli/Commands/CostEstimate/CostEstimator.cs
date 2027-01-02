@@ -2,7 +2,6 @@ using System.Text.Json;
 using Scaleway.Sdk;
 
 // DeveloperCli.Tests compiles this file from outside its folder; the namespace matches its place in the CLI.
-// ReSharper disable once CheckNamespace
 namespace DeveloperCli.Commands.CostEstimate;
 
 /// <summary>A managed resource from Terraform's JSON output (a state or a saved plan's planned values).</summary>
@@ -51,15 +50,15 @@ public sealed record MonthlyCostEstimate(CostLine[] Lines, string[] UsageBilled,
 }
 
 /// <summary>
-///     Prices an environment's Terraform resources from Scaleway's public catalog. Every resource type is listed
-///     here as priced, usage-billed or free; a type that is none of them is reported unpriced rather than counted as
-///     €0, so a new kind of resource cannot slip past a budget unnoticed.
-///     <para>
-///         The catalog states a price per unit but not the period it is billed over, so each rule says whether its
-///         product is billed per hour (Instances, Load Balancers, gateways, IPs, pipelines) or per month (plans).
-///         Hourly prices are turned into a month of 730 hours, Scaleway's own monthly cap.
-///     </para>
+///     Prices an environment's Terraform resources from Scaleway's public catalog. Every resource type is listed here
+///     as priced, usage-billed or free; a type that is none of them is reported unpriced rather than counted as €0, so
+///     a new kind of resource cannot slip past a budget unnoticed.
 /// </summary>
+/// <remarks>
+///     The catalog states a price per unit but not the period it is billed over, so each rule says whether its product
+///     is billed per hour (Instances, Load Balancers, gateways, IPs, pipelines) or per month (plans). Hourly prices are
+///     turned into a month of 730 hours, Scaleway's own monthly cap.
+/// </remarks>
 public sealed class CostEstimator(Func<CatalogLocality, Task<IReadOnlyList<CatalogProduct>>> catalogProducts)
 {
     public const decimal HoursPerMonth = 730m;
@@ -74,7 +73,9 @@ public sealed class CostEstimator(Func<CatalogLocality, Task<IReadOnlyList<Catal
         ["scaleway_rdb_instance"] = "Managed Database backups: per GB stored"
     };
 
-    // Billed nothing on their own: configuration of a priced resource, identities, or networking that is included.
+    /// <summary>
+    ///     Billed nothing on their own: configuration of a priced resource, identities, or networking that is included.
+    /// </summary>
     private static readonly HashSet<string> FreeTypes =
     [
         "scaleway_cockpit_token", "scaleway_edge_services_backend_stage", "scaleway_edge_services_dns_stage", "scaleway_edge_services_head_stage",
@@ -83,14 +84,19 @@ public sealed class CostEstimator(Func<CatalogLocality, Task<IReadOnlyList<Catal
         "scaleway_rdb_database", "scaleway_rdb_privilege", "scaleway_rdb_user", "scaleway_secret", "scaleway_vpc_gateway_network", "scaleway_vpc_private_network"
     ];
 
-    // The pipelines each Edge Services plan includes before extra ones are billed. The catalog prices an additional
-    // pipeline but does not carry the allowance; these are from scaleway.com/en/pricing/network (checked 2026-11-10).
+    /// <summary>
+    ///     The pipelines each Edge Services plan includes before extra ones are billed. The catalog prices an
+    ///     additional pipeline but does not carry the allowance; these are from scaleway.com/en/pricing/network
+    ///     (checked 2026-11-10).
+    /// </summary>
     private static readonly Dictionary<string, int> EdgePipelinesIncluded = new(StringComparer.OrdinalIgnoreCase)
     {
         ["starter"] = 1, ["professional"] = 10, ["advanced"] = 100
     };
 
-    // Providers that run on the machine applying the plan (passwords, keys, certificates) and bill nobody.
+    /// <summary>
+    ///     Providers that run on the machine applying the plan (passwords, keys, certificates) and bill nobody.
+    /// </summary>
     private static readonly string[] LocalProviderPrefixes = ["random_", "tls_", "time_", "null_", "terraform_data"];
 
     /// <param name="resources">The environment's resources, from its state or a saved plan.</param>
@@ -299,13 +305,17 @@ public sealed class CostEstimator(Func<CatalogLocality, Task<IReadOnlyList<Catal
             .FirstOrDefault();
     }
 
-    // Kapsule reports node types the way its API spells them (play2_nano); the catalog names the offer PLAY2-NANO.
+    /// <summary>
+    ///     Kapsule reports node types the way its API spells them (play2_nano); the catalog names the offer PLAY2-NANO.
+    /// </summary>
     private static string InstanceType(string nodeType)
     {
         return nodeType.Replace('_', '-').ToUpperInvariant();
     }
 
-    // Kapsule's mutualized control plane is free; a dedicated one is named after its size (kapsule-dedicated-4).
+    /// <summary>
+    ///     Kapsule's mutualized control plane is free; a dedicated one is named after its size (kapsule-dedicated-4).
+    /// </summary>
     private static string ControlPlaneProduct(string clusterType)
     {
         const string dedicatedPrefix = "kapsule-dedicated-";

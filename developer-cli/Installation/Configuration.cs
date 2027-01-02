@@ -17,8 +17,10 @@ public static class Configuration
 
     public static readonly string AliasName = Assembly.GetExecutingAssembly().GetName().Name!;
 
-    // Set on the child process spawned by ChangeDetection so it skips re-detecting changes the
-    // parent just published. Per-CLI prefix avoids collisions across downstream developer CLIs.
+    /// <summary>
+    ///     Set on the child process spawned by ChangeDetection so it skips re-detecting changes the parent just
+    ///     published. Per-CLI prefix avoids collisions across downstream developer CLIs.
+    /// </summary>
     public static readonly string SkipChangeDetectionEnvironmentVariable = $"{AliasName.ToUpperInvariant()}_SKIP_CHANGE_DETECTION";
 
     public static readonly string PublishFolder = IsWindows

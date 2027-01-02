@@ -308,7 +308,7 @@ public sealed class ProcessExecutionException(int exitCode, string message)
     public int ExitCode { get; } = exitCode;
 }
 
-// TempFilePath is null for sensitive commands, whose output is never written to disk.
+/// <summary>TempFilePath is null for sensitive commands, whose output is never written to disk.</summary>
 public sealed record ProcessResult(int ExitCode, string StdOut, string StdErr, string? TempFilePath)
 {
     public bool Success => ExitCode == 0;

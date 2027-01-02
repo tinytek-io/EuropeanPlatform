@@ -61,9 +61,12 @@ public sealed class HostScopedSinglePageApp(
     /// <summary>
     ///     Paths under this host that must render the SPA shell WITHOUT applying <see cref="AuthorizationPolicy" />.
     ///     Used for routes the SPA itself owns that need to be reachable while unauthenticated (e.g. the
-    ///     development-only mock-login picker on the back-office host). Each entry must be an absolute path
-    ///     starting with <c>/</c>. Has no observable effect when <see cref="AuthorizationPolicy" /> is null,
-    ///     since the fallback is already anonymous.
+    ///     development-only mock-login picker on the back-office host). Each entry must be an absolute path starting
+    ///     with <c>/</c>.
     /// </summary>
+    /// <remarks>
+    ///     Has no observable effect when <see cref="AuthorizationPolicy" /> is null, since the fallback is already
+    ///     anonymous.
+    /// </remarks>
     public string[] UnauthenticatedPaths { get; } = unauthenticatedPaths ?? [];
 }

@@ -3,14 +3,16 @@ namespace SharedKernel.DomainEvents;
 /// <summary>
 ///     The DomainEvent interface represents a domain event that occurred in the domain. The DomainEvent implements the
 ///     <see cref="INotification" /> interface from MediatR. To configure an event handler, you need to create a class
-///     that implements the INotificationHandler interface (from the MediatR library). Any event that occurs in the
-///     domain can be handled by one or more domain event handlers. Domain events are happening in the context of an
-///     aggregate. Events are published by the PublishDomainEventsPipelineBehavior, before the UnitOfWork is committed,
-///     and before the parent aggregate that raises the event is saved to the database. That means that the EventHandler
-///     also runs before changes are saved to the database. It's crucial to understand that domain event handlers are
-///     not supposed to produce any external side effects outside the current transaction/UnitOfWork. For instance, they
-///     can be utilized to create, update, or delete aggregates, or they could be used to update read models. However,
-///     they should not be used to invoke other services (e.g., send emails) that are not part of the same database
-///     transaction. For such tasks, use Integration Events instead.
+///     that implements the INotificationHandler interface (from the MediatR library).
 /// </summary>
+/// <remarks>
+///     Any event that occurs in the domain can be handled by one or more domain event handlers. Domain events are
+///     happening in the context of an aggregate. Events are published by the PublishDomainEventsPipelineBehavior,
+///     before the UnitOfWork is committed, and before the parent aggregate that raises the event is saved to the
+///     database. That means that the EventHandler also runs before changes are saved to the database. It's crucial to
+///     understand that domain event handlers are not supposed to produce any external side effects outside the current
+///     transaction/UnitOfWork. For instance, they can be utilized to create, update, or delete aggregates, or they
+///     could be used to update read models. However, they should not be used to invoke other services (e.g., send
+///     emails) that are not part of the same database transaction. For such tasks, use Integration Events instead.
+/// </remarks>
 public interface IDomainEvent : INotification;

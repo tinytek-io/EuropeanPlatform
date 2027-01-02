@@ -6,8 +6,10 @@ using SharedKernel.FeatureFlags;
 
 namespace BackOffice.Features.Tenants;
 
-// Mirrors account's tenant admin command contracts (see the dashboard queries for the mirror
-// rules). The TenantId rides the route, not the body; account owns the actual mutations.
+/// <summary>
+///     Mirrors account's tenant admin command contracts (see the dashboard queries for the mirror rules). The TenantId
+///     rides the route, not the body; account owns the actual mutations.
+/// </summary>
 [PublicAPI]
 public sealed record SetTenantAbInclusionPinCommand : ICommand, IRequest<Result>
 {

@@ -7,8 +7,10 @@ using SharedKernel.FeatureFlags;
 
 namespace BackOffice.Features.Users;
 
-// Mirrors account's GetUserFeatureFlags contract (see the dashboard queries for the mirror rules).
-// FeatureFlagScope and AbInclusionPin are the SharedKernel types account serializes on the wire.
+/// <summary>
+///     Mirrors account's GetUserFeatureFlags contract (see the dashboard queries for the mirror rules).
+///     FeatureFlagScope and AbInclusionPin are the SharedKernel types account serializes on the wire.
+/// </summary>
 [PublicAPI]
 public sealed record GetUserFeatureFlagsQuery : IRequest<Result<GetUserFeatureFlagsResponse>>
 {

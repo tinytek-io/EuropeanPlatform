@@ -5,8 +5,10 @@ using SharedKernel.Domain;
 
 namespace BackOffice.Features.FeatureFlags;
 
-// Mirrors account's feature flag admin command contracts (see the dashboard queries for the
-// mirror rules). The FlagKey rides the route, not the body; account owns the flag mutations.
+/// <summary>
+///     Mirrors account's feature flag admin command contracts (see the dashboard queries for the mirror rules). The
+///     FlagKey rides the route, not the body; account owns the flag mutations.
+/// </summary>
 [PublicAPI]
 public sealed record ActivateFeatureFlagCommand(string FlagKey) : ICommand, IRequest<Result>;
 

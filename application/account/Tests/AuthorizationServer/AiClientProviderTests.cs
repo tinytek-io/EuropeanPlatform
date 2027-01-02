@@ -12,7 +12,9 @@ using Xunit;
 
 namespace Account.Tests.AuthorizationServer;
 
-// Which AI clients may connect is the account owner's choice: a catalog of providers, none allowed until chosen.
+/// <summary>
+///     Which AI clients may connect is the account owner's choice: a catalog of providers, none allowed until chosen.
+/// </summary>
 public sealed class AiClientProviderTests(AuthorizationServerWebApplicationFactory factory)
     : AuthorizationServerTest(factory), IClassFixture<AuthorizationServerWebApplicationFactory>
 {

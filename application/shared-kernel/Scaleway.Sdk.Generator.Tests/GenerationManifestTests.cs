@@ -66,13 +66,12 @@ public sealed class GenerationManifestTests
     [Fact]
     public void AServiceWithNoDeclaredEntryPoint_FailsGeneration()
     {
-        // Adding a resource group without wiring its *Api onto an entry point is the failure R3 names. It fails
-        // here rather than shipping a client nothing can call.
+        // Adding a resource group without wiring its *Api onto an entry point fails here rather than shipping a
+        // client nothing can call.
         //
-        // The subject is a name no schema declares, on purpose. This used to name a real service that had no entry
-        // point yet ('jobs'), which made the test go red the moment that service was wired up — a test that stops
-        // holding as soon as the queue advances past it. Every real service either has an entry point today or gets
-        // one when it is admitted, so the only durable subject is one that never will.
+        // The subject is a name no schema declares, on purpose. A real service without an entry point would make
+        // the test go red the moment that service is wired up. Every real service either has an entry point today
+        // or gets one when it is admitted, so the only durable subject is one that never will.
         var act = () => SchemaSource.EntryPointFor("a-service-nobody-wired-up");
 
         act.Should().Throw<InvalidOperationException>().WithMessage("*a-service-nobody-wired-up*no entry-point property*ScalewayProjectClient*");

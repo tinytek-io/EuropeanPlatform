@@ -17,11 +17,13 @@ using SharedKernel.Tests.Authentication;
 
 namespace BackOffice.Tests.System;
 
-// Shared host for the back-office system tests. The host runs the real pipeline — staff identity
-// scheme, SPA-facing policies, delegation handler, account internal API client — with only the
-// internal API's transport swapped for a recording stub, so every test exercises the wiring the
-// staging deployment actually uses. The back-office database (the staff identity state) is an
-// in-memory SQLite database per factory, created when the host starts.
+/// <summary>
+///     Shared host for the back-office system tests. The host runs the real pipeline — staff identity scheme,
+///     SPA-facing policies, delegation handler, account internal API client — with only the internal API's transport
+///     swapped for a recording stub, so every test exercises the wiring the staging deployment actually uses. The
+///     back-office database (the staff identity state) is an in-memory SQLite database per factory, created when the
+///     host starts.
+/// </summary>
 public class BackOfficeWebApplicationFactory : WebApplicationFactory<Program>
 {
     public const string BackOfficeHost = "back-office.test.localhost";
@@ -101,7 +103,7 @@ public class BackOfficeWebApplicationFactory : WebApplicationFactory<Program>
     }
 }
 
-// Creates the test database's schema as the very first hosted service.
+/// <summary>Creates the test database's schema as the very first hosted service.</summary>
 internal sealed class DatabaseSchemaCreator(IServiceProvider serviceProvider) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)

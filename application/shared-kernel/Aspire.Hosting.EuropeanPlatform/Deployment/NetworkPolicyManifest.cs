@@ -6,9 +6,12 @@ namespace Aspire.Hosting.EuropeanPlatform.Deployment;
 ///     The east-west network policies (cloud-infrastructure/scaleway/cluster-ops/network-policies.yaml), rendered for
 ///     one deployment. The file's placeholders are values Terraform owns, passed by the deploy command: the database
 ///     endpoint and the region. Full-line comments are dropped: they document the placeholders and would read wrongly
-///     once those are resolved. The chart ships every policy rendered this way, and the migration-job admission step
-///     applies the migrator policy from the same rendering, so both always agree.
+///     once those are resolved.
 /// </summary>
+/// <remarks>
+///     The chart ships every policy rendered this way, and the migration-job admission step applies the migrator policy
+///     from the same rendering, so both always agree.
+/// </remarks>
 internal static class NetworkPolicyManifest
 {
     public static string Render(string policiesPath, string databaseEndpointIp, string databaseEndpointPort, string region)

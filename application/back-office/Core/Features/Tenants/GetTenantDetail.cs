@@ -7,7 +7,7 @@ using SharedKernel.FeatureFlags;
 
 namespace BackOffice.Features.Tenants;
 
-// Mirrors account's GetTenantDetail contract (see the dashboard queries for the mirror rules).
+/// <summary>Mirrors account's GetTenantDetail contract (see the dashboard queries for the mirror rules).</summary>
 [PublicAPI]
 public sealed record GetTenantDetailQuery(TenantId Id) : IRequest<Result<TenantDetailResponse>>;
 

@@ -250,8 +250,10 @@ public class TestCommand : Command
         }
     }
 
-    // Reads the run's TRX results and deletes them. Null when no assembly wrote results (the run failed before
-    // executing tests) or any result file is unreadable, so the console output is all there is.
+    /// <summary>
+    ///     Reads the run's TRX results and deletes them. Null when no assembly wrote results (the run failed before
+    ///     executing tests) or any result file is unreadable, so the console output is all there is.
+    /// </summary>
     private static TestStats? ConsumeTrxResults(string resultsDirectory)
     {
         if (!Directory.Exists(resultsDirectory)) return null;
@@ -294,8 +296,10 @@ public class TestCommand : Command
         return stats;
     }
 
-    // An interrupted run can leave a truncated result file. Skipping it would silently drop that assembly's tests and
-    // failures from the summary, so the caller falls back to the console output, which covers every assembly.
+    /// <summary>
+    ///     An interrupted run can leave a truncated result file. Skipping it would silently drop that assembly's tests
+    ///     and failures from the summary, so the caller falls back to the console output, which covers every assembly.
+    /// </summary>
     private static XElement? LoadTestRun(string trxFile)
     {
         try

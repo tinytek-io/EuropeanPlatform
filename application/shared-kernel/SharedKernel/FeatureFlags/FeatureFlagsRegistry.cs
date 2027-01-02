@@ -2,9 +2,11 @@ using System.Text.RegularExpressions;
 
 namespace SharedKernel.FeatureFlags;
 
-// Registry mechanism backing the developer-facing definitions in FeatureFlags.cs. Reflects over
-// every `public static readonly FeatureFlagDefinition` field declared there, validates them at
-// startup, and exposes lookup helpers. Adding a flag does not require touching this file.
+/// <summary>
+///     Registry mechanism backing the developer-facing definitions in FeatureFlags.cs. Reflects over every `public
+///     static readonly FeatureFlagDefinition` field declared there, validates them at startup, and exposes lookup
+///     helpers. Adding a flag does not require touching this file.
+/// </summary>
 public static partial class FeatureFlags
 {
     private static readonly FeatureFlagDefinition[] AllFeatureFlags =
@@ -32,19 +34,23 @@ public static partial class FeatureFlags
         return AllFeatureFlags.FirstOrDefault(f => f.Key == key);
     }
 
-    // Keys are surfaced verbatim in URLs, JWT claim payloads, telemetry property names, frontend
-    // route params, and the configurable-feature-flag toggle UI. Lowercase kebab-case keeps every
-    // consumer's case-handling simple and removes ambiguity for the comma-separated `feature_flags`
-    // JWT claim. Internal so SharedKernel.Tests can pin the pattern.
+    /// <summary>
+    ///     Keys are surfaced verbatim in URLs, JWT claim payloads, telemetry property names, frontend route params, and
+    ///     the configurable-feature-flag toggle UI. Lowercase kebab-case keeps every consumer's case-handling simple
+    ///     and removes ambiguity for the comma-separated `feature_flags` JWT claim. Internal so SharedKernel.Tests can
+    ///     pin the pattern.
+    /// </summary>
     internal static bool IsValidKey(string key)
     {
         return FeatureFlagKeyPattern.IsMatch(key);
     }
 
-    // Subtype hierarchy in FeatureFlagDefinition.cs enforces all cross-property invariants at compile
-    // time. This method now validates only what subtypes cannot: key format, parent-dependency
-    // existence + depth (parent must exist in the registry and itself have no parent), and
-    // TelemetryName uniqueness (since telemetry property names must remain stable for forever).
+    /// <summary>
+    ///     Subtype hierarchy in FeatureFlagDefinition.cs enforces all cross-property invariants at compile time. This
+    ///     method validates only what subtypes cannot: key format, parent-dependency existence + depth (parent must
+    ///     exist in the registry and itself have no parent), and TelemetryName uniqueness (since telemetry property
+    ///     names must remain stable for forever).
+    /// </summary>
     private static void ValidateFlags()
     {
         var featureFlagsByKey = AllFeatureFlags.ToDictionary(f => f.Key);

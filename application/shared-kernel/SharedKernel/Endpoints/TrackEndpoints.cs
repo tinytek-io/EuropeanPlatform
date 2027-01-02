@@ -11,7 +11,7 @@ public class TrackEndpoints : IEndpoints
 {
     private const int MaxRequestBodyBytes = 256 * 1024;
 
-    // The SPA sends at most 25 events per request (telemetryClient.ts EVENTS_PER_REQUEST).
+    /// <summary>The SPA sends at most 25 events per request (telemetryClient.ts EVENTS_PER_REQUEST).</summary>
     private const int MaxEventsPerRequest = 25;
 
     private const int MaxPropertiesPerEvent = 25;
@@ -22,15 +22,11 @@ public class TrackEndpoints : IEndpoints
 
     private const int MaxStackLength = 8192;
 
-    // <summary>
-    //     Maps the track endpoint for client-side telemetry from the web application. The events
-    //     are tracked through the OpenTelemetry TelemetryClient as OTel events (log records with
-    //     an event.name attribute), which flow through OpenTelemetry to the dashboard/Cockpit. The
-    //     endpoint exists to:
-    //          * avoid exposing any telemetry credentials to the browser
-    //          * limit the amount of data that can be sent (the limits below; the endpoint is
-    //            anonymous, so it must not double as a way to inflate telemetry ingest)
-    // </summary>
+    /// <summary>
+    ///     Maps the endpoint that receives telemetry from the web application and tracks it through the
+    ///     <see cref="TelemetryClient" />. The browser therefore never holds telemetry credentials, and because the
+    ///     endpoint is anonymous, the limits above cap how much one request can send.
+    /// </summary>
     public void MapEndpoints(IEndpointRouteBuilder routes)
     {
         routes.MapPost("/api/track", Track).AllowAnonymous().DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(MaxRequestBodyBytes));

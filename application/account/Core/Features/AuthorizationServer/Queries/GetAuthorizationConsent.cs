@@ -14,9 +14,12 @@ public sealed record GetAuthorizationConsentQuery(string Request) : IRequest<Res
 /// <summary>
 ///     What the consent page shows about the client that asks for access. The redirect hostname is where the client
 ///     receives its access, so it tells the user who is really asking, whatever the client calls itself. A client is
-///     verified when it belongs to a provider known by its own published document. The account the user is in may not
-///     allow the client's provider; the accounts of the user that do are listed, so the user can choose one of them.
+///     verified when it belongs to a provider known by its own published document.
 /// </summary>
+/// <remarks>
+///     The account the user is in may not allow the client's provider; the accounts of the user that do are listed, so
+///     the user can choose one of them.
+/// </remarks>
 [PublicAPI]
 public sealed record AuthorizationConsentResponse(
     string ClientName,

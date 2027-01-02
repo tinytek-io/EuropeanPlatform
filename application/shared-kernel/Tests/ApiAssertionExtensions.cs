@@ -10,8 +10,10 @@ namespace SharedKernel.Tests;
 
 public static class ApiAssertionExtensions
 {
-    // Not all 4xx and 5xx status codes has a corresponding https://datatracker.ietf.org/doc/html/rfc9110#section-15. link
-    // E.g. 429 ToManyRequests does not
+    /// <summary>
+    ///     Not all 4xx and 5xx status codes has a corresponding
+    ///     https://datatracker.ietf.org/doc/html/rfc9110#section-15. link E.g. 429 ToManyRequests does not
+    /// </summary>
     private static readonly HashSet<HttpStatusCode> StatusCodesWithLink =
     [
         HttpStatusCode.BadRequest,

@@ -4,11 +4,12 @@ using SharedKernel.FeatureFlags;
 
 namespace Account.Api;
 
-// Build-time tool that serializes the feature flag registry to JSON. Invoked by the
-// GenerateFeatureFlagsManifest MSBuild target in Account.Api.csproj after Build via
-// `dotnet "$(TargetPath)" --emit-feature-flags-manifest <path>`. The frontend codegen
-// script application/shared-webapp/ui/scripts/generateFeatureFlagArtifacts.mjs reads
-// the emitted JSON and produces labels.generated.ts + registry.generated.ts.
+/// <summary>
+///     Build-time tool that serializes the feature flag registry to JSON. Invoked by the GenerateFeatureFlagsManifest
+///     MSBuild target in Account.Api.csproj after Build via `dotnet "$(TargetPath)" --emit-feature-flags-manifest
+///     &lt;path&gt;`. The frontend codegen script application/shared-webapp/ui/scripts/generateFeatureFlagArtifacts.mjs
+///     reads the emitted JSON and produces labels.generated.ts + registry.generated.ts.
+/// </summary>
 internal static class FeatureFlagsManifestEmitter
 {
     private static readonly JsonSerializerOptions Options = new()

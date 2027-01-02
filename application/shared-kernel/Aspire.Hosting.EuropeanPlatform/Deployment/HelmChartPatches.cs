@@ -22,10 +22,12 @@ internal sealed class HelmChartPatches(
     IReadOnlyDictionary<string, WorkloadSizing> workloadSizing
 )
 {
-    // Generated per self-contained system; the RESOURCE/VALUES_KEY/MEMORY_* tokens are replaced per migrator.
-    // The image/config/secret are the migrator's own — a console app that applies schema + data
-    // migrations and exits (it has no run mode to select; it is not a worker). Helm's own {{ ... }}
-    // braces stay literal (raw string, no interpolation).
+    /// <summary>
+    ///     Generated per self-contained system; the RESOURCE/VALUES_KEY/MEMORY_* tokens are replaced per migrator. The
+    ///     image/config/secret are the migrator's own — a console app that applies schema + data migrations and exits
+    ///     (it has no run mode to select; it is not a worker). Helm's own {{ ... }} braces stay literal (raw string, no
+    ///     interpolation).
+    /// </summary>
     private const string JobTemplate = """
                                        ---
                                        apiVersion: "batch/v1"
@@ -85,11 +87,12 @@ internal sealed class HelmChartPatches(
                                                      memory: "MEMORY_LIMIT"
                                        """;
 
-    // Hook annotations for a migrator's config map and secret (inserted into their metadata): hook
-    // resources are applied before the regular release resources and before lower-weight hooks, so
-    // the migration Job (weight -1) can reference them even when they are new in this release.
-    // before-hook-creation recreates them for every hook run so their values always match the
-    // release being deployed.
+    /// <summary>
+    ///     Hook annotations for a migrator's config map and secret (inserted into their metadata): hook resources are
+    ///     applied before the regular release resources and before lower-weight hooks, so the migration Job (weight -1)
+    ///     can reference them even when they are new in this release. before-hook-creation recreates them for every
+    ///     hook run so their values always match the release being deployed.
+    /// </summary>
     private const string HookResourceAnnotations = """
                                                      annotations:
                                                        "helm.sh/hook": "pre-upgrade,pre-install"
@@ -116,9 +119,10 @@ internal sealed class HelmChartPatches(
         PatchWorkloadImagePullSecrets(templatesFolder);
     }
 
-    // The east-west network policies (cloud-infrastructure/scaleway/cluster-ops/network-policies.yaml)
-    // ship in the chart, so every deploy converges them and a policy removed from the file is removed
-    // from the cluster.
+    /// <summary>
+    ///     The east-west network policies (cloud-infrastructure/scaleway/cluster-ops/network-policies.yaml) ship in the
+    ///     chart, so every deploy converges them and a policy removed from the file is removed from the cluster.
+    /// </summary>
     private void AddNetworkPolicyManifests(string templatesFolder)
     {
         var policiesPath = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "cloud-infrastructure", "scaleway", "cluster-ops", "network-policies.yaml"));
@@ -140,12 +144,14 @@ internal sealed class HelmChartPatches(
             : value;
     }
 
-    // The internal TLS trust chain, written as chart manifests because the Aspire publisher has no
-    // typed support for BackendTLSPolicy: Terraform owns the internal CA and the per-workload leaf
-    // certificates (see cloud-infrastructure/scaleway/environment), the leaf key material reaches the
-    // workloads through Secret Manager, and the CA — public material — reaches this publish pipeline
-    // as the InternalTls:CaPem configuration value. The chart needs it in two places: the ConfigMap
-    // Envoy validates against, and (referenced by name) the BackendTLSPolicies.
+    /// <summary>
+    ///     The internal TLS trust chain, written as chart manifests because the Aspire publisher has no typed support
+    ///     for BackendTLSPolicy: Terraform owns the internal CA and the per-workload leaf certificates (see
+    ///     cloud-infrastructure/scaleway/environment), the leaf key material reaches the workloads through Secret
+    ///     Manager, and the CA — public material — reaches this publish pipeline as the InternalTls:CaPem configuration
+    ///     value. The chart needs it in two places: the ConfigMap Envoy validates against, and (referenced by name) the
+    ///     BackendTLSPolicies.
+    /// </summary>
     private void AddInternalTlsManifests(string templatesFolder)
     {
         var caPem = builder.Configuration["InternalTls:CaPem"];
@@ -197,9 +203,11 @@ internal sealed class HelmChartPatches(
         Console.WriteLine($"Internal TLS patch: CA, {internalTlsWorkloads.Length} leaf certificates, trust bundle, and backend TLS policies added.");
     }
 
-    // The publisher generates probes and port declarations from the publish-mode endpoint, but the
-    // generated deployment still carries the plain-HTTP contract (scheme HTTP, port 8080) — this patch
-    // completes the HTTPS-only conversion per workload.
+    /// <summary>
+    ///     The publisher generates probes and port declarations from the publish-mode endpoint, but the generated
+    ///     deployment still carries the plain-HTTP contract (scheme HTTP, port 8080) — this patch completes the
+    ///     HTTPS-only conversion per workload.
+    /// </summary>
     private void PatchWorkloadsForInternalTls(string templatesFolder)
     {
         foreach (var workload in internalTlsWorkloads)
@@ -226,9 +234,11 @@ internal sealed class HelmChartPatches(
         }
     }
 
-    // Redundancy at the workload tier: each long-running workload runs the replicas its environment type's profile
-    // gives its role and class, instead of the generated single pod, so where the profile asks for two a pod loss or a
-    // node drain never drops the serving path.
+    /// <summary>
+    ///     Redundancy at the workload tier: each long-running workload runs the replicas its environment type's profile
+    ///     gives its role and class, instead of the generated single pod, so where the profile asks for two a pod loss
+    ///     or a node drain never drops the serving path.
+    /// </summary>
     private void PatchWorkloadReplicas(string templatesFolder)
     {
         var replicated = workloadSizing.Where(workload => workload.Value.Replicas is not null).ToArray();
@@ -247,11 +257,13 @@ internal sealed class HelmChartPatches(
         Console.WriteLine($"Replicas patch: {string.Join(", ", replicated.Select(workload => $"{workload.Key} {workload.Value.Replicas}"))}.");
     }
 
-    // The registry namespace is private (zero trust: no anonymous pulls), so every pod that pulls a
-    // workload image authenticates through the cluster's dockerconfigjson Secret — the deploy command
-    // applies it (idempotently) from the bootstrap module's read-only registry-pull identity. Kapsule
-    // nodes have no native registry authentication, and the Secret must exist before the first pod of
-    // a release pulls; the name here matches the Secret the deploy command creates.
+    /// <summary>
+    ///     The registry namespace is private (zero trust: no anonymous pulls), so every pod that pulls a workload image
+    ///     authenticates through the cluster's dockerconfigjson Secret — the deploy command applies it (idempotently)
+    ///     from the bootstrap module's read-only registry-pull identity. Kapsule nodes have no native registry
+    ///     authentication, and the Secret must exist before the first pod of a release pulls; the name here matches the
+    ///     Secret the deploy command creates.
+    /// </summary>
     private void PatchWorkloadImagePullSecrets(string templatesFolder)
     {
         const string podSpecAnchor = "    spec:\n      containers:";
@@ -282,11 +294,12 @@ internal sealed class HelmChartPatches(
         Console.WriteLine($"Image-pull-secret patch: {deployments.Length} deployments pull through scaleway-registry-pull.");
     }
 
-    // The gateway Service Cilium creates for the Gateway must run on the Terraform-owned Load Balancer
-    // (stable flexible IP, edge-only ACLs, and the edge's backend stages), not on a new one the Kapsule
-    // CCM would create for it. Cilium copies spec.infrastructure.annotations onto that Service, so the
-    // adoption holds from the Service's first moment, and externally-managed keeps the CCM from ever
-    // deleting the LB.
+    /// <summary>
+    ///     The gateway Service Cilium creates for the Gateway must run on the Terraform-owned Load Balancer (stable
+    ///     flexible IP, edge-only ACLs, and the edge's backend stages), not on a new one the Kapsule CCM would create
+    ///     for it. Cilium copies spec.infrastructure.annotations onto that Service, so the adoption holds from the
+    ///     Service's first moment, and externally-managed keeps the CCM from ever deleting the LB.
+    /// </summary>
     private void PatchGatewayLoadBalancer(string templatesFolder)
     {
         var gatewayPath = Path.Combine(templatesFolder, "public-gateway", "public-gateway.yaml");
@@ -307,15 +320,19 @@ internal sealed class HelmChartPatches(
         File.WriteAllText(gatewayPath, yaml.Replace(gatewayClassLine, gatewayClassLine + infrastructure));
     }
 
-    // The public requests' TLS terminates twice: at the Scaleway edge (its certificate) and again at
-    // the Gateway (the cert-manager certificate — the edge origin connects with TLS through the
-    // TCP-passthrough LB, see the edge backend stage). Cilium's Envoy does not set X-Forwarded-Proto
-    // when forwarding, so nothing tells the APIs that the request arrived encrypted — and everything
-    // from Envoy inward (YARP, the APIs) is plain HTTP on the pod network. The APIs' ForwardedHeaders
-    // middleware trusts the pod network and honors that header, and antiforgery's SecurePolicy.Always
-    // refuses requests that do not present as SSL (found live: crash-loop on SecurePolicy.Always).
-    // The rewrite is honest: every request reaching the Gateway terminated TLS at its https listener,
-    // and the Gateway is not reachable from inside the cluster.
+    /// <summary>
+    ///     Makes every HTTPRoute of the public Gateway set <c>X-Forwarded-Proto: https</c> on the requests it forwards.
+    /// </summary>
+    /// <remarks>
+    ///     The public requests' TLS terminates twice: at the Scaleway edge (its certificate) and again at the Gateway
+    ///     (the cert-manager certificate — the edge origin connects with TLS through the TCP-passthrough LB, see the
+    ///     edge backend stage). Cilium's Envoy does not set X-Forwarded-Proto when forwarding, so nothing tells the
+    ///     APIs that the request arrived encrypted — and everything from Envoy inward (YARP, the APIs) is plain HTTP on
+    ///     the pod network. The APIs' ForwardedHeaders middleware trusts the pod network and honors that header, and
+    ///     antiforgery's SecurePolicy.Always refuses requests that do not present as SSL (found live: crash-loop on
+    ///     SecurePolicy.Always). The rewrite is honest: every request reaching the Gateway terminated TLS at its https
+    ///     listener, and the Gateway is not reachable from inside the cluster.
+    /// </remarks>
     private void PatchGatewayRoutesForwardedProto(string templatesFolder)
     {
         var gatewayRoutesFolder = Path.Combine(templatesFolder, "public-gateway");
@@ -353,9 +370,11 @@ internal sealed class HelmChartPatches(
         }
     }
 
-    // The publisher rolls Deployments out with maxUnavailable: 1. With single-replica workloads the last ready pod then
-    // terminates before its replacement passes readiness, which surfaced as edge 504 windows on every deploy. The patch
-    // pins maxUnavailable: 0; maxSurge stays 1.
+    /// <summary>
+    ///     Pins maxUnavailable: 0 on every Deployment; maxSurge stays 1. The publisher emits maxUnavailable: 1, and
+    ///     with a single replica the last ready pod then terminates before its replacement passes readiness, which the
+    ///     edge answers with 504.
+    /// </summary>
     private async Task PatchRolloutStrategyAsync(string templatesFolder)
     {
         var deployments = Directory.GetFiles(templatesFolder, "deployment.yaml", SearchOption.AllDirectories);
@@ -425,8 +444,10 @@ internal sealed class HelmChartPatches(
         }
     }
 
-    // The publisher emits every workload's config map and secret with a single metadata labels block;
-    // the hook annotations are inserted right before it (same indentation).
+    /// <summary>
+    ///     The publisher emits every workload's config map and secret with a single metadata labels block; the hook
+    ///     annotations are inserted right before it (same indentation).
+    /// </summary>
     private async Task PromoteToHookResourceAsync(string yamlFile, string migrator)
     {
         var yaml = await File.ReadAllTextAsync(yamlFile);

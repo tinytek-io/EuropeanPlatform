@@ -25,7 +25,9 @@ public sealed class CompleteStaffSignInHandler(
     TimeProvider timeProvider
 ) : IRequestHandler<CompleteStaffSignInCommand, Result>
 {
-    // One answer for every unusable code, so a guess learns nothing about which ids or emails exist.
+    /// <summary>
+    ///     One answer for every unusable code, so a guess learns nothing about which ids or emails exist.
+    /// </summary>
     private const string InvalidCodeMessage = "The code is wrong or no longer valid.";
 
     public async Task<Result> Handle(CompleteStaffSignInCommand command, CancellationToken cancellationToken)

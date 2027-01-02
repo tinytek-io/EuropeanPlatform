@@ -6,12 +6,13 @@ using Yarp.ReverseProxy.Forwarder;
 
 namespace BackOffice.Api;
 
-// Development-only proxy that forwards the SPA's static-asset and HMR traffic from the back-office
-// Kestrel listener to the rsbuild dev server (BACK_OFFICE_STATIC_PORT, set by the AppHost).
-// Deployed environments bake the bundle into WebApp/dist and serve it via the SPA fallback, so
-// the proxy is registered only outside the cloud. It must run before authentication so anonymous
-// browsers can fetch /static/*, /rsbuild-hmr, and HMR /{filename}.hot-update.{ext} during the SPA
-// bootstrap.
+/// <summary>
+///     Development-only proxy that forwards the SPA's static-asset and HMR traffic from the back-office Kestrel
+///     listener to the rsbuild dev server (BACK_OFFICE_STATIC_PORT, set by the AppHost). Deployed environments bake the
+///     bundle into WebApp/dist and serve it via the SPA fallback, so the proxy is registered only outside the cloud. It
+///     must run before authentication so anonymous browsers can fetch /static/*, /rsbuild-hmr, and HMR
+///     /{filename}.hot-update.{ext} during the SPA bootstrap.
+/// </summary>
 public static class BackOfficeDevStaticProxy
 {
     public static IServiceCollection AddBackOfficeDevStaticProxy(this IServiceCollection services)

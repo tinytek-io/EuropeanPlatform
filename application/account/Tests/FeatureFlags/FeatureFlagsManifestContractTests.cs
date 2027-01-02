@@ -4,12 +4,14 @@ using Xunit;
 
 namespace Account.Tests.FeatureFlags;
 
-// Codegen contract: every public instance property defined on every concrete FeatureFlagDefinition
-// subtype must appear in the entry of the generated manifest for at least one flag
-// (application/shared-webapp/ui/featureFlags/featureFlags.generated.json). The manifest is the
-// source-of-truth bridge between C# and the TS registry consumed by useFeatureFlag. Reflecting over
-// the base class would miss subtype-only properties (a new `MyNewCapability { get; }` on a future
-// subtype), which is exactly the drift class the contract test exists to prevent.
+/// <summary>
+///     Codegen contract: every public instance property defined on every concrete FeatureFlagDefinition subtype must
+///     appear in the entry of the generated manifest for at least one flag
+///     (application/shared-webapp/ui/featureFlags/featureFlags.generated.json). The manifest is the source-of-truth
+///     bridge between C# and the TS registry consumed by useFeatureFlag. Reflecting over the base class would miss
+///     subtype-only properties (a new `MyNewCapability { get; }` on a future subtype), which is exactly the drift class
+///     the contract test exists to prevent.
+/// </summary>
 public sealed class FeatureFlagsManifestContractTests
 {
     [Fact]

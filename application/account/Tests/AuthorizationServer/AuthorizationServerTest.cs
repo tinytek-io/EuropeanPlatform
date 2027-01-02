@@ -18,8 +18,10 @@ using SharedKernel.Tests.Persistence;
 
 namespace Account.Tests.AuthorizationServer;
 
-// What the tests of the authorization server and of the MCP endpoint share: a published client, and the steps a
-// client and the user's browser take to get tokens.
+/// <summary>
+///     What the tests of the authorization server and of the MCP endpoint share: a published client, and the steps a
+///     client and the user's browser take to get tokens.
+/// </summary>
 public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContext>
 {
     protected const string PublicUrl = "https://localhost";
@@ -27,7 +29,7 @@ public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContex
     protected const string RedirectUri = "https://client.example.com/callback";
     protected const string CodeVerifier = "a-code-verifier-that-is-long-enough-to-be-accepted-0123456789";
 
-    // The owner's account allows every provider of the test catalog, unless a test says otherwise.
+    /// <summary>The owner's account allows every provider of the test catalog, unless a test says otherwise.</summary>
     protected AuthorizationServerTest(AuthorizationServerWebApplicationFactory factory) : base(factory)
     {
         AllowProviders(DatabaseSeeder.Tenant1.Id, AllProviderKeys);
@@ -43,13 +45,13 @@ public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContex
         Connection.Update("tenants", "id", tenantId.Value, [("allowed_ai_client_providers", JsonSerializer.Serialize(providerKeys))]);
     }
 
-    // A client of the catalog's assistant: its approval is remembered.
+    /// <summary>A client of the catalog's assistant: its approval is remembered.</summary>
     protected string PublishClient(string name, params string[] redirectUris)
     {
         return PublishClient(AuthorizationServerWebApplicationFactory.AssistantDocumentUrls, name, redirectUris);
     }
 
-    // A client of the catalog's developer tool: the user is asked every time.
+    /// <summary>A client of the catalog's developer tool: the user is asked every time.</summary>
     protected string PublishDeveloperTool(string name, params string[] redirectUris)
     {
         return PublishClient(AuthorizationServerWebApplicationFactory.DeveloperToolDocumentUrls, name, redirectUris);
@@ -63,8 +65,10 @@ public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContex
         return clientId;
     }
 
-    // A client without a metadata document, which registers itself: it has proven nothing, so it counts as one of
-    // the other AI clients unless it can redirect nowhere but to a provider's own callback.
+    /// <summary>
+    ///     A client without a metadata document, which registers itself: it has proven nothing, so it counts as one of
+    ///     the other AI clients unless it can redirect nowhere but to a provider's own callback.
+    /// </summary>
     protected async Task<string> RegisterClient(params string[] redirectUris)
     {
         var response = await Register(new { client_name = "Registered AI Client", redirect_uris = redirectUris.Length == 0 ? [RedirectUri] : redirectUris });
@@ -92,8 +96,10 @@ public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContex
         return url;
     }
 
-    // The whole browser side of the flow for the signed-in owner: the authorization request, the consent page's
-    // approval when the client is new to the user, and the redirect back to the client.
+    /// <summary>
+    ///     The whole browser side of the flow for the signed-in owner: the authorization request, the consent page's
+    ///     approval when the client is new to the user, and the redirect back to the client.
+    /// </summary>
     protected async Task<NameValueCollection> Authorize(string authorizeUrl, HttpClient? signedInClient = null)
     {
         signedInClient ??= CreateSignedInClient();
@@ -114,7 +120,7 @@ public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContex
         return query;
     }
 
-    // The access token a client holds once the user has allowed it.
+    /// <summary>The access token a client holds once the user has allowed it.</summary>
     protected async Task<string> GetAccessToken(string clientName, HttpClient? signedInClient = null)
     {
         var clientId = PublishClient(clientName);
@@ -123,7 +129,9 @@ public abstract class AuthorizationServerTest : EndpointBaseTest<AccountDbContex
         return tokens.GetProperty("access_token").GetString()!;
     }
 
-    // The owner's email as a user in a second tenant: the same person, with an account membership of their own.
+    /// <summary>
+    ///     The owner's email as a user in a second tenant: the same person, with an account membership of their own.
+    /// </summary>
     protected (TenantId TenantId, UserId UserId) InsertSecondTenantForOwner()
     {
         var tenantId = TenantId.NewId();

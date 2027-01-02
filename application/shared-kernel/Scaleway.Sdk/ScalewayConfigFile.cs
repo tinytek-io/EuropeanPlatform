@@ -259,7 +259,7 @@ public static partial class ScalewayConfigFile
         lines.InsertRange(position, block);
     }
 
-    // A "key: value" or "key:" line; blank and comment lines are not entries.
+    /// <summary>A "key: value" or "key:" line; blank and comment lines are not entries.</summary>
     private static bool TryReadEntry(string line, out int indent, out string key, out string value)
     {
         indent = line.Length - line.TrimStart(' ').Length;

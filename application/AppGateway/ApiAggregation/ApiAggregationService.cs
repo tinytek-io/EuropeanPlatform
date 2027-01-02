@@ -129,10 +129,11 @@ public sealed class ApiAggregationService(
         }
     }
 
-    // Belt-and-braces guard: account-api's 'account' document already excludes back-office endpoints
-    // because they're grouped under a separate ApiExplorer document, but if a future endpoint
-    // accidentally leaks into the account group with a /api/back-office/ prefix we still drop it
-    // from the public contract.
+    /// <summary>
+    ///     Belt-and-braces guard: account-api's 'account' document already excludes back-office endpoints because
+    ///     they're grouped under a separate ApiExplorer document, but if a future endpoint accidentally leaks into the
+    ///     account group with a /api/back-office/ prefix we still drop it from the public contract.
+    /// </summary>
     private static void FilterBackOfficeEndpoints(OpenApiDocument openApiDocument)
     {
         var backOfficePaths = openApiDocument.Paths

@@ -15,21 +15,28 @@ namespace Aspire.Hosting.EuropeanPlatform.Deployment;
 /// </summary>
 internal static class ClusterPreparationSteps
 {
-    // Aspire's Kubernetes integration names its steps after the environment ("kubernetes" in Program.cs).
+    /// <summary>
+    ///     Aspire's Kubernetes integration names its steps after the environment ("kubernetes" in Program.cs).
+    /// </summary>
     private const string HelmDeployStep = "helm-deploy-kubernetes";
 
-    // The Gateway API CRDs and the Cilium version whose Envoy CRDs the cluster gets; bump the Cilium one with
-    // Kapsule's Cilium version.
+    /// <summary>
+    ///     The Gateway API CRDs and the Cilium version whose Envoy CRDs the cluster gets; bump the Cilium one with
+    ///     Kapsule's Cilium version.
+    /// </summary>
     private const string GatewayApiVersion = "v1.6.1";
     private const string CiliumVersion = "v1.20.2";
 
-    // How kubectl apply names a CRD in its per-resource output ("customresourcedefinition.apiextensions.k8s.io/x").
+    /// <summary>
+    ///     How kubectl apply names a CRD in its per-resource output
+    ///     ("customresourcedefinition.apiextensions.k8s.io/x").
+    /// </summary>
     private const string CustomResourceDefinitionKind = "customresourcedefinition.apiextensions.k8s.io/";
 
     private const string RegistryPullSecretName = "scaleway-registry-pull";
     private const string MigratorsPolicyName = "migrators-east-west";
 
-    // A Challenge younger than this may belong to an Order cert-manager is still populating.
+    /// <summary>A Challenge younger than this may belong to an Order cert-manager is still populating.</summary>
     private static readonly TimeSpan StaleChallengeMinimumAge = TimeSpan.FromMinutes(10);
 
     /// <param name="builder">The AppHost builder, in publish mode with the Kubernetes environment added.</param>
@@ -51,10 +58,12 @@ internal static class ClusterPreparationSteps
         builder.Pipeline.AddStep("clear-stale-certificate-challenges-kubernetes", ClearStaleCertificateChallengesAsync, requiredBy: HelmDeployStep);
     }
 
-    // Kapsule ships Cilium with its Gateway API controller off and without the Gateway API and Envoy CRDs, and the
-    // release's Gateway, HTTPRoutes and BackendTLSPolicies need all of them; it also pins Cilium's MTU below the
-    // Private Network's (see the mtu setting). A Kapsule upgrade may revert cilium-config, so every deploy
-    // re-converges it. Cilium is restarted only when something changed.
+    /// <summary>
+    ///     Kapsule ships Cilium with its Gateway API controller off and without the Gateway API and Envoy CRDs, and the
+    ///     release's Gateway, HTTPRoutes and BackendTLSPolicies need all of them; it also pins Cilium's MTU below the
+    ///     Private Network's (see the mtu setting). A Kapsule upgrade may revert cilium-config, so every deploy
+    ///     re-converges it. Cilium is restarted only when something changed.
+    /// </summary>
     private static async Task PrepareGatewayApiAsync(PipelineStepContext context, string clusterOperationsFolder)
     {
         var cancellationToken = context.CancellationToken;
@@ -109,10 +118,12 @@ internal static class ClusterPreparationSteps
         await task.SucceedAsync(changed ? "Set up, and Cilium restarted to pick it up" : "Already in place", cancellationToken);
     }
 
-    // The registry namespace is private, and Kapsule nodes have no native registry authentication: the generated
-    // chart's imagePullSecrets reference this dockerconfigjson Secret, built from the bootstrap module's read-only
-    // pull key. Applied before the release's first pod pulls, so every deploy converges it to the current key. The
-    // manifest goes to kubectl on standard input, so the key never touches the disk.
+    /// <summary>
+    ///     The registry namespace is private, and Kapsule nodes have no native registry authentication: the generated
+    ///     chart's imagePullSecrets reference this dockerconfigjson Secret, built from the bootstrap module's read-only
+    ///     pull key. Applied before the release's first pod pulls, so every deploy converges it to the current key. The
+    ///     manifest goes to kubectl on standard input, so the key never touches the disk.
+    /// </summary>
     private static async Task ApplyRegistryPullSecretAsync(PipelineStepContext context, string registryHost, string? registryPullSecretKey)
     {
         if (string.IsNullOrEmpty(registryPullSecretKey))
@@ -140,10 +151,12 @@ internal static class ClusterPreparationSteps
         await task.SucceedAsync("Applied", cancellationToken);
     }
 
-    // The network policies ship in the chart, but clusters set up before that carry them applied by hand, and Helm
-    // refuses to take over a resource it did not create. Each hand-applied policy is labelled as owned by the release
-    // (named after the chart's internal CA ConfigMap, which every release carries), so the upgrade adopts it in
-    // place. Deleting them instead would leave the namespace allow-all until Helm recreates them.
+    /// <summary>
+    ///     The network policies ship in the chart, but clusters set up before that carry them applied by hand, and Helm
+    ///     refuses to take over a resource it did not create. Each hand-applied policy is labelled as owned by the
+    ///     release (named after the chart's internal CA ConfigMap, which every release carries), so the upgrade adopts
+    ///     it in place. Deleting them instead would leave the namespace allow-all until Helm recreates them.
+    /// </summary>
     private static async Task AdoptHandAppliedNetworkPoliciesAsync(PipelineStepContext context, string networkPoliciesPath)
     {
         var cancellationToken = context.CancellationToken;
@@ -191,12 +204,14 @@ internal static class ClusterPreparationSteps
         await task.SucceedAsync($"{handApplied.Length} adopted into the release", cancellationToken);
     }
 
-    // The migration Jobs are pre-upgrade hooks: they run under the policies already in the cluster, before the release
-    // applies its own. So the live migrator policy has to be this release's BEFORE the rollout: its selector, or a
-    // migrator new in this release gets the namespace's default-deny and times out reaching Secret Manager (found
-    // live: back-office-migrator's first deploy), and its egress, or a database endpoint Terraform just changed stays
-    // unreachable and the hooks time out before Helm could apply the new policy. The policy is applied from the same
-    // rendering the chart ships, so Helm finds the live policy already converged.
+    /// <summary>
+    ///     The migration Jobs are pre-upgrade hooks: they run under the policies already in the cluster, before the
+    ///     release applies its own. So the live migrator policy has to be this release's BEFORE the rollout: its
+    ///     selector, or a migrator new in this release gets the namespace's default-deny and times out reaching Secret
+    ///     Manager (found live: back-office-migrator's first deploy), and its egress, or a database endpoint Terraform
+    ///     just changed stays unreachable and the hooks time out before Helm could apply the new policy. The policy is
+    ///     applied from the same rendering the chart ships, so Helm finds the live policy already converged.
+    /// </summary>
     private static async Task AdmitMigrationJobsUnderTheLivePolicyAsync(PipelineStepContext context, string networkPoliciesPath, IConfiguration configuration, string region)
     {
         var cancellationToken = context.CancellationToken;
@@ -230,11 +245,13 @@ internal static class ClusterPreparationSteps
             : value;
     }
 
-    // cert-manager owns a Challenge by its issuer, not by its Order, so a Challenge outlives the Order it was created
-    // for (a Certificate whose hostnames changed gets a new Order; found live: a removed hostname's challenge kept
-    // retrying its self-check, with a solver pod and HTTPRoute, long after the certificate was issued). A Challenge
-    // whose ACME URL no live Order lists belongs to nothing; deleting it lets cert-manager's finalizer remove its
-    // solver. The age floor keeps the check clear of an Order still being populated.
+    /// <summary>
+    ///     cert-manager owns a Challenge by its issuer, not by its Order, so a Challenge outlives the Order it was
+    ///     created for (a Certificate whose hostnames changed gets a new Order; found live: a removed hostname's
+    ///     challenge kept retrying its self-check, with a solver pod and HTTPRoute, long after the certificate was
+    ///     issued). A Challenge whose ACME URL no live Order lists belongs to nothing; deleting it lets cert-manager's
+    ///     finalizer remove its solver. The age floor keeps the check clear of an Order still being populated.
+    /// </summary>
     private static async Task ClearStaleCertificateChallengesAsync(PipelineStepContext context)
     {
         var cancellationToken = context.CancellationToken;

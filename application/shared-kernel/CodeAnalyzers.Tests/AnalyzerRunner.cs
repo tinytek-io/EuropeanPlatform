@@ -15,8 +15,11 @@ internal static class AnalyzerRunner
         .Select(MetadataReference (path) => MetadataReference.CreateFromFile(path))
     ];
 
-    // Compiles the members inside a class with nullable annotations enabled and returns the message of every finding,
-    // in source order. An exception inside the analyzer comes back as a finding too, so it fails the test.
+    /// <summary>
+    ///     Compiles the members inside a class with nullable annotations enabled and returns the message of every
+    ///     finding, in source order. An exception inside the analyzer comes back as a finding too, so it fails the
+    ///     test.
+    /// </summary>
     public static async Task<string[]> FindingsAsync(DiagnosticAnalyzer analyzer, string members)
     {
         var source = $$"""

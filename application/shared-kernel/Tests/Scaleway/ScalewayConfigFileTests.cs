@@ -6,7 +6,9 @@ namespace SharedKernel.Tests.Scaleway;
 
 public sealed class ScalewayConfigFileTests : IDisposable
 {
-    // The shape the scw CLI writes: a commented default profile at the top level, then the named profiles.
+    /// <summary>
+    ///     The shape the scw CLI writes: a commented default profile at the top level, then the named profiles.
+    /// </summary>
     private const string ScwWrittenFile = """
                                           # Scaleway configuration file
                                           # An access key is a secret key identifier.

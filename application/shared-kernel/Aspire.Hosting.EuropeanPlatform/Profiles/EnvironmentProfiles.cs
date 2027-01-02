@@ -40,10 +40,10 @@ public enum WorkloadClass
 public sealed record WorkloadSizing(int? Replicas, string MemoryRequest, string MemoryLimit);
 
 /// <summary>
-///     The platform team's sizing matrix (<c>cloud-infrastructure/scaleway/environment-profiles.yaml</c>): per role, per
-///     usage class, per environment type. Terraform reads the same file's <c>infrastructure</c> section for the
-///     cluster and database. Loading validates the whole matrix, so a missing or malformed entry fails the publish
-///     with every problem listed, not just the first, rather than deploying a half-sized environment.
+///     The platform team's sizing matrix (<c>cloud-infrastructure/scaleway/environment-profiles.yaml</c>): per role,
+///     per usage class, per environment type. Terraform reads the same file's <c>infrastructure</c> section for the
+///     cluster and database. Loading validates the whole matrix, so a missing or malformed entry fails the publish with
+///     every problem listed, not just the first, rather than deploying a half-sized environment.
 /// </summary>
 public sealed partial class EnvironmentProfiles
 {
@@ -204,7 +204,9 @@ public sealed partial class EnvironmentProfiles
         return 0;
     }
 
-    // The file spells enum members in kebab case (memory-intensive), the way Kubernetes and Terraform names read.
+    /// <summary>
+    ///     The file spells enum members in kebab case (memory-intensive), the way Kubernetes and Terraform names read.
+    /// </summary>
     private static string KeyOf<TEnum>(TEnum value) where TEnum : struct, Enum
     {
         return KebabCasePattern.Replace(value.ToString(), "$1-$2").ToLowerInvariant();
@@ -222,12 +224,14 @@ public sealed partial class EnvironmentProfiles
         return string.Join(", ", Enum.GetValues<TEnum>().Select(KeyOf));
     }
 
-    // The file's shape. Mutable and nullable because YamlDotNet deserializes into settable properties; the validated
-    // sizing above is what the platform uses.
+    /// <summary>
+    ///     The file's shape. Mutable and nullable because YamlDotNet deserializes into settable properties; the
+    ///     validated sizing above is what the platform uses.
+    /// </summary>
     [UsedImplicitly(ImplicitUseKindFlags.Assign | ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature, ImplicitUseTargetFlags.WithMembers)]
     private sealed class ProfileDocument
     {
-        // Terraform's half; the SDK checks only that every environment type has one.
+        /// <summary>Terraform's half; the SDK checks only that every environment type has one.</summary>
         public Dictionary<string, object> Infrastructure { get; set; } = [];
 
         public Dictionary<string, Dictionary<string, Dictionary<string, SizingDocument>>> Workloads { get; set; } = [];

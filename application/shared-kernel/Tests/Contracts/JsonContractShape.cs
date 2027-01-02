@@ -26,8 +26,10 @@ public static class JsonContractShape
         return contract.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine;
     }
 
-    // The committed contract lives in the shared kernel's test folder: neutral ground both systems'
-    // test projects read without referencing each other.
+    /// <summary>
+    ///     The committed contract lives in the shared kernel's test folder: neutral ground both systems' test projects
+    ///     read without referencing each other.
+    /// </summary>
     public static string ContractFilePath(string fileName)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -68,7 +70,7 @@ public static class JsonContractShape
         return properties;
     }
 
-    // String-serialized enums travel by member name, or by the JsonStringEnumMemberName override.
+    /// <summary>String-serialized enums travel by member name, or by the JsonStringEnumMemberName override.</summary>
     private static IEnumerable<string> EnumWireNames(Type enumType)
     {
         return enumType.GetFields(BindingFlags.Public | BindingFlags.Static)

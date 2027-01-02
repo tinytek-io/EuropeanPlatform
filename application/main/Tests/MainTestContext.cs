@@ -4,9 +4,10 @@ using SharedKernel.Tests.Telemetry;
 
 namespace Main.Tests;
 
-// Per-test state surfaced to the shared MainWebApplicationFactory via AsyncLocal so that each test sees
-// its own database, telemetry collector, and email client substitute while the host stays shared across
-// the test class.
+/// <summary>
+///     Per-test state surfaced to the shared MainWebApplicationFactory via AsyncLocal so that each test sees its own
+///     database, telemetry collector, and email client substitute while the host stays shared across the test class.
+/// </summary>
 public sealed class MainTestContext
 {
     public required SqliteConnection Connection { get; init; }

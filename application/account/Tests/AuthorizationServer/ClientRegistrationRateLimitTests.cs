@@ -8,8 +8,10 @@ using Xunit;
 
 namespace Account.Tests.AuthorizationServer;
 
-// The account host with three registrations an hour for each address, and the address of a request taken from a
-// header: a test server has no connection, so every request would otherwise come from the same unknown address.
+/// <summary>
+///     The account host with three registrations an hour for each address, and the address of a request taken from a
+///     header: a test server has no connection, so every request would otherwise come from the same unknown address.
+/// </summary>
 public sealed class ClientRegistrationRateLimitWebApplicationFactory : AuthorizationServerWebApplicationFactory
 {
     public const string ClientAddressHeader = "X-Test-Client-Address";

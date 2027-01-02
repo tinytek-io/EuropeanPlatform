@@ -64,17 +64,17 @@ public interface IStripeClient
     Task<PaymentTransaction[]?> SyncPaymentTransactionsAsync(StripeCustomerId stripeCustomerId, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Returns Stripe events related to a customer (last 30 days — see
-    ///     https://docs.stripe.com/api/events) via the events.list API. This is the authoritative
-    ///     source for the hot path: every webhook-driven sync calls this with
-    ///     <paramref name="sinceCreated" /> set to the subscription's last-synced anchor so the
-    ///     BillingEvent ledger is rebuilt from Stripe's view of the world, never from
-    ///     <c>stripe_events.payload</c>. The local archive is a cold backup read only by the
-    ///     admin reconcile command for events older than the 30-day window.
-    ///     The returned <see cref="StripeEventsListResult.Succeeded" /> flag distinguishes a
-    ///     fully-paged success (anchor may advance) from a partial / failed enumeration (anchor
-    ///     must remain unchanged so the next sync re-pulls the unseen events).
+    ///     Returns Stripe events related to a customer (last 30 days — see https://docs.stripe.com/api/events) via the
+    ///     events.list API. This is the authoritative source for the hot path: every webhook-driven sync calls this
+    ///     with <paramref name="sinceCreated" /> set to the subscription's last-synced anchor so the BillingEvent
+    ///     ledger is rebuilt from Stripe's view of the world, never from <c>stripe_events.payload</c>. The local
+    ///     archive is a cold backup read only by the admin reconcile command for events older than the 30-day window.
     /// </summary>
+    /// <remarks>
+    ///     The returned <see cref="StripeEventsListResult.Succeeded" /> flag distinguishes a fully-paged success
+    ///     (anchor may advance) from a partial / failed enumeration (anchor must remain unchanged so the next sync
+    ///     re-pulls the unseen events).
+    /// </remarks>
     Task<StripeEventsListResult> GetEventsForCustomerAsync(StripeCustomerId stripeCustomerId, DateTimeOffset? sinceCreated, CancellationToken cancellationToken);
 
     /// <summary>
@@ -138,15 +138,16 @@ public sealed record CheckoutPreviewResult(decimal TotalAmount, string Currency,
 
 /// <summary>
 ///     One row in the Stripe price catalog, normalized to the platform's ex-VAT convention. The
-///     <see cref="UnitAmount" /> field is ALWAYS the ex-VAT recurring price — implementations must
-///     subtract VAT from Stripe's inc-VAT listed amount when the price has
-///     <c>tax_behavior=inclusive</c>. The catalog is the source of truth for MRR, BillingEvent amounts,
-///     and ScheduledPriceAmount; all of those are revenue-accounting numbers and VAT is collected on
-///     behalf of tax authorities, never our revenue. The only place inc-VAT amounts appear in the
-///     domain is <see cref="PaymentTransaction" />, which carries the inc-VAT customer-facing amount
-///     alongside <see cref="PaymentTransaction.AmountExcludingTax" /> and
-///     <see cref="PaymentTransaction.TaxAmount" /> for invoice display.
+///     <see cref="UnitAmount" /> field is ALWAYS the ex-VAT recurring price — implementations must subtract VAT from
+///     Stripe's inc-VAT listed amount when the price has <c>tax_behavior=inclusive</c>. The catalog is the source of
+///     truth for MRR, BillingEvent amounts, and ScheduledPriceAmount; all of those are revenue-accounting numbers and
+///     VAT is collected on behalf of tax authorities, never our revenue.
 /// </summary>
+/// <remarks>
+///     The only place inc-VAT amounts appear in the domain is <see cref="PaymentTransaction" />, which carries the
+///     inc-VAT customer-facing amount alongside <see cref="PaymentTransaction.AmountExcludingTax" /> and
+///     <see cref="PaymentTransaction.TaxAmount" /> for invoice display.
+/// </remarks>
 public sealed record PriceCatalogItem(
     SubscriptionPlan Plan,
     decimal UnitAmount,

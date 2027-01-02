@@ -13,9 +13,11 @@ namespace Account.Tests.ArchitectureTests;
 /// </summary>
 public sealed class StripeEventPayloadAccessTests
 {
-    // Only these files may dereference `.Payload` on a persisted StripeEvent value. The aggregate itself
-    // owns the column declaration; the EF mapping configures it; the write path stores it; and the
-    // disaster-recovery handler is the one legitimate reader.
+    /// <summary>
+    ///     Only these files may dereference `.Payload` on a persisted StripeEvent value. The aggregate itself owns the
+    ///     column declaration; the EF mapping configures it; the write path stores it; and the disaster-recovery
+    ///     handler is the one legitimate reader.
+    /// </summary>
     private static readonly string[] AllowedFiles =
     [
         Path.Combine("Subscriptions", "Domain", "StripeEvent.cs"),
@@ -24,12 +26,16 @@ public sealed class StripeEventPayloadAccessTests
         Path.Combine("Tenants", "BackOffice", "Commands", "ReplayArchivedTenantStripeEvents.cs")
     ];
 
-    // Match `.Payload` reads on a persisted StripeEvent symbol. The conventional variable names for
-    // EF-materialized rows in this codebase are `stripeEvent`/`pendingEvent`/`pending`/`archived`/
-    // `persisted`/`webhookEvent`/`recoveredEvent`. Explicitly excludes `StripeReplayEvent` reads (an
-    // in-memory record carrying live events.list payloads) by checking the surrounding token does not
-    // form `StripeReplayEvent.Payload`. We exclude the singular `stripeEvent` token because the
-    // classifier hot loop uses it on `StripeReplayEvent`-typed values.
+    /// <summary>
+    ///     Match `.Payload` reads on a persisted StripeEvent symbol. The conventional variable names for
+    ///     EF-materialized rows in this codebase are `stripeEvent`/`pendingEvent`/`pending`/`archived`/
+    ///     `persisted`/`webhookEvent`/`recoveredEvent`.
+    /// </summary>
+    /// <remarks>
+    ///     Explicitly excludes `StripeReplayEvent` reads (an in-memory record carrying live events.list payloads) by
+    ///     checking the surrounding token does not form `StripeReplayEvent.Payload`. We exclude the singular
+    ///     `stripeEvent` token because the classifier hot loop uses it on `StripeReplayEvent`-typed values.
+    /// </remarks>
     private static readonly Regex PayloadAccessPattern = new(
         @"\b(?:StripeEvent|pendingEvent|pending|archived|persisted|webhookEvent|recoveredEvent)\.Payload\b",
         RegexOptions.Compiled

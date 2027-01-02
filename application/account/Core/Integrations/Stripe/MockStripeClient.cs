@@ -13,51 +13,67 @@ public sealed class MockStripeState
 
     public bool SimulateCustomerDeleted { get; set; }
 
-    // Simulates the production behavior of StripeClient.GetCustomerBillingInfoAsync where a
-    // StripeException or TaskCanceledException is caught at the integration boundary and the
-    // method returns null (per the "never throw from integration clients" project rule).
+    /// <summary>
+    ///     Simulates the production behavior of StripeClient.GetCustomerBillingInfoAsync where a StripeException or
+    ///     TaskCanceledException is caught at the integration boundary and the method returns null (per the "never
+    ///     throw from integration clients" project rule).
+    /// </summary>
     public bool SimulateGetCustomerBillingInfoFailure { get; set; }
 
     public bool SimulateOpenInvoice { get; set; }
 
-    // Per-test override for the currency the mock emits from SyncSubscriptionStateAsync (and the rest
-    // of the methods that surface a currency). Left null so the mock's PlatformCurrency tracks the
-    // resolver-populated platform currency by default; set to a different ISO 4217 code in a test to
-    // simulate Stripe returning a currency that does not match the cached platform currency so the
-    // boundary guard can be exercised. Setting to MockStripeClient.MockStandardCurrency explicitly is
-    // equivalent to leaving it null when the resolver also resolves the default.
+    /// <summary>
+    ///     Per-test override for the currency the mock emits from SyncSubscriptionStateAsync (and the rest of the
+    ///     methods that surface a currency). Left null so the mock's PlatformCurrency tracks the resolver-populated
+    ///     platform currency by default; set to a different ISO 4217 code in a test to simulate Stripe returning a
+    ///     currency that does not match the cached platform currency so the boundary guard can be exercised. Setting to
+    ///     MockStripeClient.MockStandardCurrency explicitly is equivalent to leaving it null when the resolver also
+    ///     resolves the default.
+    /// </summary>
     public string? SubscriptionCurrency { get; set; }
 
-    // Optional reference to the singleton populated by PlatformCurrencyStartupResolver. When set, the
-    // mock emits this currency on every method so the mock and the production resolver agree on the
-    // platform currency without each test having to wire SubscriptionCurrency explicitly. Left null in
-    // the UnconfiguredStripeClient path and in unit tests that construct MockStripeState directly.
+    /// <summary>
+    ///     Optional reference to the singleton populated by PlatformCurrencyStartupResolver. When set, the mock emits
+    ///     this currency on every method so the mock and the production resolver agree on the platform currency without
+    ///     each test having to wire SubscriptionCurrency explicitly. Left null in the UnconfiguredStripeClient path and
+    ///     in unit tests that construct MockStripeState directly.
+    /// </summary>
     public IPlatformCurrencyProvider? PlatformCurrencyProvider { get; init; }
 
-    // Resolves the currency the mock emits at request time. The per-test override wins so the mismatch
-    // guard can be exercised; otherwise the resolver-populated currency wins; otherwise fall back to
-    // the constant default so unit tests that construct MockStripeState directly don't observe null.
+    /// <summary>
+    ///     Resolves the currency the mock emits at request time. The per-test override wins so the mismatch guard can
+    ///     be exercised; otherwise the resolver-populated currency wins; otherwise fall back to the constant default so
+    ///     unit tests that construct MockStripeState directly don't observe null.
+    /// </summary>
     public string PlatformCurrency => SubscriptionCurrency ?? PlatformCurrencyProvider?.Currency ?? MockStripeClient.MockStandardCurrency;
 
-    // Extra Stripe events the test wants the mock's events.list to return on top of the defaults.
-    // Lets a test simulate the events.list view of the world for scenarios where the new
-    // events.list-driven emission must see historical events that aren't part of the default mock
-    // timeline (e.g. drift detection across earlier customer.subscription.created/deleted pairs).
+    /// <summary>
+    ///     Extra Stripe events the test wants the mock's events.list to return on top of the defaults. Lets a test
+    ///     simulate the events.list view of the world for scenarios where the new events.list-driven emission must see
+    ///     historical events that aren't part of the default mock timeline (e.g. drift detection across earlier
+    ///     customer.subscription.created/deleted pairs).
+    /// </summary>
     public List<StripeReplayEvent> EventsListAdditionalEvents { get; } = [];
 
-    // Override the scheduled plan returned by SyncSubscriptionStateAsync. Used to simulate the
-    // cancel-then-reschedule edge case where local pre-sync ScheduledPlan equals Stripe post-sync
-    // ScheduledPlan and the diff-based transition detector therefore doesn't fire.
+    /// <summary>
+    ///     Override the scheduled plan returned by SyncSubscriptionStateAsync. Used to simulate the
+    ///     cancel-then-reschedule edge case where local pre-sync ScheduledPlan equals Stripe post-sync ScheduledPlan
+    ///     and the diff-based transition detector therefore doesn't fire.
+    /// </summary>
     public SubscriptionPlan? ScheduledPlan { get; set; }
 
-    // Plans to omit from the GetPriceCatalogAsync result. Used to simulate the upstream Stripe
-    // price-list call returning a partial or empty catalog, so the SingleOrDefault catalog-gap
-    // guard in ProcessPendingStripeEvents can be exercised without rolling back the transaction.
+    /// <summary>
+    ///     Plans to omit from the GetPriceCatalogAsync result. Used to simulate the upstream Stripe price-list call
+    ///     returning a partial or empty catalog, so the SingleOrDefault catalog-gap guard in ProcessPendingStripeEvents
+    ///     can be exercised without rolling back the transaction.
+    /// </summary>
     public HashSet<SubscriptionPlan> PriceCatalogOmittedPlans { get; } = [];
 
-    // When set the mock simulates an events.list enumeration that failed partway through. The mock
-    // surfaces this through the StripeEventsListResult.Succeeded flag so the anchor-advance guard in
-    // ProcessPendingStripeEvents can be exercised end-to-end.
+    /// <summary>
+    ///     When set the mock simulates an events.list enumeration that failed partway through. The mock surfaces this
+    ///     through the StripeEventsListResult.Succeeded flag so the anchor-advance guard in ProcessPendingStripeEvents
+    ///     can be exercised end-to-end.
+    /// </summary>
     public bool SimulateEventsListFailure { get; set; }
 }
 
@@ -80,18 +96,24 @@ public sealed class MockStripeClient(IConfiguration configuration, TimeProvider 
 
     public const string MockApiVersion = "2025-09-30.preview";
 
-    // Default mock currency used both as MockStripeState.SubscriptionCurrency's seed value and as a
-    // searchable test constant. Tests reference MockStripeClient.MockStandardCurrency instead of a raw
-    // "DKK" literal so flipping the seed flips the entire mock and test surface in lock-step.
+    /// <summary>
+    ///     Default mock currency used both as MockStripeState.SubscriptionCurrency's seed value and as a searchable
+    ///     test constant. Tests reference MockStripeClient.MockStandardCurrency instead of a raw "DKK" literal so
+    ///     flipping the seed flips the entire mock and test surface in lock-step.
+    /// </summary>
     public const string MockStandardCurrency = "DKK";
 
-    // Mock plan amounts follow the platform's ex-VAT convention for internal recurring-revenue numbers.
-    // MRR is revenue accounting; VAT is collected on behalf of tax authorities and is never our revenue,
-    // so CurrentPriceAmount, ScheduledPriceAmount, and every BillingEvent amount column are ALWAYS ex-VAT.
-    // PaymentTransaction is the one exception — it exposes the inc-VAT customer-facing display amount as
-    // Amount, plus AmountExcludingTax and TaxAmount for the invoice breakdown. The mock derives the tax
-    // and inc-VAT amounts at request time from the active platform currency via VatRatesByCurrency, so
-    // running the developer Stripe sandbox in any of the supported currencies stays internally consistent.
+    /// <summary>
+    ///     Mock plan amounts follow the platform's ex-VAT convention for internal recurring-revenue numbers.
+    /// </summary>
+    /// <remarks>
+    ///     MRR is revenue accounting; VAT is collected on behalf of tax authorities and is never our revenue, so
+    ///     CurrentPriceAmount, ScheduledPriceAmount, and every BillingEvent amount column are ALWAYS ex-VAT.
+    ///     PaymentTransaction is the one exception — it exposes the inc-VAT customer-facing display amount as Amount,
+    ///     plus AmountExcludingTax and TaxAmount for the invoice breakdown. The mock derives the tax and inc-VAT
+    ///     amounts at request time from the active platform currency via VatRatesByCurrency, so running the developer
+    ///     Stripe sandbox in any of the supported currencies stays internally consistent.
+    /// </remarks>
     public const decimal StandardAmountExcludingTax = 149.00m;
     public const decimal PremiumAmountExcludingTax = 299.00m;
 

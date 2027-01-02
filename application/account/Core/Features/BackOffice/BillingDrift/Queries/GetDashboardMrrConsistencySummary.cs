@@ -19,8 +19,10 @@ public sealed class GetDashboardMrrConsistencySummaryHandler(ISubscriptionReposi
     // billing event regardless of tenant soft-delete state. Subscription and BillingEvent rows are immutable historical
     // money facts; the comparison only stays meaningful if both sides share the same retention rule.
 
-    // Sub-cent diffs between KPI and trend-latest MRR are accounting noise, not drift. The FE banner
-    // does strict equality so we snap trend-latest to KPI when the absolute diff is below tolerance.
+    /// <summary>
+    ///     Sub-cent diffs between KPI and trend-latest MRR are accounting noise, not drift. The FE banner does strict
+    ///     equality so we snap trend-latest to KPI when the absolute diff is below tolerance.
+    /// </summary>
     private const decimal ToleranceAmount = 0.01m;
 
     public async Task<Result<DashboardMrrConsistencySummaryResponse>> Handle(GetDashboardMrrConsistencySummaryQuery query, CancellationToken cancellationToken)

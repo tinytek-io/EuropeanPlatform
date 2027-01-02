@@ -5,15 +5,15 @@ using ScwProductCatalog = Scaleway.Sdk.ProductCatalog.V2Alpha1;
 namespace Scaleway.Sdk;
 
 /// <summary>
-///     Account-scoped entry point to Scaleway: the operations that need only an organization. Project-scoped
-///     resources are reached through <see cref="WithProject" />, so an operation that requires a project cannot
-///     be called without supplying one — including the chicken-and-egg case, where a project is created from here
-///     and the returned ID is then scoped into.
-///     <para>
-///         This is the opinionated surface. The generated <c>Scaleway.Sdk.*</c> clients remain
-///         available underneath for anything this deliberately narrows.
-///     </para>
+///     Account-scoped entry point to Scaleway: the operations that need only an organization. Project-scoped resources
+///     are reached through <see cref="WithProject" />, so an operation that requires a project cannot be called without
+///     supplying one — including the chicken-and-egg case, where a project is created from here and the returned ID is
+///     then scoped into.
 /// </summary>
+/// <remarks>
+///     This is the opinionated surface. The generated <c>Scaleway.Sdk.*</c> clients remain available underneath for
+///     anything this deliberately narrows.
+/// </remarks>
 public sealed class ScalewayClient : IDisposable
 {
     private readonly ScalewayApiClient? _ownedTransport;

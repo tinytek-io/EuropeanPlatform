@@ -26,14 +26,18 @@ namespace DeveloperCli.Commands;
 /// </remarks>
 public sealed class EdgeHealthCommand : Command
 {
-    // Managed edge certificates are 90-day Let's Encrypt certificates that Scaleway renews on its
-    // own, conventionally around 30 days before expiry. One that still has fewer than 21 days left
-    // has missed its renewal, which leaves three weeks for a person to act (the deploy never
-    // recreates a TLS stage that still serves a certificate).
+    /// <summary>
+    ///     Managed edge certificates are 90-day Let's Encrypt certificates that Scaleway renews on its own,
+    ///     conventionally around 30 days before expiry. One that still has fewer than 21 days left has missed its
+    ///     renewal, which leaves three weeks for a person to act (the deploy never recreates a TLS stage that still
+    ///     serves a certificate).
+    /// </summary>
     private const int MinimumDaysBeforeCertificateExpiry = 21;
 
-    // A plain shared client for the public endpoint checks; it carries no credentials and its
-    // default handler validates certificates, which is exactly the behavior under test.
+    /// <summary>
+    ///     A plain shared client for the public endpoint checks; it carries no credentials and its default handler
+    ///     validates certificates, which is exactly the behavior under test.
+    /// </summary>
     private static readonly HttpClient EndpointHttpClient = new();
 
     public EdgeHealthCommand() : base(
@@ -111,7 +115,7 @@ public sealed class EdgeHealthCommand : Command
         AnsiConsole.MarkupLine("[green]All edge health checks passed.[/]");
     }
 
-    // The listing carries each pipeline's status and errors, so no per-pipeline read is needed.
+    /// <summary>The listing carries each pipeline's status and errors, so no per-pipeline read is needed.</summary>
     private static (string Check, bool Passed, string Detail) PipelineStatusCheck(ScwEdge.Pipeline pipeline)
     {
         var messages = pipeline.Errors is { Count: > 0 }

@@ -10,7 +10,7 @@ namespace Scaleway.Sdk.Generator.Tests;
 /// </summary>
 public sealed class EmitterOutputTests
 {
-    // A request whose body declares two fields sharing one x-one-of group ("scope").
+    /// <summary>A request whose body declares two fields sharing one x-one-of group ("scope").</summary>
     private const string OneOfSchema = """
                                        {
                                          "components": { "schemas": { "scaleway.widget.v1.Widget": { "type": "object", "properties": { "id": { "type": "string" } } } } },
@@ -80,8 +80,10 @@ public sealed class EmitterOutputTests
                                   }
                                   """;
 
-    // Descriptions as Scaleway writes them: on the component, on most properties, absent on some, and wrapped
-    // across lines on the long ones.
+    /// <summary>
+    ///     Descriptions as Scaleway writes them: on the component, on most properties, absent on some, and wrapped
+    ///     across lines on the long ones.
+    /// </summary>
     private const string DocumentedSchema = """
                                             {
                                               "components": {
@@ -110,8 +112,10 @@ public sealed class EmitterOutputTests
                                             }
                                             """;
 
-    // One nested object, inlined twice with the same shape and different wording — the entity's copy and the
-    // create request's, which is how Scaleway denormalizes them.
+    /// <summary>
+    ///     One nested object, inlined twice with the same shape and different wording — the entity's copy and the
+    ///     create request's, which is how Scaleway denormalizes them.
+    /// </summary>
     private const string SharedNestedObjectSchema = """
                                                     {
                                                       "components": {
@@ -138,7 +142,7 @@ public sealed class EmitterOutputTests
                                                     }
                                                     """;
 
-    // A collection nested under its parent: "widgets/{widget_id}/parts".
+    /// <summary>A collection nested under its parent: "widgets/{widget_id}/parts".</summary>
     private const string SubResourceSchema = """
                                              {
                                                "components": { "schemas": { "scaleway.widget.v1.Part": { "type": "object", "properties": { "id": { "type": "string" } } } } },
@@ -154,8 +158,10 @@ public sealed class EmitterOutputTests
                                              }
                                              """;
 
-    // A component nothing references, and an inline object that normalizes onto its name — two different types
-    // that the naming scheme collapses onto one name.
+    /// <summary>
+    ///     A component nothing references, and an inline object that normalizes onto its name — two different types
+    ///     that the naming scheme collapses onto one name.
+    /// </summary>
     private const string CollidingInlineObjectSchema = """
                                                        {
                                                          "components": {
@@ -392,9 +398,8 @@ public sealed class EmitterOutputTests
     }
 
     /// <summary>
-    ///     Scaleway documents its properties heavily and the generator used to drop every word of it at parse time,
-    ///     so the SDK's largest surface — the record types — shipped with no documentation at all while the schema
-    ///     next to it had the text.
+    ///     Scaleway documents its properties heavily, and the record types are the SDK's largest surface: a property
+    ///     carries the description the schema gives it.
     /// </summary>
     [Fact]
     public void ARecordPropertyAndItsType_CarryTheSchemasOwnDescription()

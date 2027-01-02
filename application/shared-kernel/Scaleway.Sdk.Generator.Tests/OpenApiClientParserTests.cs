@@ -4,8 +4,8 @@ using Xunit;
 namespace Scaleway.Sdk.Generator.Tests;
 
 /// <summary>
-///     Pins how the parser resolves each schema shape to a C# type — the rules the whole generated SDK rests on,
-///     previously exercised only indirectly through generation. Each test states one rule against a minimal schema.
+///     Pins how the parser resolves each schema shape to a C# type — the rules the whole generated SDK rests on.
+///     Each test states one rule against a minimal schema.
 /// </summary>
 public sealed class OpenApiClientParserTests
 {

@@ -1,16 +1,16 @@
 namespace Account.Features.Subscriptions.Shared;
 
 /// <summary>
-///     Per-Stripe-API-version dispatcher for the JSON-shape navigation that the replayer relies on.
-///     Stripe events carry an immutable <c>api_version</c> at creation time
-///     (see https://docs.stripe.com/api/events). When Stripe ships a new API version that renames
-///     fields or restructures the payload, a new resolver implementation handles the new shape while
-///     existing rows keep their original resolver — old fixtures keep passing without modification.
-///     <see cref="StripeEventPayloadResolverFactory.For" /> throws
-///     <see cref="UnsupportedStripeApiVersionException" /> for unknown versions; the calling code
-///     catches it and adds a <c>UnsupportedStripeApiVersion</c> drift discrepancy so an admin knows
-///     to add the new resolver.
+///     Per-Stripe-API-version dispatcher for the JSON-shape navigation that the replayer relies on. Stripe events carry
+///     an immutable <c>api_version</c> at creation time (see https://docs.stripe.com/api/events). When Stripe ships a
+///     new API version that renames fields or restructures the payload, a new resolver implementation handles the new
+///     shape while existing rows keep their original resolver — old fixtures keep passing without modification.
 /// </summary>
+/// <remarks>
+///     <see cref="StripeEventPayloadResolverFactory.For" /> throws <see cref="UnsupportedStripeApiVersionException" />
+///     for unknown versions; the calling code catches it and adds a <c>UnsupportedStripeApiVersion</c> drift
+///     discrepancy so an admin knows to add the new resolver.
+/// </remarks>
 public interface IStripeEventPayloadResolver;
 
 /// <summary>

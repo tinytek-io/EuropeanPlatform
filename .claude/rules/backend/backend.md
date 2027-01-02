@@ -73,14 +73,7 @@ Guidelines for C# backend development, including code style, naming, exceptions,
   - Use searchable names
   - Replace magic numbers with named constants
   - Avoid encodings—don't append prefixes or type information
-- Comments rules:
-  - Don't explain what you changed (that belongs in commit messages)—code should reflect the current state only
-  - Always try to explain yourself in code
-  - Don't be redundant
-  - Don't add obvious noise
-  - Don't use closing brace comments
-  - Don't comment out code—just remove it
-  - Use comments for explanation of intent, clarification, or warning of consequences
+- Comments rules: follow [Code Comments](/.claude/rules/backend/code-comments.md) for what a comment may say, its shape and its length
 - Source code structure:
   - Separate concepts vertically
   - Related code should appear vertically dense

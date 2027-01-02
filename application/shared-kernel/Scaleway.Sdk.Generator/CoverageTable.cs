@@ -3,17 +3,17 @@ using System.Text;
 namespace Scaleway.Sdk.Generator;
 
 /// <summary>
-///     Renders the SDK README's coverage claim from <c>Generated/manifest.json</c>. A hand-typed coverage claim
-///     ("38 Scaleway services are supported", once, against six generated resource types) drifts upward on its
-///     own. A hand-written table is the same defect waiting to happen, so the
-///     README carries a generated region instead and nothing about coverage is written by hand.
-///     <para>
-///         The chain is deliberately four links, each pinned by a different test: the schemas are the source,
-///         <c>GenerationManifestTests</c> pins the checked-in manifest against a fresh parse of them, these render
-///         the README region from that manifest, and <c>ScalewayEntryPointReachabilityTests</c> pins the manifest's
-///         entry points against the SDK's actual properties. No single test would close it.
-///     </para>
+///     Renders the SDK README's coverage claim from <c>Generated/manifest.json</c>. A hand-typed coverage claim ("38
+///     Scaleway services are supported", once, against six generated resource types) drifts upward on its own. A
+///     hand-written table is the same defect waiting to happen, so the README carries a generated region instead and
+///     nothing about coverage is written by hand.
 /// </summary>
+/// <remarks>
+///     The chain is deliberately four links, each pinned by a different test: the schemas are the source,
+///     <c>GenerationManifestTests</c> pins the checked-in manifest against a fresh parse of them, these render the
+///     README region from that manifest, and <c>ScalewayEntryPointReachabilityTests</c> pins the manifest's entry
+///     points against the SDK's actual properties. No single test would close it.
+/// </remarks>
 public static class CoverageTable
 {
     /// <summary>Opens the generated region. The text after it, up to <see cref="EndMarker" />, is overwritten on every run.</summary>
@@ -78,10 +78,12 @@ public static class CoverageTable
         return readme[..start] + StartMarker + "\n\n" + body + "\n\n" + readme[end..];
     }
 
-    // Scaleway's own version segment, read out of a path the generator emitted rather than derived from the C#
-    // namespace casing: it is what a reader needs to find the matching page in Scaleway's API reference. Every group
-    // of one service agrees on it — OpenApiClientParser.ResolveApiVersion fails generation otherwise — and a service
-    // with no resource groups has no client and never reaches the manifest.
+    /// <summary>
+    ///     Scaleway's own version segment, read out of a path the generator emitted rather than derived from the C#
+    ///     namespace casing: it is what a reader needs to find the matching page in Scaleway's API reference. Every
+    ///     group of one service agrees on it — OpenApiClientParser.ResolveApiVersion fails generation otherwise — and a
+    ///     service with no resource groups has no client and never reaches the manifest.
+    /// </summary>
     private static string WireVersion(ManifestService service)
     {
         return service.ResourceGroups[0].CollectionPath.Split('/')[1];

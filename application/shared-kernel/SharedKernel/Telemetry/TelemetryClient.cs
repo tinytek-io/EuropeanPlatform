@@ -4,23 +4,25 @@ using SharedKernel.ExecutionContext;
 namespace SharedKernel.Telemetry;
 
 /// <summary>
-///     OpenTelemetry-backed telemetry client — the replacement for the Application Insights
-///     TelemetryClient removed in the Scaleway conversion. Telemetry events, client-side telemetry
-///     forwarded by the SPA through /api/track, and worker-emitted events are recorded as
-///     OpenTelemetry events: log records with an `event.name` attribute, following the OpenTelemetry
-///     semantic conventions for events. Every property travels as a flat attribute — never a
-///     nested dictionary — so the OTLP exporters configured by
-///     SharedInfrastructureConfiguration.AddSharedTelemetry (the Aspire dashboard in local
-///     development, Scaleway Cockpit when deployed) index each value individually. Exceptions use
-///     the `exception.*` log conventions, URLs use `url.full`, and the execution context (tenant,
-///     user, role) rides along on every event. The client IP is deliberately not attached: a raw IP
-///     in a log attribute is PII (see PublicHostTelemetryEnricher).
+///     OpenTelemetry-backed telemetry client. Telemetry events, client-side telemetry forwarded by the SPA through
+///     /api/track, and worker-emitted events are recorded as OpenTelemetry events: log records with an `event.name`
+///     attribute, following the OpenTelemetry semantic conventions for events. Every property travels as a flat
+///     attribute — never a nested dictionary — so the OTLP exporters configured by
+///     SharedInfrastructureConfiguration.AddSharedTelemetry (the Aspire dashboard in local development, Scaleway
+///     Cockpit when deployed) index each value individually.
 /// </summary>
+/// <remarks>
+///     Exceptions use the `exception.*` log conventions, URLs use `url.full`, and the execution context (tenant, user,
+///     role) rides along on every event. The client IP is deliberately not attached: a raw IP in a log attribute is PII
+///     (see PublicHostTelemetryEnricher).
+/// </remarks>
 public sealed class TelemetryClient(ILogger<TelemetryClient> logger, IExecutionContext executionContext)
 {
-    // Attributes only the platform sets: the event name and the execution context. Supplied
-    // properties can never set them, so an anonymous /api/track caller cannot forge an event's
-    // type or stamp it with another tenant or user.
+    /// <summary>
+    ///     Attributes only the platform sets: the event name and the execution context. Supplied properties can never
+    ///     set them, so an anonymous /api/track caller cannot forge an event's type or stamp it with another tenant or
+    ///     user.
+    /// </summary>
     private static readonly HashSet<string> ReservedAttributeNames = ["event.name", "tenant.id", "tenant.subscription_plan", "user.id", "user.role"];
 
     /// <summary>Tracks a custom telemetry event (past-tense name, event.* properties).</summary>
@@ -88,9 +90,11 @@ public sealed class TelemetryClient(ILogger<TelemetryClient> logger, IExecutionC
         LogEvent(LogLevel.Error, "exception", displayMessage, attributes);
     }
 
-    // Emits one OpenTelemetry event: a log record whose state is a flat attribute list headed by
-    // `event.name`. The state deliberately carries no {OriginalFormat} entry — the OTel SDK
-    // exports it verbatim as an attribute — and the formatter supplies the display body instead.
+    /// <summary>
+    ///     Emits one OpenTelemetry event: a log record whose state is a flat attribute list headed by `event.name`. The
+    ///     state deliberately carries no {OriginalFormat} entry — the OTel SDK exports it verbatim as an attribute —
+    ///     and the formatter supplies the display body instead.
+    /// </summary>
     private void LogEvent(LogLevel level, string eventName, string displayMessage, IReadOnlyDictionary<string, object?> attributes)
     {
         var state = new List<KeyValuePair<string, object?>>(attributes.Count + 1) { new("event.name", eventName) };
@@ -110,9 +114,10 @@ public sealed class TelemetryClient(ILogger<TelemetryClient> logger, IExecutionC
         }
     }
 
-    // Tenant/user context travels as flat attributes on every event, mirroring the tags
-    // OpenTelemetryEnricher sets on activities — the OTel replacement for the Application Insights
-    // telemetry initializer that used to stamp every telemetry item.
+    /// <summary>
+    ///     Tenant/user context travels as flat attributes on every event, mirroring the tags OpenTelemetryEnricher sets
+    ///     on activities.
+    /// </summary>
     private Dictionary<string, object?> WithExecutionContext<TValue>(IReadOnlyDictionary<string, TValue>? values)
         where TValue : notnull
     {
@@ -129,8 +134,10 @@ public sealed class TelemetryClient(ILogger<TelemetryClient> logger, IExecutionC
         return attributes;
     }
 
-    // An explicit tenant scope (TenantScopedTelemetryContext.Set) takes precedence over the injected
-    // context, so events emitted while processing another tenant's data are attributed to that tenant.
+    /// <summary>
+    ///     An explicit tenant scope (TenantScopedTelemetryContext.Set) takes precedence over the injected context, so
+    ///     events emitted while processing another tenant's data are attributed to that tenant.
+    /// </summary>
     private Dictionary<string, object?> ExecutionContextAttributes()
     {
         var attributes = new Dictionary<string, object?>();
@@ -159,8 +166,10 @@ public sealed class TelemetryClient(ILogger<TelemetryClient> logger, IExecutionC
         return attributes;
     }
 
-    // Event names follow the attribute naming rules (lowercase words): the PascalCase event name
-    // is emitted in snake_case.
+    /// <summary>
+    ///     Event names follow the attribute naming rules (lowercase words): the PascalCase event name is emitted in
+    ///     snake_case.
+    /// </summary>
     private static string ToSnakeCase(string name)
     {
         var builder = new StringBuilder(name.Length + 4);

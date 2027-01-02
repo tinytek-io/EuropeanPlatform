@@ -42,8 +42,10 @@ public static class SourceStateCache
         return Path.Combine(CacheDirectory, $"{cacheKey}.hash");
     }
 
-    // 'git stash create' leaves out files that are not tracked yet, so a new file is told apart by its size and the time
-    // it was last written.
+    /// <summary>
+    ///     'git stash create' leaves out files that are not tracked yet, so a new file is told apart by its size and
+    ///     the time it was last written.
+    /// </summary>
     private static string UntrackedFilesState()
     {
         var untrackedFiles = ProcessHelper.StartProcess("git ls-files --others --exclude-standard", Configuration.SourceCodeFolder, redirectOutput: true, exitOnError: false)

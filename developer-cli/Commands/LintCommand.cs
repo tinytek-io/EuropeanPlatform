@@ -141,8 +141,10 @@ public class LintCommand : Command
         }
     }
 
-    // Backend findings are compiler, code-style and analyzer warnings, and every warning fails the build. Linting the
-    // backend is therefore building it: when the build has already passed there is nothing left to check.
+    /// <summary>
+    ///     Backend findings are compiler, code-style and analyzer warnings, and every warning fails the build. Linting
+    ///     the backend is therefore building it: when the build has already passed there is nothing left to check.
+    /// </summary>
     private static bool RunBackendLinting(string? selfContainedSystem, bool gateway, bool noBuild, bool quiet)
     {
         if (noBuild)

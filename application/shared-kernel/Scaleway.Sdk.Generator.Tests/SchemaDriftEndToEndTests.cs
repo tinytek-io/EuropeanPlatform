@@ -5,12 +5,14 @@ namespace Scaleway.Sdk.Generator.Tests;
 
 /// <summary>
 ///     Runs the whole pipeline a schema refresh would: parse two versions of a schema through the real
-///     <see cref="OpenApiClientParser" /> and classify the difference. Also the first coverage of the parser
-///     itself (previously untested) — the harness the rest of the generator's tests build on.
+///     <see cref="OpenApiClientParser" /> and classify the difference.
 /// </summary>
 public sealed class SchemaDriftEndToEndTests
 {
-    // A minimal Scaleway-shaped OpenAPI document: one CreateWidget operation with a request body and a response DTO.
+    /// <summary>
+    ///     A minimal Scaleway-shaped OpenAPI document: one CreateWidget operation with a request body and a response
+    ///     DTO.
+    /// </summary>
     private static string Schema(string extraRequestField = "", string widgetVersion = "v1")
     {
         var extra = extraRequestField.Length > 0 ? $$""", "{{extraRequestField}}": { "type": "string" }""" : "";

@@ -17,12 +17,14 @@ namespace Account.Workers;
 /// </summary>
 public sealed class BillingDriftWorker(IServiceProvider serviceProvider, IConfiguration configuration, TimeProvider timeProvider, ILogger<BillingDriftWorker> logger) : BackgroundService
 {
-    // Each iteration spends most of its budget waiting on two Stripe network round-trips (events.list and
-    // SyncSubscriptionState) at ~5-10s end-to-end. Serial iteration over a thousand subscriptions would
-    // take tens of minutes; parallelising across 8 in-flight Stripe requests keeps a worker pass under a
-    // minute on common cases while staying well below Stripe's default 100 req/s rate-limit budget. The
-    // detect-mode path does not take a row lock (see ProcessPendingStripeEvents), so concurrent iterations
-    // cannot block each other on persistence.
+    /// <summary>
+    ///     Each iteration spends most of its budget waiting on two Stripe network round-trips (events.list and
+    ///     SyncSubscriptionState) at ~5-10s end-to-end. Serial iteration over a thousand subscriptions would take tens
+    ///     of minutes; parallelising across 8 in-flight Stripe requests keeps a worker pass under a minute on common
+    ///     cases while staying well below Stripe's default 100 req/s rate-limit budget. The detect-mode path does not
+    ///     take a row lock (see ProcessPendingStripeEvents), so concurrent iterations cannot block each other on
+    ///     persistence.
+    /// </summary>
     private const int MaxDegreeOfParallelism = 8;
     private static readonly TimeSpan DefaultStaleness = TimeSpan.FromHours(23);
 

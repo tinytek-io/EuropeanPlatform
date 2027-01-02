@@ -7,7 +7,9 @@ public static class SharedValidations
 {
     public sealed class Email : AbstractValidator<string?>
     {
-        // While emails can be longer, we will limit them to 100 characters which should be enough for most cases
+        /// <summary>
+        ///     While emails can be longer, we will limit them to 100 characters which should be enough for most cases
+        /// </summary>
         private const int EmailMaxLength = 100;
 
         public Email(bool allowEmpty = false)
@@ -33,8 +35,10 @@ public static class SharedValidations
 
     public sealed class Phone : AbstractValidator<string?>
     {
-        // The ITU-T E.164 standard limits phone numbers to 15 digits (including country code),
-        // Additional 5 characters are added to allow for spaces, dashes, parentheses, etc.
+        /// <summary>
+        ///     The ITU-T E.164 standard limits phone numbers to 15 digits (including country code), Additional 5
+        ///     characters are added to allow for spaces, dashes, parentheses, etc.
+        /// </summary>
         private const int PhoneMaxLength = 20;
 
         public Phone()

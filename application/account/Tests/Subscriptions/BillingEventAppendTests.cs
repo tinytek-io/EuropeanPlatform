@@ -213,12 +213,11 @@ public sealed class BillingEventAppendTests(AccountWebApplicationFactory factory
     [Fact]
     public async Task AppendBillingEvent_WhenJustArrivedWebhookIsNotInEventsListMock_ShouldStillAppendBillingEventInSamePass()
     {
-        // regression for the multi-source reconciliation bug. The just-arrived webhook is stored
-        // as Pending by AcknowledgeStripeWebhook, then ProcessPendingStripeEvents must include it in the same
-        // replay pass. Before the fix, the archive query filtered Status=Processed (skipping the just-arrived
-        // Pending event) and the events.list reconciliation skipped it too because it was already in
-        // stripe_events — resulting in NO billing_event row for the most recent webhook until the next
-        // webhook (or admin Sync) ran. The fix unions the in-memory pending events into the replay input.
+        // The just-arrived webhook is stored as Pending by AcknowledgeStripeWebhook, and ProcessPendingStripeEvents
+        // must include it in the same replay pass. The archive query reads only Processed events and the
+        // events.list reconciliation skips an event that is already in stripe_events, so the pending events are
+        // added to the replay input. Without that, the most recent webhook gets no billing_event row until the
+        // next webhook or admin Sync runs.
         // Arrange
         SetupSubscription();
         TelemetryEventsCollectorSpy.Reset();
@@ -257,15 +256,13 @@ public sealed class BillingEventAppendTests(AccountWebApplicationFactory factory
     [Fact]
     public async Task SyncStateFromStripe_WhenLocalScheduledPlanMatchesStripeWithNullPrice_ShouldReconcileScheduledPriceFromCatalog()
     {
-        // regression for the cancel-then-reschedule bug. A customer cancels a downgrade and
-        // immediately re-schedules a new one within the same sync window:
-        // pre-sync local:  ScheduledPlan=Premium, ScheduledPriceAmount=NULL (the broken state from a
-        // previous downgradeCancelled call that set both to null)
+        // A customer cancels a downgrade and immediately re-schedules a new one within the same sync window:
+        // pre-sync local:  ScheduledPlan=Premium, ScheduledPriceAmount=NULL
         // post-sync Stripe: ScheduledPlan=Premium (the re-scheduled downgrade)
         // Neither downgradeScheduled (local ScheduledPlan is not null) nor downgradeCancelled (Stripe
-        // ScheduledPlan is not null) fires, so the diff-based pricing path is skipped. Before the fix,
-        // scheduled_price_amount stayed NULL and MrrCalculator.ForwardMrr fell back to current price
-        // (149 ex-VAT) instead of catalog Premium price (299 ex-VAT), overstating BLENDED MRR.
+        // ScheduledPlan is not null) fires, so the diff-based pricing path is skipped. The scheduled price must
+        // still come from the catalog: with scheduled_price_amount NULL, MrrCalculator.ForwardMrr falls back to the
+        // current price (149 ex-VAT) instead of the catalog Premium price (299 ex-VAT), overstating BLENDED MRR.
         // Arrange
         SetupSubscription();
         Connection.Update("subscriptions", "tenant_id", DatabaseSeeder.Tenant1.Id.Value, [

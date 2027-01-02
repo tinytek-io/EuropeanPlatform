@@ -5,9 +5,11 @@ namespace Account.Features.AuthorizationServer.Shared;
 /// <summary>
 ///     Every refresh stores a new token and leaves the used one behind, and a disconnected client leaves its revoked
 ///     grant. Nothing reads them once they are no longer valid, except to notice a used refresh token being presented
-///     again, which only matters while it is recent. The ones older than the retention period are removed. Valid
-///     grants and valid tokens are never touched.
+///     again, which only matters while it is recent. The ones older than the retention period are removed.
 /// </summary>
+/// <remarks>
+///     Valid grants and valid tokens are never touched.
+/// </remarks>
 public sealed class StaleAuthorizationRecords(IOpenIddictAuthorizationManager authorizationManager, IOpenIddictTokenManager tokenManager, TimeProvider timeProvider)
 {
     private static readonly TimeSpan Retention = TimeSpan.FromDays(14);

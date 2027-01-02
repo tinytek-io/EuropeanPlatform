@@ -170,8 +170,10 @@ public sealed partial class StaffDirectory
         return values.Where(value => value.Length > 0).GroupBy(value => value).Where(group => group.Count() > 1).Select(group => group.Key);
     }
 
-    // The file's shape. Mutable and nullable because YamlDotNet deserializes into settable properties; the
-    // records above are what the rest of the back-office sees, after validation.
+    /// <summary>
+    ///     The file's shape. Mutable and nullable because YamlDotNet deserializes into settable properties; the records
+    ///     above are what the rest of the back-office sees, after validation.
+    /// </summary>
     [UsedImplicitly(ImplicitUseKindFlags.Assign | ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature, ImplicitUseTargetFlags.WithMembers)]
     private sealed class StaffIdentityFile
     {

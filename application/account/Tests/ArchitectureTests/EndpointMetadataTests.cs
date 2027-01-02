@@ -12,27 +12,31 @@ using Xunit;
 
 namespace Account.Tests.ArchitectureTests;
 
-// Walks the actual registered endpoints in Account.Api and enforces:
-// - The staff-facing back-office routes live in the back-office system; the routes here are the
-//   INTERNAL API the back-office BFF consumes, and their security boundary is the delegation
-//   policy (a platform-signed short-lived JWT minted by the BFF) — not a RequireHost match.
-// - Public /api/account/* endpoints intentionally do NOT declare RequireHost. Internal-only ACA apps
-//   sit behind AppGateway and ACA's internal ingress; the host header from upstream proxies cannot
-//   be trusted as a security boundary, and AppGateway is the public trust boundary.
-// - Every endpoint under /api/account/* and /internal-api/account/* must declare WithGroupName("account").
-// - Every endpoint under /internal-api/back-office/* must declare WithGroupName("back-office") so it
-//   stays out of the account SPA's OpenAPI document.
+/// <summary>
+///     Walks the actual registered endpoints in Account.Api and enforces:
+///     - The staff-facing back-office routes live in the back-office system; the routes here are the
+///       INTERNAL API the back-office BFF consumes, and their security boundary is the delegation
+///       policy (a platform-signed short-lived JWT minted by the BFF) — not a RequireHost match.
+///     - Public /api/account/* endpoints intentionally do NOT declare RequireHost. Internal-only ACA apps
+///       sit behind AppGateway and ACA's internal ingress; the host header from upstream proxies cannot
+///       be trusted as a security boundary, and AppGateway is the public trust boundary.
+///     - Every endpoint under /api/account/* and /internal-api/account/* must declare WithGroupName("account").
+///     - Every endpoint under /internal-api/back-office/* must declare WithGroupName("back-office") so it
+///       stays out of the account SPA's OpenAPI document.
+/// </summary>
 public sealed class EndpointMetadataTests : IDisposable
 {
     private const string AppHost = "app.test.localhost";
     private const string BackOfficeHost = "back-office.test.localhost";
     private const string TestPublicUrl = "https://localhost";
 
-    // Anonymous-by-design /internal-api/* endpoints. Adding a new entry requires a documented
-    // rationale alongside the route key: the endpoint either has no credential available in-cluster
-    // (ACA health probes), is the credential issuance route itself (refresh-authentication-tokens),
-    // is a backend-to-backend call from downstream main SCS projects that cannot pass an auth token
-    // today, or is the framework-level catch-all that returns 404 for unmatched /internal-api/* paths.
+    /// <summary>
+    ///     Anonymous-by-design /internal-api/* endpoints. Adding a new entry requires a documented rationale alongside
+    ///     the route key: the endpoint either has no credential available in-cluster (ACA health probes), is the
+    ///     credential issuance route itself (refresh-authentication-tokens), is a backend-to-backend call from
+    ///     downstream main SCS projects that cannot pass an auth token today, or is the framework-level catch-all that
+    ///     returns 404 for unmatched /internal-api/* paths.
+    /// </summary>
     private static readonly string[] AnonymousInternalApiAllowlist =
     [
         // Refresh-authentication-tokens: anonymous by design — the refresh token in the request body
@@ -57,11 +61,12 @@ public sealed class EndpointMetadataTests : IDisposable
         "OPTIONS:/internal-api/{**_}"
     ];
 
-    // Internal back-office write endpoints that must require DelegationAdminPolicyName. Adding a new
-    // mutation here forces the implementer to explicitly opt into either the admin set or the regular
-    // set — the assertion below catches the case where a refactor swaps the delegation policy for the
-    // delegation-admin policy or vice versa on a hand-listed route, which a relaxed check would let
-    // through silently.
+    /// <summary>
+    ///     Internal back-office write endpoints that must require DelegationAdminPolicyName. Adding a new mutation here
+    ///     forces the implementer to explicitly opt into either the admin set or the regular set — the assertion below
+    ///     catches the case where a refactor swaps the delegation policy for the delegation-admin policy or vice versa
+    ///     on a hand-listed route, which a relaxed check would let through silently.
+    /// </summary>
     private static readonly string[] AdminPolicyBackOfficeRoutes =
     [
         "PUT:/internal-api/back-office/feature-flags/{flagKey}/activate",

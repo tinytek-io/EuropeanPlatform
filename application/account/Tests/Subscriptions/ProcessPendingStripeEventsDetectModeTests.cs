@@ -303,10 +303,12 @@ public sealed class ProcessPendingStripeEventsDetectModeTests(AccountWebApplicat
         driftDiscrepanciesJson.Should().Contain(nameof(DriftDiscrepancyKind.MissingEvent), $"the detector must report MissingEvent for a subscription with payment transactions but no billing_events. Persisted drift_discrepancies = {driftDiscrepanciesJson}");
     }
 
-    // ProcessPendingStripeEvents runs through StripeClientFactory.GetClient(), which gates the mock provider
-    // behind an HTTP cookie. The detect-mode worker has no HTTP context in production, but the tests need to
-    // exercise the mock client without standing up a webhook request — so an in-memory HttpContext carrying
-    // the mock cookie is attached to the ambient IHttpContextAccessor for the duration of the test.
+    /// <summary>
+    ///     ProcessPendingStripeEvents runs through StripeClientFactory.GetClient(), which gates the mock provider
+    ///     behind an HTTP cookie. The detect-mode worker has no HTTP context in production, but the tests need to
+    ///     exercise the mock client without standing up a webhook request — so an in-memory HttpContext carrying the
+    ///     mock cookie is attached to the ambient IHttpContextAccessor for the duration of the test.
+    /// </summary>
     private static void SetUseMockStripeCookieOnAmbientHttpContext(IServiceProvider serviceProvider)
     {
         var httpContextAccessor = serviceProvider.GetRequiredService<IHttpContextAccessor>();

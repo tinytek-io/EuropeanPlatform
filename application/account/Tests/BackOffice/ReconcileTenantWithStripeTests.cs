@@ -119,11 +119,9 @@ public sealed class ReconcileTenantWithStripeTests(BackOfficeWebApplicationFacto
     [Fact]
     public async Task ExecuteAsync_WhenCatalogEmpty_ReturnsSuccessNotInvalidOperationException()
     {
-        // Admin reconcile must not 500 on a catalog gap. Before the fix, the .Single() catalog lookup
-        // in ProcessPendingStripeEvents threw InvalidOperationException when Stripe's upstream
-        // price-list cache was empty, which surfaced to the operator as an opaque 500 at exactly the
-        // moment they needed the reconcile button. The fix swaps to .SingleOrDefault, skips the
-        // ScheduledPriceAmount write on miss, and lets the reconcile complete successfully.
+        // Admin reconcile must not fail on a catalog gap. When Stripe's price-list cache is empty, the catalog
+        // lookup in ProcessPendingStripeEvents finds no price, skips the ScheduledPriceAmount write, and the
+        // reconcile completes.
         // Arrange
         Connection.Update("subscriptions", "tenant_id", DatabaseSeeder.Tenant1.Id.Value, [
                 ("stripe_customer_id", MockStripeClient.MockCustomerId),

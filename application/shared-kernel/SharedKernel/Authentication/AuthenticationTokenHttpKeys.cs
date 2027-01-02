@@ -16,7 +16,10 @@ public static class AuthenticationTokenHttpKeys
 
     public const string UnauthorizedReasonHeaderKey = "x-unauthorized-reason";
 
-    // __Host prefix ensures the cookie is sent only to the host, requires Secure, HTTPS, Path=/ and no Domain specified
+    /// <summary>
+    ///     __Host prefix ensures the cookie is sent only to the host, requires Secure, HTTPS, Path=/ and no Domain
+    ///     specified
+    /// </summary>
     public const string RefreshTokenCookieName = "__Host-refresh-token";
 
     public const string AccessTokenCookieName = "__Host-access-token";

@@ -10,27 +10,35 @@ using SharedKernel.Tests.Telemetry;
 
 namespace Account.Tests;
 
-// Seeds the schema and fixtures once into an in-memory template database, then fills each test's
-// connection with a fast binary copy via SqliteConnection.BackupDatabase instead of running
-// EnsureCreated and reseeding for every test. Because every test database is a binary copy of the
-// template, the shared DatabaseSeeder's entity references (ids, emails) match the rows in every test's
-// connection, even though the seeder generates fresh random ids on each run.
+/// <summary>
+///     Seeds the schema and fixtures once into an in-memory template database, then fills each test's connection with a
+///     fast binary copy via SqliteConnection.BackupDatabase instead of running EnsureCreated and reseeding for every
+///     test. Because every test database is a binary copy of the template, the shared DatabaseSeeder's entity
+///     references (ids, emails) match the rows in every test's connection, even though the seeder generates fresh
+///     random ids on each run.
+/// </summary>
 internal static class SeededDatabaseTemplate
 {
-    // Fixed-name shared-cache in-memory database holding the seeded template. The keep-alive connection
-    // below keeps it alive for the process lifetime; every test copies its schema and data from here.
+    /// <summary>
+    ///     Fixed-name shared-cache in-memory database holding the seeded template. The keep-alive connection below
+    ///     keeps it alive for the process lifetime; every test copies its schema and data from here.
+    /// </summary>
     private const string TemplateConnectionString = "Data Source=AccountTestTemplate;Mode=Memory;Cache=Shared";
 
-    // Guards one-time seeding and serializes the binary copies: the single template connection is the
-    // copy source, so only one BackupDatabase can read it at a time.
+    /// <summary>
+    ///     Guards one-time seeding and serializes the binary copies: the single template connection is the copy source,
+    ///     so only one BackupDatabase can read it at a time.
+    /// </summary>
     private static readonly Lock SyncLock = new();
 
     private static SqliteConnection? _template;
 
     private static DatabaseSeeder? _seeder;
 
-    // Seeds the template on first use and returns the shared seeder whose entity references match the
-    // rows copied into every test's connection.
+    /// <summary>
+    ///     Seeds the template on first use and returns the shared seeder whose entity references match the rows copied
+    ///     into every test's connection.
+    /// </summary>
     public static DatabaseSeeder EnsureSeeded()
     {
         lock (SyncLock)
@@ -44,8 +52,10 @@ internal static class SeededDatabaseTemplate
         }
     }
 
-    // Copies the seeded schema and data into a test's connection. BackupDatabase is a binary page copy,
-    // far cheaper than recreating the schema and reseeding per test.
+    /// <summary>
+    ///     Copies the seeded schema and data into a test's connection. BackupDatabase is a binary page copy, far
+    ///     cheaper than recreating the schema and reseeding per test.
+    /// </summary>
     public static void RestoreInto(SqliteConnection destination)
     {
         lock (SyncLock)

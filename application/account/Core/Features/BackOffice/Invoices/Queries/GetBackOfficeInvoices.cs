@@ -63,12 +63,14 @@ public enum BackOfficeInvoiceRowKind
 }
 
 /// <summary>
-///     Filter values exposed by the back-office invoices toolbar. <see cref="Paid" />, <see cref="Failed" />,
-///     and <see cref="Pending" /> match Invoice rows by their original payment outcome.
-///     <see cref="Refunded" /> matches RowKind=Refund rows (refund-without-credit-note edge case).
-///     <see cref="HasCreditNote" /> matches RowKind=CreditNote rows. The "Refunds and credit notes" UI
-///     toggle sends both <see cref="Refunded" /> and <see cref="HasCreditNote" />.
+///     Filter values exposed by the back-office invoices toolbar. <see cref="Paid" />, <see cref="Failed" />, and
+///     <see cref="Pending" /> match Invoice rows by their original payment outcome. <see cref="Refunded" /> matches
+///     RowKind=Refund rows (refund-without-credit-note edge case).
 /// </summary>
+/// <remarks>
+///     <see cref="HasCreditNote" /> matches RowKind=CreditNote rows. The "Refunds and credit notes" UI toggle sends
+///     both <see cref="Refunded" /> and <see cref="HasCreditNote" />.
+/// </remarks>
 [PublicAPI]
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum BackOfficeInvoiceStatusFilter

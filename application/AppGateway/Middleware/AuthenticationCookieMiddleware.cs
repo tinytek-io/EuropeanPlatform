@@ -353,10 +353,12 @@ public sealed class AuthenticationCookieMiddleware(
 
         public string? InboundRefreshToken { get; set; }
 
-        // Set when an endpoint-triggered refresh swallows a transient backend failure so the response
-        // does NOT emit x-user-feature-flags from the now-stale pre-refresh access token. Without this,
-        // the SPA would interpret a successful mutation + stale claim header as "the toggle didn't
-        // apply", causing flag-toggle UX confusion.
+        /// <summary>
+        ///     Set when an endpoint-triggered refresh swallows a transient backend failure so the response does NOT
+        ///     emit x-user-feature-flags from the now-stale pre-refresh access token. Without this, the SPA would
+        ///     interpret a successful mutation + stale claim header as "the toggle didn't apply", causing flag-toggle
+        ///     UX confusion.
+        /// </summary>
         public bool EndpointTriggeredRefreshFailedDegraded { get; set; }
     }
 }

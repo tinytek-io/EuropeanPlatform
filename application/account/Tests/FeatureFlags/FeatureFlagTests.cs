@@ -10,10 +10,12 @@ using Xunit;
 
 namespace Account.Tests.FeatureFlags;
 
-// Tests for the owner/user-facing /api/account/feature-flags/* endpoints plus pure unit tests for the
-// rollout-bucket math. Back-office (cross-tenant) feature-flag behavior is exercised in the parallel
-// FeatureFlagBackOfficeTests.cs under Tests/BackOffice/FeatureFlags/ — that file owns the kill-switch,
-// rollout, override, and listing flows that used to live on /internal-api/account/feature-flags/*.
+/// <summary>
+///     Tests for the owner/user-facing /api/account/feature-flags/* endpoints plus pure unit tests for the
+///     rollout-bucket math. Back-office (cross-tenant) feature-flag behavior is exercised in the parallel
+///     FeatureFlagBackOfficeTests.cs under Tests/BackOffice/FeatureFlags/ — that file owns the kill-switch, rollout,
+///     override, and listing flows.
+/// </summary>
 public sealed class FeatureFlagTests(AccountWebApplicationFactory factory) : EndpointBaseTest<AccountDbContext>(factory), IClassFixture<AccountWebApplicationFactory>
 {
     // Tenant override tests (owner API)

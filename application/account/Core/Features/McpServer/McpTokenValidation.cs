@@ -15,11 +15,13 @@ namespace Account.Features.McpServer;
 /// <summary>
 ///     What the MCP endpoint accepts: an access token signed by the authorization server, issued by it, for this
 ///     endpoint as audience, not expired, and under a grant the user has not revoked. The grant is looked up on every
-///     request, so revoking it stops the client at once instead of when the token expires. The platform's own
-///     tokens are signed with another key and algorithm and fail here, as these tokens fail on the regular API.
-///     A refused request is answered the way MCP clients expect: where the resource's metadata is and which scope
-///     to ask for.
+///     request, so revoking it stops the client at once instead of when the token expires. The platform's own tokens
+///     are signed with another key and algorithm and fail here, as these tokens fail on the regular API.
 /// </summary>
+/// <remarks>
+///     A refused request is answered the way MCP clients expect: where the resource's metadata is and which scope to
+///     ask for.
+/// </remarks>
 public sealed class McpTokenValidation(IConfiguration configuration, IOptionsMonitor<OpenIddictServerOptions> authorizationServerOptions)
     : IConfigureNamedOptions<JwtBearerOptions>
 {

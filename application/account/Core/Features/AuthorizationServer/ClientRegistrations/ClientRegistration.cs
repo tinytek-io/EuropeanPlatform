@@ -13,18 +13,22 @@ namespace Account.Features.AuthorizationServer.ClientRegistrations;
 
 /// <summary>
 ///     OAuth 2.0 Dynamic Client Registration (RFC 7591), for AI clients that have no metadata document: the client
-///     posts its name and redirect URIs and gets a client id. Anyone can call it and nothing a client says about
-///     itself is checked, so a registered client proves nothing: it is a known provider's client only when it can
-///     redirect nowhere but to that provider's own callbacks (see <see cref="AiClientProviderCatalog" />), and
-///     otherwise counts as an unverified client the user is asked about every time. Clients are public; no secret is
-///     ever issued. The client name is stored and shown as text, and no URL in the request is fetched.
+///     posts its name and redirect URIs and gets a client id. Anyone can call it and nothing a client says about itself
+///     is checked, so a registered client proves nothing: it is a known provider's client only when it can redirect
+///     nowhere but to that provider's own callbacks (see <see cref="AiClientProviderCatalog" />), and otherwise counts
+///     as an unverified client the user is asked about every time. Clients are public; no secret is ever issued.
 /// </summary>
+/// <remarks>
+///     The client name is stored and shown as text, and no URL in the request is fetched.
+/// </remarks>
 public static class ClientRegistration
 {
     public const string RegistrationPath = "/oauth/register";
 
-    // The two errors RFC 7591 defines for a refused registration. OpenIddict has no registration endpoint, so it has
-    // no names for them either.
+    /// <summary>
+    ///     The two errors RFC 7591 defines for a refused registration. OpenIddict has no registration endpoint, so it
+    ///     has no names for them either.
+    /// </summary>
     private const string InvalidRedirectUri = "invalid_redirect_uri";
     private const string InvalidClientMetadata = "invalid_client_metadata";
 
@@ -177,12 +181,14 @@ public static class ClientRegistration
 }
 
 /// <summary>
-///     Registration is open to anyone, so each address gets a fixed number of requests an hour, refused ones
-///     included. An assistant that runs on its provider's servers registers for all its users from a few addresses,
-///     so the limit leaves room for that; it is there to bound what one address can store, not to count users. An
-///     IPv6 address counts by its /64 network, which is what one subscriber is given. The count is kept in memory,
-///     per replica: with several replicas an address gets that many times the limit.
+///     Registration is open to anyone, so each address gets a fixed number of requests an hour, refused ones included.
+///     An assistant that runs on its provider's servers registers for all its users from a few addresses, so the limit
+///     leaves room for that; it is there to bound what one address can store, not to count users. An IPv6 address
+///     counts by its /64 network, which is what one subscriber is given.
 /// </summary>
+/// <remarks>
+///     The count is kept in memory, per replica: with several replicas an address gets that many times the limit.
+/// </remarks>
 public sealed class ClientRegistrationRateLimiter(int registrationsPerHour) : IDisposable
 {
     public const string RegistrationsPerHourConfigurationKey = "AuthorizationServer:ClientRegistrationsPerHour";

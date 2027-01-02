@@ -25,7 +25,9 @@ namespace DeveloperCli.Commands;
 /// </remarks>
 public sealed partial class DeployCommand : Command
 {
-    // The staff identity file an environment starts from when it has none; {0} is the Terraform environment.
+    /// <summary>
+    ///     The staff identity file an environment starts from when it has none; {0} is the Terraform environment.
+    /// </summary>
     private const string EmptyStaffIdentityTemplate = """
                                                       # The {0} staff identity: who may sign in to the back-office, and which tools may sign them in.
                                                       # See README.md for the format. Nobody has a password; sign-in is by an emailed one-time code.
@@ -404,9 +406,11 @@ public sealed partial class DeployCommand : Command
         AnsiConsole.MarkupLine($"[green]Chart validated:[/] {images.Count} registry-qualified image references.");
     }
 
-    // Fails loud when a SPA's index.html references an asset that is not in the dist — the
-    // signature of a dev-polluted or stale dist (dev servers write unhashed references over
-    // hashed production bundles), which would deploy a white screen.
+    /// <summary>
+    ///     Fails loud when a SPA's index.html references an asset that is not in the dist — the signature of a
+    ///     dev-polluted or stale dist (dev servers write unhashed references over hashed production bundles), which
+    ///     would deploy a white screen.
+    /// </summary>
     private static void ValidateSpaBundle(string applicationFolder, string system)
     {
         var distFolder = Path.Combine(applicationFolder, system, "WebApp", "dist");
@@ -432,11 +436,12 @@ public sealed partial class DeployCommand : Command
         }
     }
 
-    // Secret material that a tool needs as a file (the kubeconfig for kubectl and aspire deploy, the
-    // registry pull Secret manifest) is written owner-only to a temp file. It is deleted when the
-    // process exits, including every Environment.Exit path (finally blocks do not run there), and
-    // callers delete it as soon as they are done; a killed run's kubeconfig is swept by the next
-    // deploy.
+    /// <summary>
+    ///     Secret material that a tool needs as a file (the kubeconfig for kubectl and aspire deploy, the registry pull
+    ///     Secret manifest) is written owner-only to a temp file. It is deleted when the process exits, including every
+    ///     Environment.Exit path (finally blocks do not run there), and callers delete it as soon as they are done; a
+    ///     killed run's kubeconfig is swept by the next deploy.
+    /// </summary>
     private static string WriteSecretTempFile(string fileName, string content)
     {
         var path = Path.Combine(Path.GetTempPath(), fileName);
@@ -448,8 +453,10 @@ public sealed partial class DeployCommand : Command
         return path;
     }
 
-    // A kubeconfig is orphaned once the deploy that wrote it has exited. A reused process id only delays the sweep
-    // of that one file to a later deploy.
+    /// <summary>
+    ///     A kubeconfig is orphaned once the deploy that wrote it has exited. A reused process id only delays the sweep
+    ///     of that one file to a later deploy.
+    /// </summary>
     private static bool IsOrphanedKubeconfig(string path)
     {
         var owner = KubeconfigOwnerPattern.Match(Path.GetFileName(path));
@@ -522,15 +529,17 @@ public sealed partial class DeployCommand : Command
     }
 
     /// <summary>
-    ///     Requests a new managed certificate for every edge pipeline whose issuance failed. Scaleway
-    ///     never retries a failed issuance (found live: tls_managed_internal after the CNAME pointed at
-    ///     an old project; the stage stays "active" with no certificate), and recreating the TLS stage
-    ///     is the only way to request a new one. A stage qualifies only when it has no certificate at
-    ///     all and its hostname's CNAME already points at the pipeline — otherwise the new request
-    ///     fails the same way. A stage that serves a certificate is never recreated, even when its
-    ///     renewal fails: that would drop the working certificate before it expires, so edge-health's
-    ///     expiry threshold flags that case for a person instead.
+    ///     Requests a new managed certificate for every edge pipeline whose issuance failed. Scaleway never retries a
+    ///     failed issuance (found live: tls_managed_internal after the CNAME pointed at an old project; the stage stays
+    ///     "active" with no certificate), and recreating the TLS stage is the only way to request a new one. A stage
+    ///     qualifies only when it has no certificate at all and its hostname's CNAME already points at the pipeline —
+    ///     otherwise the new request fails the same way.
     /// </summary>
+    /// <remarks>
+    ///     A stage that serves a certificate is never recreated, even when its renewal fails: that would drop the
+    ///     working certificate before it expires, so edge-health's expiry threshold flags that case for a person
+    ///     instead.
+    /// </remarks>
     private static async Task ReissueFailedEdgeCertificatesAsync(string terraformEnvironment, string organizationId, string projectId, ScalewayCredentials credentials, bool autoApprove)
     {
         using var scaleway = ScalewayEnvironment.CreateClient(credentials, organizationId);
@@ -621,8 +630,10 @@ public sealed partial class DeployCommand : Command
         Environment.Exit(1);
     }
 
-    // Aspire pushes the images with the local Docker credentials, so the deploy logs Docker in with
-    // the same key it acts with (Scaleway's registry takes any user name; the secret key authenticates).
+    /// <summary>
+    ///     Aspire pushes the images with the local Docker credentials, so the deploy logs Docker in with the same key
+    ///     it acts with (Scaleway's registry takes any user name; the secret key authenticates).
+    /// </summary>
     private static void LogInToRegistry(string registryHost, ScalewayCredentials credentials)
     {
         var processStartInfo = new ProcessStartInfo
@@ -638,10 +649,12 @@ public sealed partial class DeployCommand : Command
         AnsiConsole.MarkupLine($"  [green]✓[/] Docker logged in to {registryHost}");
     }
 
-    // The staff list is the environment's staff identity file in git (the open-source project ships it
-    // empty). An environment whose list has nobody in it could never be signed in to — no staff member
-    // has a password, so there is no break-glass account — so the deploy asks for the first admin and
-    // writes them into the list, which the operator commits. Further staff are added to the same file.
+    /// <summary>
+    ///     The staff list is the environment's staff identity file in git (the open-source project ships it empty). An
+    ///     environment whose list has nobody in it could never be signed in to — no staff member has a password, so
+    ///     there is no break-glass account — so the deploy asks for the first admin and writes them into the list,
+    ///     which the operator commits. Further staff are added to the same file.
+    /// </summary>
     private static void EnsureFirstAdmin(string repositoryRoot, string terraformEnvironment)
     {
         var staffPath = Path.Combine(repositoryRoot, "cloud-infrastructure", "staff-identity", $"{terraformEnvironment}.yaml");

@@ -40,15 +40,16 @@ dotnet_style_qualification_for_method = false:warning
 
 # Every Roslynator rule is a warning as well
 dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+# A comment above a type or a member is a documentation comment. The rule is off by default, so it is named here.
+dotnet_diagnostic.RCS1181.severity = warning
 
 # Rules that are turned off
 
-# Documentation comments are optional
+# Documentation comments are optional, and so are their tags for parameters, exceptions and type parameters
 dotnet_diagnostic.RCS1139.severity = none
 dotnet_diagnostic.RCS1140.severity = none
 dotnet_diagnostic.RCS1141.severity = none
 dotnet_diagnostic.RCS1142.severity = none
-dotnet_diagnostic.RCS1181.severity = none
 # A lambda parameter or an implementation may name a parameter differently from its base
 dotnet_diagnostic.RCS1168.severity = none
 # Locals are declared with 'var', also when the value never changes
@@ -138,8 +139,6 @@ dotnet_diagnostic.RCS1262.severity = none
 # A generic comparer or result type does not need the non-generic interface or a type parameter on every static member
 dotnet_diagnostic.RCS1158.severity = none
 dotnet_diagnostic.RCS1241.severity = none
-# A file may hold only comments, as a placeholder in a new self-contained system
-dotnet_diagnostic.RCS1093.severity = none
 
 # The validation tier is looked up per service and resource group, although every one has the same tier today
 [**/Scaleway.Sdk.Generator/SchemaSource.cs]
@@ -148,6 +147,10 @@ dotnet_diagnostic.IDE0060.severity = none
 # These two implement synchronous framework interfaces, so they have to wait on a task
 [{**/ScalewaySecretManagerConfigurationProvider.cs,**/BlobStorageDataProtectionRepository.cs}]
 dotnet_diagnostic.VSTHRD002.severity = none
+
+# A system without telemetry events keeps this file, which shows where the first one goes
+[application/*/Core/Features/TelemetryEvents.cs]
+dotnet_diagnostic.RCS1093.severity = none
 
 # A console command has no synchronization context, so it can wait on a task without a deadlock risk
 [developer-cli/**.cs]

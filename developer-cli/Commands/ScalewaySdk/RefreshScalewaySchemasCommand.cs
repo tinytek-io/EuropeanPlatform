@@ -10,15 +10,19 @@ internal sealed class RefreshScalewaySchemasCommand : Command
 {
     private const int ProbeAttempts = 3;
 
-    // www.scaleway.com moved behind BunnyCDN, whose bot protection rejects .NET's HttpClient. Scaleway's documentation
-    // team allow-lists curl as the supported workaround, so every download and probe goes through curl with its own
-    // User-Agent. Sending a custom one would undo the allow-listing.
+    /// <summary>
+    ///     www.scaleway.com moved behind BunnyCDN, whose bot protection rejects .NET's HttpClient. Scaleway's
+    ///     documentation team allow-lists curl as the supported workaround, so every download and probe goes through
+    ///     curl with its own User-Agent. Sending a custom one would undo the allow-listing.
+    /// </summary>
     private const int CurlTimeoutSeconds = 30;
 
-    // How long to wait between upstream probes, and how long to back off when one is refused. www.scaleway.com
-    // rate-limits: probing the version ladder in parallel returns 429 for everything, and a 429 read as "absent"
-    // reports every stale pin as current. Pacing keeps the answers real; SchemaVersionCheck's control probe is
-    // what catches it when they are not.
+    /// <summary>
+    ///     How long to wait between upstream probes, and how long to back off when one is refused. www.scaleway.com
+    ///     rate-limits: probing the version ladder in parallel returns 429 for everything, and a 429 read as "absent"
+    ///     reports every stale pin as current. Pacing keeps the answers real; SchemaVersionCheck's control probe is
+    ///     what catches it when they are not.
+    /// </summary>
     private static readonly TimeSpan ProbePacing = TimeSpan.FromMilliseconds(200);
 
     private static readonly TimeSpan ProbeBackoff = TimeSpan.FromSeconds(5);
@@ -92,18 +96,20 @@ internal sealed class RefreshScalewaySchemasCommand : Command
     /// <summary>
     ///     Whether each pin still names the newest document Scaleway publishes. This is the half of drift the
     ///     generator's <c>--check-drift</c> cannot see: it compares a schema against its committed self, so a pin
-    ///     superseded upstream reports as perfectly stable — Scaleway freezes superseded documents at their URL
-    ///     rather than retiring them, so the pinned document genuinely never changes again.
-    ///     <para>
-    ///         Reported, not gated: a superseded pin is a known, reviewable fact (its rationale says why it is
-    ///         pinned), and exiting non-zero would make the refresh command unusable until it is bumped. Breaking
-    ///         document drift still gates — that one is a surprise, this one is not.
-    ///     </para>
-    ///     <para>
-    ///         Answers are cached for a day (<see cref="SchemaVersionCache" />), so running this twice in an
-    ///         afternoon asks upstream once. Set <c>SCW_SCHEMA_VERSION_CACHE_DISABLED=1</c> to probe regardless.
-    ///     </para>
+    ///     superseded upstream reports as perfectly stable — Scaleway freezes superseded documents at their URL rather
+    ///     than retiring them, so the pinned document genuinely never changes again.
     /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         Reported, not gated: a superseded pin is a known, reviewable fact (its rationale says why it is pinned),
+    ///         and exiting non-zero would make the refresh command unusable until it is bumped. Breaking document drift
+    ///         still gates — that one is a surprise, this one is not.
+    ///     </para>
+    ///     <para>
+    ///         Answers are cached for a day (<see cref="SchemaVersionCache" />), so running this twice in an afternoon
+    ///         asks upstream once. Set <c>SCW_SCHEMA_VERSION_CACHE_DISABLED=1</c> to probe regardless.
+    ///     </para>
+    /// </remarks>
     private static async Task ReportPinDrift()
     {
         AnsiConsole.MarkupLine("\n[blue]Schema pins against what Scaleway publishes today:[/]");
@@ -155,9 +161,10 @@ internal sealed class RefreshScalewaySchemasCommand : Command
     }
 
     /// <summary>
-    ///     Runs curl with the given arguments and returns the HTTP status of the last response, or <c>null</c> when curl
-    ///     itself failed. That includes a failure after the status arrived: a body truncated or timed out mid-transfer
-    ///     still reports 200, so only a zero exit lets the status through — a partial download must never replace a schema.
+    ///     Runs curl with the given arguments and returns the HTTP status of the last response, or <c>null</c> when
+    ///     curl itself failed. That includes a failure after the status arrived: a body truncated or timed out
+    ///     mid-transfer still reports 200, so only a zero exit lets the status through — a partial download must never
+    ///     replace a schema.
     /// </summary>
     private static async Task<int?> CurlStatusAsync(string arguments)
     {

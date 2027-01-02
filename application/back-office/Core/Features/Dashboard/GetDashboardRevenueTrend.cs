@@ -5,7 +5,9 @@ using SharedKernel.Cqrs;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's GetDashboardRevenueTrend contract (see GetDashboardTrends for the mirror rules).
+/// <summary>
+///     Mirrors account's GetDashboardRevenueTrend contract (see GetDashboardTrends for the mirror rules).
+/// </summary>
 [PublicAPI]
 public sealed record GetDashboardRevenueTrendQuery(DashboardTrendPeriod Period = DashboardTrendPeriod.Last30Days)
     : IRequest<Result<BackOfficeDashboardRevenueTrendResponse>>;

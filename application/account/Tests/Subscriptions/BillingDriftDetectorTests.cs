@@ -44,7 +44,7 @@ public sealed class BillingDriftDetectorTests
     [Fact]
     public void Detect_WhenStripeSaysPremiumButLocalSaysStandard_ShouldFireSubscriptionStateMismatch()
     {
-        // Regression: snapshot used to be built from the just-mutated subscription, making mismatch unreachable.
+        // The local snapshot is the state before the sync: one built from the synced subscription could never differ.
         // Arrange
         var localSnapshot = new StripeSyncSnapshot(SubscriptionPlan.Standard, false, 49.00m, MockStripeClient.MockStandardCurrency);
         var stripeSnapshot = new StripeSyncSnapshot(SubscriptionPlan.Premium, false, 99.00m, MockStripeClient.MockStandardCurrency);

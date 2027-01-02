@@ -120,7 +120,7 @@ public sealed class GetDashboardRevenueTrendTests(BackOfficeWebApplicationFactor
     [Fact]
     public async Task GetDashboardRevenueTrend_WhenCreditNotedTransactionHasOnlyRefundedAt_ShouldSubtractOnRefundedAtDay()
     {
-        // Arrange — regression for a producer that issued a credit note (CreditNoteUrl set) but only captured
+        // Arrange — a producer that issued a credit note (CreditNoteUrl set) but only captured
         // RefundedAt, leaving CreditNotedAt null. The subtraction day must fall back to RefundedAt, not the
         // original payment day. We seed a second independent payment on the paid-on day so that an incorrect
         // same-day subtraction would visibly cancel that payment from the curve.

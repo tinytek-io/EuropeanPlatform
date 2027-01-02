@@ -4,21 +4,20 @@ using System.Text.Json;
 namespace Scaleway.Sdk.Generator;
 
 /// <summary>
-///     A local memory of what <c>www.scaleway.com</c> answered, so checking the pins twice in a day costs one run
-///     of probes rather than two. The pin check walks roughly eighty candidate URLs, and the overwhelming majority
-///     of the answers are negatives — "no <c>v2alpha1</c> is published" changes on the order of months, and asking
-///     again every run is volume Scaleway has no reason to serve. It rate-limits, which is how the check found its
-///     own worst failure mode (see <see cref="SchemaVersionCheck" />); asking less is the half of the fix that
-///     does not depend on reading a 429 correctly.
-///     <para>
-///         Same scheme as <c>ScalewayPricingCatalogClient</c>'s catalog cache — <c>~/.platformplatform</c>, a
-///         24-hour lifetime, an environment variable that turns it off, and a corrupt or unreadable file treated
-///         as no file at all — rather than a second scheme to learn. It differs in one way, and deliberately: an
-///         answer carries its own timestamp instead of the file carrying one for all of them, because this file
-///         accumulates answers across runs. A single file-level stamp is refreshed by every write, which would
-///         keep a week-old answer alive indefinitely as long as somebody kept running the check.
-///     </para>
+///     A local memory of what <c>www.scaleway.com</c> answered, so checking the pins twice in a day costs one run of
+///     probes rather than two. The pin check walks roughly eighty candidate URLs, and the overwhelming majority of the
+///     answers are negatives — "no <c>v2alpha1</c> is published" changes on the order of months, and asking again every
+///     run is volume Scaleway has no reason to serve. It rate-limits (see <see cref="SchemaVersionCheck" />), and
+///     asking less does not depend on reading a 429 correctly.
 /// </summary>
+/// <remarks>
+///     Same scheme as <c>ScalewayPricingCatalogClient</c>'s catalog cache — <c>~/.platformplatform</c>, a 24-hour
+///     lifetime, an environment variable that turns it off, and a corrupt or unreadable file treated as no file at all
+///     — rather than a second scheme to learn. It differs in one way, and deliberately: an answer carries its own
+///     timestamp instead of the file carrying one for all of them, because this file accumulates answers across runs. A
+///     single file-level stamp is refreshed by every write, which would keep a week-old answer alive indefinitely as
+///     long as somebody kept running the check.
+/// </remarks>
 public sealed class SchemaVersionCache
 {
     private const string CacheFileName = "scaleway-schema-version-cache.json";
@@ -200,8 +199,10 @@ public sealed class SchemaVersionCache
         return $"{slug}/{version}";
     }
 
-    // The same directory the SDK's pricing catalog caches into, so a developer has one place to clear rather than
-    // one per cache.
+    /// <summary>
+    ///     The same directory the SDK's pricing catalog caches into, so a developer has one place to clear rather than
+    ///     one per cache.
+    /// </summary>
     private static string DefaultCacheDirectory()
     {
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".platformplatform");

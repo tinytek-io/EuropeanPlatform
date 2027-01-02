@@ -5,9 +5,11 @@ using Xunit;
 
 namespace BackOffice.Tests.System;
 
-// /api/back-office/me is the one route that resolves entirely from the staff identity (no
-// upstream call): it proves the staff execution context agrees with the BackOfficeAdmin policy —
-// the UI's admin state and what the policy actually grant must match.
+/// <summary>
+///     /api/back-office/me is the one route that resolves entirely from the staff identity (no upstream call): it
+///     proves the staff execution context agrees with the BackOfficeAdmin policy — the UI's admin state and what the
+///     policy actually grant must match.
+/// </summary>
 public sealed class MeTests(BackOfficeWebApplicationFactory factory)
     : BackOfficeEndpointBaseTest(factory), IClassFixture<BackOfficeWebApplicationFactory>
 {

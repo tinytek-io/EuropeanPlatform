@@ -7,8 +7,10 @@ using SharedKernel.FeatureFlags;
 
 namespace BackOffice.Features.Tenants;
 
-// Mirrors account's GetTenantFeatureFlags contract (see the dashboard queries for the mirror
-// rules). FeatureFlagScope and AbInclusionPin are the SharedKernel types account serializes.
+/// <summary>
+///     Mirrors account's GetTenantFeatureFlags contract (see the dashboard queries for the mirror rules).
+///     FeatureFlagScope and AbInclusionPin are the SharedKernel types account serializes.
+/// </summary>
 [PublicAPI]
 public sealed record GetTenantFeatureFlagsQuery : IRequest<Result<GetTenantFeatureFlagsResponse>>
 {

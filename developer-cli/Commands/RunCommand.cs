@@ -29,8 +29,10 @@ public class RunCommand : Command
         );
     }
 
-    // The CLI binary is published outside the repo, so PortAllocation.Load (which walks up from
-    // AppContext.BaseDirectory) cannot find the repo. Use the CLI's known SourceCodeFolder instead.
+    /// <summary>
+    ///     The CLI binary is published outside the repo, so PortAllocation.Load (which walks up from
+    ///     AppContext.BaseDirectory) cannot find the repo. Use the CLI's known SourceCodeFolder instead.
+    /// </summary>
     internal static PortAllocation Ports => PortAllocation.LoadFrom(Configuration.SourceCodeFolder);
 
     internal static int AspirePort => Ports.Aspire;
@@ -265,8 +267,8 @@ public class RunCommand : Command
         AnsiConsole.MarkupLine($"[blue]Starting Aspire AppHost in {mode} mode ({(attach ? "attached" : "detached")})...[/]");
         if (watch)
         {
-            // Aspire 17 has no watch support for services registered with AddDotnetProject, and the AppHost no longer
-            // references the service projects, so dotnet watch only sees the AppHost's own project graph.
+            // Aspire 17 has no watch support for services registered with AddDotnetProject, and the AppHost does not
+            // reference the service projects, so dotnet watch only sees the AppHost's own project graph.
             AnsiConsole.MarkupLine("[yellow]Watch mode reloads the AppHost only. After changing a service, use its Rebuild command in the Aspire dashboard.[/]");
         }
 

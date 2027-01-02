@@ -5,8 +5,7 @@ namespace Scaleway.Sdk.Generator.Tests;
 
 /// <summary>
 ///     The structural guards that fail generation rather than emit a method that addresses the wrong thing, and the
-///     item-path and action-query shapes the emitter does support. Each guard exists because the emitter shipped the
-///     defect it now rejects, and was avoided by a prose comment and human memory until it became checkable here.
+///     item-path and action-query shapes the emitter does support.
 /// </summary>
 public sealed class GenerationGuardTests
 {
@@ -240,8 +239,8 @@ public sealed class GenerationGuardTests
     [Fact]
     public void UpdateOfferSubscription_GeneratesCorrectly_AgainstTheCheckedInSchema()
     {
-        // The operation the developer CLI's bootstrap used to send through the raw transport, proved against the real
-        // schema: a PATCH on the offer-subscriptions collection itself, with project_id filled from the client scope.
+        // Proved against the real schema: a PATCH on the offer-subscriptions collection itself, with project_id filled
+        // from the client scope.
         var api = SchemaSource.ParseClientApi("transactional-email", File.ReadAllText(SchemaFiles.SchemaPath("transactional-email")))!;
         var client = ClientEmitter.EmitClient(api, "Scaleway.Sdk.Tem.V1Alpha1", "TemApi");
 
@@ -371,7 +370,9 @@ public sealed class GenerationGuardTests
         return OpenApiClientParser.Parse("widget", json, [("Widget", "Widgets")], ["PeekWidget"]);
     }
 
-    // A body-carrying action at an item's action segment. A null body declares it as a $ref instead of inline.
+    /// <summary>
+    ///     A body-carrying action at an item's action segment. A null body declares it as a $ref instead of inline.
+    /// </summary>
     private static ParsedApi ParseWithBodyAction(string verb, string? bodyProperties)
     {
         var bodySchema = bodyProperties is null
@@ -445,7 +446,9 @@ public sealed class GenerationGuardTests
         return OpenApiClientParser.Parse("widget", json, ("Widget", "Widgets"));
     }
 
-    // The synthetic schema declares one verb per item operationId, matching how Scaleway names them.
+    /// <summary>
+    ///     The synthetic schema declares one verb per item operationId, matching how Scaleway names them.
+    /// </summary>
     private static string VerbFor(string operationId)
     {
         return operationId switch

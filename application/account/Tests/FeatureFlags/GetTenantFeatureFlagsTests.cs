@@ -172,9 +172,11 @@ public sealed class GetTenantFeatureFlagsTests(BackOfficeWebApplicationFactory f
         payload.Flags.Should().NotContain(f => f.FlagKey == "experimental-ui");
     }
 
-    // The reconciler creates non-kill-switch base rows with EnabledAt=null until an admin Activates.
-    // Tests that exercise Source attribution over an existing override need the base row Active so
-    // the mirror query path is reached at all — FeatureFlagEvaluator.cs:48 short-circuits otherwise.
+    /// <summary>
+    ///     The reconciler creates non-kill-switch base rows with EnabledAt=null until an admin Activates. Tests that
+    ///     exercise Source attribution over an existing override need the base row Active so the mirror query path is
+    ///     reached at all — FeatureFlagEvaluator.cs:48 short-circuits otherwise.
+    /// </summary>
     private void ActivateBaseRow(string flagKey)
     {
         var baseRowId = Connection.ExecuteScalar<string>(

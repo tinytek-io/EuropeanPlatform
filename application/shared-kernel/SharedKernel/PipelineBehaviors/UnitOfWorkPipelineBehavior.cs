@@ -7,9 +7,11 @@ namespace SharedKernel.PipelineBehaviors;
 ///     The UnitOfWorkPipelineBehavior class is a MediatR pipeline behavior that encapsulates the unit of work pattern.
 ///     It is called after the handling of a Command and after handling all Domain Events. The pipeline ensures that all
 ///     changes to all aggregates and entities are committed to the database only after the command and domain events
-///     are successfully handled. If an exception occurs the UnitOfWork.Commit will never be called, and all changes
-///     will be lost.
+///     are successfully handled.
 /// </summary>
+/// <remarks>
+///     If an exception occurs the UnitOfWork.Commit will never be called, and all changes will be lost.
+/// </remarks>
 public sealed class UnitOfWorkPipelineBehavior<TRequest, TResponse>(IUnitOfWork unitOfWork, ConcurrentCommandCounter concurrentCommandCounter)
     : IPipelineBehavior<TRequest, TResponse> where TRequest : ICommand where TResponse : ResultBase
 {

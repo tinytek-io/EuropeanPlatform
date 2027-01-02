@@ -7,9 +7,12 @@ namespace Account.Features.AuthorizationServer.ClientRegistrations;
 
 /// <summary>
 ///     Registration is open to anyone, so registrations nobody ever allowed pile up. One that is older than the
-///     retention period and has no grant, valid or revoked, is removed; its client registers again if it comes back.
-///     A registration's age is in its id. Clients from metadata documents are never removed here.
+///     retention period and has no grant, valid or revoked, is removed; its client registers again if it comes back. A
+///     registration's age is in its id.
 /// </summary>
+/// <remarks>
+///     Clients from metadata documents are never removed here.
+/// </remarks>
 public sealed class UnusedClientRegistrations(AccountDbContext dbContext, TimeProvider timeProvider)
 {
     private static readonly TimeSpan Retention = TimeSpan.FromDays(30);

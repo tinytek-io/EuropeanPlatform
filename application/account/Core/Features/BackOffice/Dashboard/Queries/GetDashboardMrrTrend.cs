@@ -31,20 +31,24 @@ public sealed class GetDashboardMrrTrendQueryValidator : AbstractValidator<GetDa
 
 /// <summary>
 ///     Reconstructs historical MRR from the <see cref="BillingEvent" /> log: the trend is the sum of each
-///     subscription's latest <c>NewAmount</c> as-of each day in the window. This handler reads a different
-///     writer than the dashboard KPI tile: the trend's source is the events.list writer (BillingEvent.NewAmount),
-///     while the KPI reads the live Stripe-object writer (Subscription.ScheduledPriceAmount / current price).
-///     The two writers run on different code paths and converge only after the BillingEvent is appended for a
-///     given subscription change, so the <c>MrrMismatchBanner</c> may fire transiently during catalog edits
-///     or while a Stripe event is in-flight. That is expected and self-heals once events are processed.
+///     subscription's latest <c>NewAmount</c> as-of each day in the window. This handler reads a different writer than
+///     the dashboard KPI tile: the trend's source is the events.list writer (BillingEvent.NewAmount), while the KPI
+///     reads the live Stripe-object writer (Subscription.ScheduledPriceAmount / current price). The two writers run on
+///     different code paths and converge only after the BillingEvent is appended for a given subscription change, so
+///     the <c>MrrMismatchBanner</c> may fire transiently during catalog edits or while a Stripe event is in-flight.
 /// </summary>
+/// <remarks>
+///     That is expected and self-heals once events are processed.
+/// </remarks>
 public sealed class GetDashboardMrrTrendHandler(IBillingEventRepository billingEventRepository, IPlatformCurrencyProvider platformCurrencyProvider, TimeProvider timeProvider)
     : IRequestHandler<GetDashboardMrrTrendQuery, Result<BackOfficeDashboardMrrTrendResponse>>
 {
-    // Soft-delete semantic: every historical point sums the MRR from every subscription active at that time,
-    // regardless of whether the tenant has since been soft-deleted. BillingEvent rows are immutable historical
-    // money facts that outlive the tenant lifecycle, so a deleted tenant must appear in the historical curve at
-    // the period it was paying — otherwise the trend silently rewrites the past every time a tenant churns.
+    /// <summary>
+    ///     Soft-delete semantic: every historical point sums the MRR from every subscription active at that time,
+    ///     regardless of whether the tenant has since been soft-deleted. BillingEvent rows are immutable historical
+    ///     money facts that outlive the tenant lifecycle, so a deleted tenant must appear in the historical curve at
+    ///     the period it was paying — otherwise the trend silently rewrites the past every time a tenant churns.
+    /// </summary>
     public async Task<Result<BackOfficeDashboardMrrTrendResponse>> Handle(GetDashboardMrrTrendQuery query, CancellationToken cancellationToken)
     {
         var days = DashboardTrendPeriods.GetDays(query.Period);

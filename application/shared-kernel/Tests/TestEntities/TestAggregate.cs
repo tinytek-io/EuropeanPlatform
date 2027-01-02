@@ -15,7 +15,6 @@ public sealed record ExternalId(string Value) : StronglyTypedString<ExternalId>(
 
 public sealed class TestAggregate(string name) : AggregateRoot<long>(IdGenerator.NewId())
 {
-    // ReSharper disable once EntityFramework.ModelValidation.UnlimitedStringLength
     public string Name { get; set; } = name;
 
     public TestStatus Status { get; set; } = TestStatus.Pending;

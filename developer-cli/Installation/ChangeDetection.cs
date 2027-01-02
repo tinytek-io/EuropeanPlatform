@@ -127,9 +127,11 @@ public static class ChangeDetection
         }
     }
 
-    // Best-effort hash save. JsonSerializer can lazily load System.IO.Pipelines on the post-publish
-    // path; if that fails, swallow it -- the binary is in place and the next invocation will
-    // republish if the hash was not saved this time.
+    /// <summary>
+    ///     Best-effort hash save. JsonSerializer can lazily load System.IO.Pipelines on the post-publish path; if that
+    ///     fails, swallow it -- the binary is in place and the next invocation will republish if the hash was not saved
+    ///     this time.
+    /// </summary>
     private static void SaveCurrentHash(string currentHash)
     {
         try
@@ -144,9 +146,11 @@ public static class ChangeDetection
         }
     }
 
-    // Wraps ProcessHelper.ExecuteQuietly so the noisy dotnet build/publish output stays hidden on
-    // success but is printed in full when the underlying process fails -- giving the user something
-    // actionable instead of a silent failure.
+    /// <summary>
+    ///     Wraps ProcessHelper.ExecuteQuietly so the noisy dotnet build/publish output stays hidden on success but is
+    ///     printed in full when the underlying process fails -- giving the user something actionable instead of a
+    ///     silent failure.
+    /// </summary>
     private static void RunQuietlyOrExit(string command, string workingDirectory)
     {
         var result = ProcessHelper.ExecuteQuietly(command, workingDirectory);

@@ -23,12 +23,12 @@ public sealed partial class StaffSignInWebApplicationFactory : BackOfficeWebAppl
     public const string DeactivatedEmail = "eve.gone@example.com";
     public const string RefusedDomainEmail = "rita.refused@example.com";
 
-    // An OIDC client only admins may sign in to, as a tool like Forgejo is registered.
+    /// <summary>An OIDC client only admins may sign in to, as a tool like Forgejo is registered.</summary>
     public const string ClientId = "test-tool";
     public const string ClientSecret = "test-tool-client-secret";
     public const string ClientRedirectUri = "https://tool.test.localhost/oauth/callback";
 
-    // One staff member per sign-in test, so no test runs into another's code-request limit.
+    /// <summary>One staff member per sign-in test, so no test runs into another's code-request limit.</summary>
     public static readonly IReadOnlyList<string> SignInTestEmails = Enumerable.Range(1, 8).Select(number => $"staff.member{number}@example.com").ToArray();
 
     private readonly string _staffIdentityFile = Path.Combine(Path.GetTempPath(), $"staff-identity-{Guid.NewGuid():N}.yaml");

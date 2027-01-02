@@ -4,7 +4,9 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace CodeAnalyzers;
 
-// What is known about one variable: the lowest and highest value it can hold, and single values it cannot hold.
+/// <summary>
+///     What is known about one variable: the lowest and highest value it can hold, and single values it cannot hold.
+/// </summary>
 internal sealed class ValueRange(long low, long high, ImmutableHashSet<long> excluded)
 {
     public static readonly ValueRange Unknown = new(long.MinValue, long.MaxValue, []);

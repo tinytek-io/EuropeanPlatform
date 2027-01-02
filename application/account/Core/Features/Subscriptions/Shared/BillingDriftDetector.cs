@@ -5,20 +5,22 @@ using Account.Features.Subscriptions.Domain;
 namespace Account.Features.Subscriptions.Shared;
 
 /// <summary>
-///     Pure function that detects drift between the local subscription state and Stripe's authoritative state.
-///     Runs inline at the end of every Stripe sync (per-customer) so drift is surfaced immediately on the next
-///     webhook for that account, with no scheduled job required.
-///     The detector covers <see cref="DriftDiscrepancyKind.SubscriptionStateMismatch" /> — comparing
-///     `Plan`, `CancelAtPeriodEnd`, `CurrentPriceAmount`, `CurrentPriceCurrency` between the local snapshot
-///     captured before sync mutations and the Stripe snapshot captured from Stripe's response. These fields
-///     drive customer access and are operationally the most important to keep aligned. It also flags a coarse
-///     <see cref="DriftDiscrepancyKind.MissingEvent" /> when there are stored PaymentTransactions but zero
-///     BillingEvent rows for the subscription — invoices made it to the local PaymentTransactions array
-///     without a corresponding event row, indicating a bug in the event-emission pipeline. Per-event
-///     comparison (<see cref="DriftDiscrepancyKind.ExtraEvent" /> / <see cref="DriftDiscrepancyKind.FieldDisagree" />)
-///     requires a deterministic `ComputeExpectedEvents(StripeSyncSnapshot)` helper that consumes full Stripe
-///     history; this is a follow-up extension that plugs into the same return type.
+///     Pure function that detects drift between the local subscription state and Stripe's authoritative state. Runs
+///     inline at the end of every Stripe sync (per-customer) so drift is surfaced immediately on the next webhook for
+///     that account, with no scheduled job required. The detector covers
+///     <see cref="DriftDiscrepancyKind.SubscriptionStateMismatch" /> — comparing `Plan`, `CancelAtPeriodEnd`,
+///     `CurrentPriceAmount`, `CurrentPriceCurrency` between the local snapshot captured before sync mutations and the
+///     Stripe snapshot captured from Stripe's response.
 /// </summary>
+/// <remarks>
+///     These fields drive customer access and are operationally the most important to keep aligned. It also flags a
+///     coarse <see cref="DriftDiscrepancyKind.MissingEvent" /> when there are stored PaymentTransactions but zero
+///     BillingEvent rows for the subscription — invoices made it to the local PaymentTransactions array without a
+///     corresponding event row, indicating a bug in the event-emission pipeline. Per-event comparison
+///     (<see cref="DriftDiscrepancyKind.ExtraEvent" /> / <see cref="DriftDiscrepancyKind.FieldDisagree" />) requires a
+///     deterministic `ComputeExpectedEvents(StripeSyncSnapshot)` helper that consumes full Stripe history; this is a
+///     follow-up extension that plugs into the same return type.
+/// </remarks>
 public static class BillingDriftDetector
 {
     public static ImmutableArray<DriftDiscrepancy> Detect(StripeSyncSnapshot localSnapshot, StripeSyncSnapshot stripeSnapshot, int paymentTransactionCount, int billingEventCount)
@@ -107,13 +109,15 @@ public static class BillingDriftDetector
 }
 
 /// <summary>
-///     Snapshot of subscription state captured at a point in time. Used twice during drift detection: once for
-///     the local subscription state captured before any sync mutations are applied, and once for Stripe's
-///     authoritative view captured from the SubscriptionSyncResult returned by the Stripe client. Comparing
-///     the two surfaces real drift even though the local subscription is mutated to match Stripe later in the
-///     same sync. The shape is also the seam where additional Stripe data (full invoice history, charge
-///     history with refunds, scheduled-phase data) plugs in for the BillingEvent-comparison extension.
+///     Snapshot of subscription state captured at a point in time. Used twice during drift detection: once for the
+///     local subscription state captured before any sync mutations are applied, and once for Stripe's authoritative
+///     view captured from the SubscriptionSyncResult returned by the Stripe client. Comparing the two surfaces real
+///     drift even though the local subscription is mutated to match Stripe later in the same sync.
 /// </summary>
+/// <remarks>
+///     The shape is also the seam where additional Stripe data (full invoice history, charge history with refunds,
+///     scheduled-phase data) plugs in for the BillingEvent-comparison extension.
+/// </remarks>
 public sealed record StripeSyncSnapshot(
     SubscriptionPlan Plan,
     bool CancelAtPeriodEnd,

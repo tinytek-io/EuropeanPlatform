@@ -25,9 +25,9 @@
     <PropertyGroup>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <!-- The compiler only reports unused usings (IDE0005) when it also writes the documentation file. Public members
-             are not required to have documentation comments (CS1591), nor a tag for every parameter (CS1573). -->
+             are not required to have documentation comments (CS1591). -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
     </PropertyGroup>
 
     <!-- Microsoft.Extensions.StaticAnalysis ships one curated rule set per kind of code. Tier1 is its smallest set. -->

@@ -5,10 +5,11 @@ using Xunit;
 
 namespace BackOffice.Tests.System;
 
-// Exercises the dashboard KPIs route through the full BFF pipeline: the staff identity scheme,
-// the SPA-facing authorization policy, the delegation handler's token minting, and account's
-// internal API client (with its transport stubbed) — including error propagation from account's
-// ProblemDetails onto the staff-facing response.
+/// <summary>
+///     Exercises the dashboard KPIs route through the full BFF pipeline: the staff identity scheme, the SPA-facing
+///     authorization policy, the delegation handler's token minting, and account's internal API client (with its
+///     transport stubbed) — including error propagation from account's ProblemDetails onto the staff-facing response.
+/// </summary>
 public sealed class DashboardKpisTests(BackOfficeWebApplicationFactory factory)
     : BackOfficeEndpointBaseTest(factory), IClassFixture<BackOfficeWebApplicationFactory>
 {

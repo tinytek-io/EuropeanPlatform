@@ -15,12 +15,13 @@ using SharedKernel.Validation;
 namespace BackOffice.Integrations.Account;
 
 /// <summary>
-///     Typed client for account's internal API (/internal-api/back-office/*). Every call carries the
-///     staff delegation token (see BackOfficeDelegationHandler) and is validated against the
-///     internal CA. The response contract mirrors account's; account owns the data, the back-office
-///     owns the staff-facing contract. The shared serializer options keep the string-enum contract
-///     identical on both sides.
+///     Typed client for account's internal API (/internal-api/back-office/*). Every call carries the staff delegation
+///     token (see BackOfficeDelegationHandler) and is validated against the internal CA. The response contract mirrors
+///     account's; account owns the data, the back-office owns the staff-facing contract.
 /// </summary>
+/// <remarks>
+///     The shared serializer options keep the string-enum contract identical on both sides.
+/// </remarks>
 public sealed class AccountInternalApiClient(HttpClient httpClient)
 {
     public async Task<Result<BackOfficeDashboardKpisResponse>> GetDashboardKpisAsync(GetDashboardKpisQuery query, CancellationToken cancellationToken)
@@ -330,10 +331,12 @@ public sealed class AccountInternalApiClient(HttpClient httpClient)
         return await ToResultAsync<T>(response, HttpMethod.Get, path, cancellationToken);
     }
 
-    // Commands: same contract rules as GetAsync (internal route prefix, diagnosable failures).
-    // Result-only commands succeed with an empty body; response-carrying commands deserialize it.
-    // The body serializes with the shared options so [JsonIgnore] contract members (the route-
-    // carried ids) stay out of the payload, exactly like account's SPA-facing routes.
+    /// <summary>
+    ///     Commands: same contract rules as GetAsync (internal route prefix, diagnosable failures). Result-only
+    ///     commands succeed with an empty body; response-carrying commands deserialize it. The body serializes with the
+    ///     shared options so [JsonIgnore] contract members (the route- carried ids) stay out of the payload, exactly
+    ///     like account's SPA-facing routes.
+    /// </summary>
     private async Task<Result> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
         var response = await SendInternalAsync(method, path, body, cancellationToken);
@@ -345,7 +348,7 @@ public sealed class AccountInternalApiClient(HttpClient httpClient)
         return await ToErrorResultAsync(response, method, path, cancellationToken);
     }
 
-    // Same as SendAsync, with query parameters (e.g. the DELETE-with-ids routes).
+    /// <summary>Same as SendAsync, with query parameters (e.g. the DELETE-with-ids routes).</summary>
     private async Task<Result> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken, params (string Key, object? Value)[] parameters)
     {
         return await SendAsync(method, BuildUri(path, parameters), body, cancellationToken);
@@ -370,10 +373,12 @@ public sealed class AccountInternalApiClient(HttpClient httpClient)
         return value; // Implicit conversion to a successful Result<T>.
     }
 
-    // Account's domain failures arrive as ProblemDetails (ApiResult's error shape — the same shape
-    // this system's endpoints emit). They map one-to-one onto Result failures so the BFF re-emits
-    // account's status code, message, and validation errors verbatim instead of masking a domain
-    // 400 as a 500. Non-ProblemDetails bodies (proxy errors, empty bodies) fail loudly instead.
+    /// <summary>
+    ///     Account's domain failures arrive as ProblemDetails (ApiResult's error shape — the same shape this system's
+    ///     endpoints emit). They map one-to-one onto Result failures so the BFF re-emits account's status code,
+    ///     message, and validation errors verbatim instead of masking a domain 400 as a 500. Non-ProblemDetails bodies
+    ///     (proxy errors, empty bodies) fail loudly instead.
+    /// </summary>
     private async Task<Result> ToErrorResultAsync(HttpResponseMessage response, HttpMethod method, string path, CancellationToken cancellationToken)
     {
         var problem = await TryReadProblemDetailsAsync(response, method, path, cancellationToken);
@@ -435,9 +440,11 @@ public sealed class AccountInternalApiClient(HttpClient httpClient)
         return await httpClient.SendAsync(request, cancellationToken);
     }
 
-    // Query building mirrors what the SPA-facing endpoints accept: nulls drop out, enums travel as
-    // their string values, arrays repeat the key, and DateTimeOffset uses the round-trip ("O")
-    // format the default model binder parses.
+    /// <summary>
+    ///     Query building mirrors what the SPA-facing endpoints accept: nulls drop out, enums travel as their string
+    ///     values, arrays repeat the key, and DateTimeOffset uses the round-trip ("O") format the default model binder
+    ///     parses.
+    /// </summary>
     private static string BuildUri(string path, (string Key, object? Value)[] parameters)
     {
         var pairs = new List<string>();
@@ -472,7 +479,9 @@ public sealed class AccountInternalApiClient(HttpClient httpClient)
         return pairs.Count == 0 ? path : $"{path}?{string.Join("&", pairs)}";
     }
 
-    // The ProblemDetails shape account's internal API emits for failures (ApiResult.GetProblemDetailsAsJson).
+    /// <summary>
+    ///     The ProblemDetails shape account's internal API emits for failures (ApiResult.GetProblemDetailsAsJson).
+    /// </summary>
     private sealed record UpstreamProblemDetails(
         int? Status,
         string? Detail,

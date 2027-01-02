@@ -12,13 +12,13 @@ namespace Aspire.Hosting.EuropeanPlatform.Deployment;
 /// </summary>
 internal static class RegistryPruneStep
 {
-    // Three tags per image: the running one and two to roll back to.
+    /// <summary>Three tags per image: the running one and two to roll back to.</summary>
     private const int RegistryTagsToKeep = 3;
 
     /// <param name="builder">The AppHost builder, in publish mode with the Kubernetes environment added.</param>
     /// <param name="registryNamespaceId">
-    ///     The registry namespace, region-qualified as Terraform reports it (<c>fr-par/&lt;uuid&gt;</c>). Only the deploy
-    ///     passes it, so it is required when the step runs: publishing and listing the steps work without it.
+    ///     The registry namespace, region-qualified as Terraform reports it (<c>fr-par/&lt;uuid&gt;</c>). Only the
+    ///     deploy passes it, so it is required when the step runs: publishing and listing the steps work without it.
     /// </param>
     /// <param name="projectId">The project the namespace belongs to.</param>
     public static void AddRegistryPruneStep(this IDistributedApplicationBuilder builder, string? registryNamespaceId, string projectId)

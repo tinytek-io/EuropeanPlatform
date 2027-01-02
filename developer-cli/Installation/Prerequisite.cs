@@ -19,10 +19,12 @@ public abstract record Prerequisite
 
     public static readonly Prerequisite Terraform = new CommandLineToolPrerequisite("terraform", "Terraform", new Version(1, 16));
 
-    // kubectl has no --version flag; `kubectl version --client` prints "Client Version: v1.x.y".
+    /// <summary>kubectl has no --version flag; `kubectl version --client` prints "Client Version: v1.x.y".</summary>
     public static readonly Prerequisite Kubectl = new CommandLineToolPrerequisite("kubectl", "kubectl", new Version(1, 28), "version --client");
 
-    // The Aspire Kubernetes deploy installs its chart with Helm (its check-helm-prereqs step fails without it).
+    /// <summary>
+    ///     The Aspire Kubernetes deploy installs its chart with Helm (its check-helm-prereqs step fails without it).
+    /// </summary>
     public static readonly Prerequisite Helm = new CommandLineToolPrerequisite("helm", "Helm", new Version(3, 8), "version --short");
 
     private static string AspireCliInstallCommand => Configuration.IsWindows
@@ -60,8 +62,11 @@ public abstract record Prerequisite
         AnsiConsole.WriteLine();
     }
 
-    // Warns if the Aspire CLI is missing or its version does not match the AppHost's Aspire.Hosting.AppHost package. Soft
-    // warning: running the AppHost locally does not need the CLI, only the Aspire MCP server and the deploy do.
+    /// <summary>
+    ///     Warns if the Aspire CLI is missing or its version does not match the AppHost's Aspire.Hosting.AppHost
+    ///     package. Soft warning: running the AppHost locally does not need the CLI, only the Aspire MCP server and the
+    ///     deploy do.
+    /// </summary>
     public static void WarnIfAspireCliDoesNotMatchSdk()
     {
         var mismatch = FindAspireCliMismatch();
@@ -72,8 +77,11 @@ public abstract record Prerequisite
         AnsiConsole.WriteLine();
     }
 
-    // The deploy runs the Aspire CLI on PATH against the AppHost, so it must be the AppHost's Aspire version: the CLI and
-    // the hosting packages are released together, and Aspire.Hosting.AppHost is the one version the repository deploys with.
+    /// <summary>
+    ///     The deploy runs the Aspire CLI on PATH against the AppHost, so it must be the AppHost's Aspire version: the
+    ///     CLI and the hosting packages are released together, and Aspire.Hosting.AppHost is the one version the
+    ///     repository deploys with.
+    /// </summary>
     public static void EnsureAspireCliMatchesSdk()
     {
         var mismatch = FindAspireCliMismatch();
@@ -230,7 +238,9 @@ file sealed record NodePrerequisite : Prerequisite
         return installedVersion.Major == requiredVersion.Major && installedVersion >= requiredVersion;
     }
 
-    // fnm keeps its versions in a different folder on each operating system, so fnm itself is asked where one is.
+    /// <summary>
+    ///     fnm keeps its versions in a different folder on each operating system, so fnm itself is asked where one is.
+    /// </summary>
     private static string? FindFnmNodeDirectory(string versionText)
     {
         var command = $"fnm exec --using={versionText} node -p process.execPath";

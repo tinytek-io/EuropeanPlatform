@@ -8,8 +8,10 @@ using SharedKernel.Domain;
 
 namespace BackOffice.Features.Tenants;
 
-// Mirrors account's per-tenant read contracts (see the dashboard queries for the mirror rules):
-// user counts, tenant users page, activity timeline, and payment history.
+/// <summary>
+///     Mirrors account's per-tenant read contracts (see the dashboard queries for the mirror rules): user counts,
+///     tenant users page, activity timeline, and payment history.
+/// </summary>
 [PublicAPI]
 public sealed record GetTenantUserCountsQuery(TenantId Id) : IRequest<Result<TenantUserCountsResponse>>;
 

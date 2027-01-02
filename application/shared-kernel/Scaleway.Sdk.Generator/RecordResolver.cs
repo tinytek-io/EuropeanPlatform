@@ -15,8 +15,10 @@ internal sealed class RecordResolver
     private readonly Dictionary<string, ParsedRecord> _records = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _schemasByShortName = new(StringComparer.Ordinal);
 
-    // Every array property a component declares with its items, by property name: the element type an untyped
-    // array of the same name can borrow. Built from components only, which is where Scaleway still types them.
+    /// <summary>
+    ///     Every array property a component declares with its items, by property name: the element type an untyped
+    ///     array of the same name can borrow. Built from components only, which is where Scaleway still types them.
+    /// </summary>
     private readonly Dictionary<string, List<JsonElement>> _typedArraysByPropertyName = new(StringComparer.Ordinal);
 
     public RecordResolver(JsonElement schemas)
@@ -219,7 +221,9 @@ internal sealed class RecordResolver
         return ResolveType(schema, contextName) ?? "string?";
     }
 
-    // A best-effort explanation of why a property couldn't be typed, from a shallow look at its schema.
+    /// <summary>
+    ///     A best-effort explanation of why a property couldn't be typed, from a shallow look at its schema.
+    /// </summary>
     private static string DropReason(JsonElement schema)
     {
         if (schema.TryGetProperty("$ref", out _))
@@ -367,8 +371,11 @@ internal sealed class RecordResolver
         return normalized.Length > 0 ? normalized : name;
     }
 
-    // Scaleway models a string map either as an object with additionalProperties, or as an object whose only
-    // property is a placeholder key like "<environment_variableKey>". Either way it's a Dictionary, not a record.
+    /// <summary>
+    ///     Scaleway models a string map either as an object with additionalProperties, or as an object whose only
+    ///     property is a placeholder key like "&lt;environment_variableKey&gt;". Either way it's a Dictionary, not a
+    ///     record.
+    /// </summary>
     private static bool IsStringMap(JsonElement objectSchema)
     {
         if (objectSchema.TryGetProperty("additionalProperties", out var additional) && additional.ValueKind != JsonValueKind.False)

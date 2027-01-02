@@ -73,8 +73,10 @@ public sealed class ScalewayCredentialConfig
         return FromLookup(Environment.GetEnvironmentVariable, accessKey, secretKey, defaultProjectId, defaultRegion, organizationId);
     }
 
-    // Takes the variable lookup as a parameter so the validation can be tested without mutating process-global
-    // environment variables, which would race across parallel test runs.
+    /// <summary>
+    ///     Takes the variable lookup as a parameter so the validation can be tested without mutating process-global
+    ///     environment variables, which would race across parallel test runs.
+    /// </summary>
     internal static ScalewayCredentialConfig FromLookup(
         Func<string, string?> lookup,
         string? accessKey = null,

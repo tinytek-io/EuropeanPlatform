@@ -20,18 +20,19 @@ public sealed record ReplayArchivedTenantStripeEventsCommand : ICommand, IReques
 public sealed record ReplayArchivedTenantStripeEventsResponse(int BillingEventsAppended, DateTimeOffset ReplayedAt);
 
 /// <summary>
-///     Replays archived stripe_events rows that Stripe's events.list no longer returns for the customer
-///     into the BillingEvent ledger. This is the cold-backup recovery path explicitly opted into by an
-///     admin after <see cref="ReconcileTenantWithStripeCommand" /> surfaced
-///     <see cref="ArchivedEventsAwaitingConfirmation" />. The handler is the only writer that reads
-///     <c>stripe_events.payload</c> from outside the same-transaction hot path — every other code path
-///     drives BillingEvent emission from Stripe's events.list view of the world.
-///     The boundary between "Stripe still has it" and "archive is the only source" comes from asking
-///     Stripe directly: the handler calls events.list, collects the returned event ids, and replays
-///     every archived row whose id is NOT in that set. ID comparison is exact and avoids the
-///     off-by-one fragility of any date-based cutoff (Stripe documents "approximately 30 days" and
-///     same-second sibling events would split or duplicate under a date boundary).
+///     Replays archived stripe_events rows that Stripe's events.list no longer returns for the customer into the
+///     BillingEvent ledger. This is the cold-backup recovery path explicitly opted into by an admin after
+///     <see cref="ReconcileTenantWithStripeCommand" /> surfaced <see cref="ArchivedEventsAwaitingConfirmation" />. The
+///     handler is the only writer that reads <c>stripe_events.payload</c> from outside the same-transaction hot path —
+///     every other code path drives BillingEvent emission from Stripe's events.list view of the world.
 /// </summary>
+/// <remarks>
+///     The boundary between "Stripe still has it" and "archive is the only source" comes from asking Stripe directly:
+///     the handler calls events.list, collects the returned event ids, and replays every archived row whose id is NOT
+///     in that set. ID comparison is exact and avoids the off-by-one fragility of any date-based cutoff (Stripe
+///     documents "approximately 30 days" and same-second sibling events would split or duplicate under a date
+///     boundary).
+/// </remarks>
 public sealed class ReplayArchivedTenantStripeEventsHandler(
     ITenantRepository tenantRepository,
     ISubscriptionRepository subscriptionRepository,

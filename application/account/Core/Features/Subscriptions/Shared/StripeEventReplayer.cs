@@ -8,23 +8,22 @@ namespace Account.Features.Subscriptions.Shared;
 
 /// <summary>
 ///     Classifies Stripe events into BillingEvent rows under a strict 1:1 invariant: every recognized
-///     subscription-relevant Stripe event yields exactly one row.
-///     The hot path drives this classifier from Stripe's events.list response plus the single just-acked
-///     webhook payload threaded in-memory via <c>EmitBillingEventsFromEventsListAsync</c>; the durable
-///     <c>stripe_events.payload</c> column is read only by the
-///     <c>ReplayArchivedTenantStripeEventsCommand</c> disaster-recovery handler, which feeds the archived
-///     payloads into this same classifier when events have aged past Stripe's 30-day events.list
-///     retention window.
-///     Events that don't move state we care about are emitted as <see cref="BillingEventType.NoOp" />.
-///     Events whose payload combines multiple state changes that don't decompose into one of our domain
-///     transitions are emitted as <see cref="BillingEventType.Unclassified" /> and flip the
-///     <see cref="ReplayState.HasUnclassifiedEvent" /> flag for the caller to translate into a
-///     <c>Subscription.HasDriftDetected</c> change.
-///     The replayer is a state machine: it iterates events in chronological order and tracks running
-///     subscription state (current plan/price, cancel-at-period-end, scheduled downgrade plan, committed
-///     MRR). The committed_mrr column on every row is the state-after, denormalized so paginated reads
-///     don't have to walk history.
+///     subscription-relevant Stripe event yields exactly one row. The hot path drives this classifier from Stripe's
+///     events.list response plus the single just-acked webhook payload threaded in-memory via
+///     <c>EmitBillingEventsFromEventsListAsync</c>; the durable <c>stripe_events.payload</c> column is read only by the
+///     <c>ReplayArchivedTenantStripeEventsCommand</c> disaster-recovery handler, which feeds the archived payloads into
+///     this same classifier when events have aged past Stripe's 30-day events.list retention window. Events that don't
+///     move state we care about are emitted as <see cref="BillingEventType.NoOp" />.
 /// </summary>
+/// <remarks>
+///     Events whose payload combines multiple state changes that don't decompose into one of our domain transitions are
+///     emitted as <see cref="BillingEventType.Unclassified" /> and flip the
+///     <see cref="ReplayState.HasUnclassifiedEvent" /> flag for the caller to translate into a
+///     <c>Subscription.HasDriftDetected</c> change. The replayer is a state machine: it iterates events in
+///     chronological order and tracks running subscription state (current plan/price, cancel-at-period-end, scheduled
+///     downgrade plan, committed MRR). The committed_mrr column on every row is the state-after, denormalized so
+///     paginated reads don't have to walk history.
+/// </remarks>
 public static class StripeEventReplayer
 {
     public static IReadOnlyList<BillingEvent> Replay(
@@ -549,9 +548,11 @@ public static class StripeEventReplayer
         );
     }
 
-    // NoOp accepts nullable currency because the customer.updated branch reaches NoOp via the
-    // RequiresCurrency-bypass path (customer-lifecycle events have no currency in Stripe's data model);
-    // all other NoOp call sites are revenue contexts where currency is non-null.
+    /// <summary>
+    ///     NoOp accepts nullable currency because the customer.updated branch reaches NoOp via the
+    ///     RequiresCurrency-bypass path (customer-lifecycle events have no currency in Stripe's data model); all other
+    ///     NoOp call sites are revenue contexts where currency is non-null.
+    /// </summary>
     private static BillingEvent NoOp(TenantId tenantId, SubscriptionId subscriptionId, string stripeEventId, DateTimeOffset occurredAt, ReplayState state, string? currency)
     {
         return BillingEvent.Create(
@@ -709,16 +710,17 @@ public static class StripeEventReplayer
     }
 
     /// <summary>
-    ///     Extracts <c>$.data.object.items.data[0].price.unit_amount</c> from a Stripe subscription event
-    ///     payload. This is the locked-in price for this specific subscription at the time the event fired,
-    ///     which is authoritative over the live catalog <c>priceByPlan</c> dictionary — an admin who archives
-    ///     a plan's price and creates a new active one for the same plan would otherwise cause the catalog
-    ///     lookup to return the new price while the subscription remains on the old locked-in price.
-    ///     Stripe encodes <c>unit_amount</c> as a long in minor units (cents); the value is divided by 100
-    ///     to produce the major-unit decimal the rest of the domain uses. Returns null when the payload
-    ///     doesn't carry a unit_amount (e.g., subscription_schedule events whose price lives elsewhere), in
-    ///     which case the caller falls back to the catalog dictionary.
+    ///     Extracts <c>$.data.object.items.data[0].price.unit_amount</c> from a Stripe subscription event payload. This
+    ///     is the locked-in price for this specific subscription at the time the event fired, which is authoritative
+    ///     over the live catalog <c>priceByPlan</c> dictionary — an admin who archives a plan's price and creates a new
+    ///     active one for the same plan would otherwise cause the catalog lookup to return the new price while the
+    ///     subscription remains on the old locked-in price. Stripe encodes <c>unit_amount</c> as a long in minor units
+    ///     (cents); the value is divided by 100 to produce the major-unit decimal the rest of the domain uses.
     /// </summary>
+    /// <remarks>
+    ///     Returns null when the payload doesn't carry a unit_amount (e.g., subscription_schedule events whose price
+    ///     lives elsewhere), in which case the caller falls back to the catalog dictionary.
+    /// </remarks>
     private static decimal? ExtractUnitAmountFromPayload(JsonElement payload)
     {
         if (payload.ValueKind != JsonValueKind.Object) return null;
@@ -769,16 +771,17 @@ public static class StripeEventReplayer
     }
 
     /// <summary>
-    ///     Seeds a fresh <see cref="ReplayState" /> for the next replay batch. Current-state-of-the-world
-    ///     fields (Plan, PlanPrice, ScheduledPlan, CancelAtPeriodEnd) come from the live
-    ///     <paramref name="subscription" /> aggregate — which was just reconciled from Stripe earlier in the
-    ///     same sync — so the replayer's view of the active plan stays consistent with truth even when a
-    ///     transition (e.g. subscription_schedule.released cancelling a pending downgrade) doesn't emit a
-    ///     paired customer.subscription.updated to refresh history. The running total
-    ///     (<see cref="ReplayState.CommittedMrr" />) comes from <paramref name="latestPersisted" /> so the
-    ///     anchor doesn't reset to zero when events.list re-pulls a partial window. Returns a fresh state
-    ///     with CommittedMrr=0 when <paramref name="latestPersisted" /> is null.
+    ///     Seeds a fresh <see cref="ReplayState" /> for the next replay batch. Current-state-of-the-world fields (Plan,
+    ///     PlanPrice, ScheduledPlan, CancelAtPeriodEnd) come from the live <paramref name="subscription" /> aggregate —
+    ///     which was just reconciled from Stripe earlier in the same sync — so the replayer's view of the active plan
+    ///     stays consistent with truth even when a transition (e.g. subscription_schedule.released cancelling a pending
+    ///     downgrade) doesn't emit a paired customer.subscription.updated to refresh history. The running total
+    ///     (<see cref="ReplayState.CommittedMrr" />) comes from <paramref name="latestPersisted" /> so the anchor
+    ///     doesn't reset to zero when events.list re-pulls a partial window.
     /// </summary>
+    /// <remarks>
+    ///     Returns a fresh state with CommittedMrr=0 when <paramref name="latestPersisted" /> is null.
+    /// </remarks>
     public static ReplayState SeedReplayStateFromHistory(BillingEvent? latestPersisted, Subscription subscription)
     {
         // When the most recently persisted row is a SubscriptionDowngradeScheduled, history shows a still-

@@ -48,9 +48,8 @@ public sealed class SubscriptionRepositoryDriftScopeTests(AccountWebApplicationF
     [Fact]
     public async Task GetSubscriptionsDueForDriftCheckUnfilteredAsync_WhenSubscriptionIsCancelledButRetainsStripeCustomerId_ShouldStillBeReturned()
     {
-        // Regression guard: a tenant that cancelled (Plan reset to Basis) still has stripe_customer_id retained
-        // and a stale DriftCheckedAt. The legacy sweeper queried GetAllActiveUnfilteredAsync which filters by
-        // Plan != Basis and silently skipped cancelled tenants. The new predicate is plan-agnostic.
+        // A tenant that cancelled (Plan reset to Basis) keeps its stripe_customer_id and a stale DriftCheckedAt.
+        // The query does not filter on the plan, so a cancelled tenant is still due for a drift check.
         // Arrange
         var cutoff = TimeProvider.GetUtcNow().AddHours(-23);
 

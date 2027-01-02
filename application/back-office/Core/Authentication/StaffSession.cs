@@ -14,8 +14,10 @@ namespace BackOffice.Authentication;
 
 public static class StaffSessionDefaults
 {
-    // The session cookie a completed staff sign-in issues. The back-office identity handler authenticates it, so the
-    // back-office authorization policies stay pinned to the single identity scheme.
+    /// <summary>
+    ///     The session cookie a completed staff sign-in issues. The back-office identity handler authenticates it, so
+    ///     the back-office authorization policies stay pinned to the single identity scheme.
+    /// </summary>
     public const string Scheme = "BackOfficeStaffSession";
 
     public const string CookieName = "__Host-BackOfficeSession";
@@ -89,8 +91,8 @@ public static class StaffSessionExtensions
 
     /// <summary>
     ///     The browser-facing sign-in and sign-out routes: the identity handler sends unauthenticated browsers to the
-    ///     login path (the one the SPA already redirects through), which forwards to the SPA's sign-in page. Mapped only
-    ///     with a staff identity file; otherwise the mock identity selector owns these paths.
+    ///     login path (the one the SPA already redirects through), which forwards to the SPA's sign-in page. Mapped
+    ///     only with a staff identity file; otherwise the mock identity selector owns these paths.
     /// </summary>
     public static IEndpointRouteBuilder MapStaffSessionEndpoints(this IEndpointRouteBuilder routes, string backOfficeHost)
     {
@@ -136,8 +138,10 @@ public static class StaffSessionExtensions
         return context.SignInAsync(StaffSessionDefaults.Scheme, CreatePrincipal(member));
     }
 
-    // The staff identity file decides on every request, not only at sign-in: a deactivated person loses access on
-    // their next request after the deploy that deactivated them, and a group change applies the same way.
+    /// <summary>
+    ///     The staff identity file decides on every request, not only at sign-in: a deactivated person loses access on
+    ///     their next request after the deploy that deactivated them, and a group change applies the same way.
+    /// </summary>
     private static async Task RevalidateAgainstStaffDirectory(CookieValidatePrincipalContext context, StaffDirectory directory)
     {
         var staffMemberId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);

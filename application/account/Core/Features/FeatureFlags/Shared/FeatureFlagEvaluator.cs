@@ -5,17 +5,21 @@ using SharedKernel.FeatureFlags;
 namespace Account.Features.FeatureFlags.Shared;
 
 /// <summary>
-///     Resolves the enabled feature flags for a (tenant, user) context. Precedence runs base-row-active
-///     and parent-dependency as gates, then manual override > AB inclusion pin > rollout bucket > default
-///     off. Pins are unconditional: AlwaysOn forces inclusion even at 0% rollout, NeverOn forces exclusion
-///     even at 100%. Plan-gated flags participate as manual overrides because the Stripe pipeline writes
-///     them as Source=Plan tenant rows. The four BackOffice query mirrors apply the same ordering.
+///     Resolves the enabled feature flags for a (tenant, user) context. Precedence runs base-row-active and
+///     parent-dependency as gates, then manual override > AB inclusion pin > rollout bucket > default off. Pins are
+///     unconditional: AlwaysOn forces inclusion even at 0% rollout, NeverOn forces exclusion even at 100%.
 /// </summary>
+/// <remarks>
+///     Plan-gated flags participate as manual overrides because the Stripe pipeline writes them as Source=Plan tenant
+///     rows. The four BackOffice query mirrors apply the same ordering.
+/// </remarks>
 public sealed class FeatureFlagEvaluator(IFeatureFlagRepository featureFlagRepository)
 {
-    // The definitions source defaults to the reflected registry but is overridable for tests that need
-    // to exercise specific topologies (e.g., parent-dependency gating) without contributing test-only
-    // flags to the production registry.
+    /// <summary>
+    ///     The definitions source defaults to the reflected registry but is overridable for tests that need to exercise
+    ///     specific topologies (e.g., parent-dependency gating) without contributing test-only flags to the production
+    ///     registry.
+    /// </summary>
     public Func<FeatureFlagDefinition[]> DefinitionsProvider { get; init; } = SharedKernel.FeatureFlags.FeatureFlags.GetAll;
 
     public async Task<IReadOnlyList<string>> EvaluateAsync(
@@ -100,10 +104,11 @@ public sealed class FeatureFlagEvaluator(IFeatureFlagRepository featureFlagRepos
         return RolloutBucketHasher.IsInRolloutBucketRange(userRolloutBucket.Value, baseRow.BucketStart.Value, baseRow.BucketEnd.Value);
     }
 
-    // Two-pass parent-first ordering: parentless flags first, then flags with a parent. This relies on
-    // the one-level dependency invariant enforced by FeatureFlags.ValidateFlags — a parent can never
-    // itself have a parent, so a single pass over each bucket is sufficient (no full topological sort
-    // is needed).
+    /// <summary>
+    ///     Two-pass parent-first ordering: parentless flags first, then flags with a parent. This relies on the
+    ///     one-level dependency invariant enforced by FeatureFlags.ValidateFlags — a parent can never itself have a
+    ///     parent, so a single pass over each bucket is sufficient (no full topological sort is needed).
+    /// </summary>
     private static FeatureFlagDefinition[] SortByParentDependencyFirst(FeatureFlagDefinition[] definitions)
     {
         var result = new List<FeatureFlagDefinition>(definitions.Length);

@@ -8,8 +8,10 @@ using SharedKernel.Persistence;
 
 namespace BackOffice.Features.Tenants;
 
-// Mirrors account's GetTenants contract (see the dashboard queries for the mirror rules),
-// including the query's normalization (Search is trimmed and lowercased).
+/// <summary>
+///     Mirrors account's GetTenants contract (see the dashboard queries for the mirror rules), including the query's
+///     normalization (Search is trimmed and lowercased).
+/// </summary>
 [PublicAPI]
 public sealed record GetTenantsQuery(
     string? Search = null,

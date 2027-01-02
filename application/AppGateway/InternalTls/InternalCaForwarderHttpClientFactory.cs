@@ -8,8 +8,10 @@ namespace AppGateway.InternalTls;
 
 public static class InternalCaForwarderConfiguration
 {
-    // YARP's forwarder creates its own HttpMessageInvoker (outside IHttpClientFactory), so it gets
-    // its own internal-CA validation on top of AddInternalCaTrust.
+    /// <summary>
+    ///     YARP's forwarder creates its own HttpMessageInvoker (outside IHttpClientFactory), so it gets its own
+    ///     internal-CA validation on top of AddInternalCaTrust.
+    /// </summary>
     public static IServiceCollection AddInternalCaForwarder(this IServiceCollection services)
     {
         if (!SharedInfrastructureConfiguration.IsRunningInCloud)

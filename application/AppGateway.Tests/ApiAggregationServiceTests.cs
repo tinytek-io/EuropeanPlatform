@@ -33,8 +33,10 @@ public sealed class ApiAggregationServiceTests
                                            }
                                            """;
 
-    // Simulates a future endpoint that accidentally leaks into the account document with a
-    // /api/back-office prefix; the aggregator's belt-and-braces filter must drop it.
+    /// <summary>
+    ///     Simulates a future endpoint that accidentally leaks into the account document with a /api/back-office
+    ///     prefix; the aggregator's belt-and-braces filter must drop it.
+    /// </summary>
     private const string AccountOpenApiJsonWithLeakedBackOfficePath = """
                                                                       {
                                                                         "openapi": "3.0.0",

@@ -45,8 +45,8 @@ public sealed class StripeEventReplayerTests
     [Fact]
     public void Replay_WhenInvoicePaymentFailedHasFirstAttemptOnRecurringCycle_ShouldEmitPaymentFailed()
     {
-        // the classification fix drops the attempt_count > 1 guard so first-attempt failures on a
-        // recurring billing cycle now emit PaymentFailed (previously they were silently dropped to NoOp).
+        // A failed first attempt on a recurring billing cycle emits PaymentFailed: a failure counts without a
+        // second attempt.
         // Arrange
         var subscription = CreateActiveSubscription();
         var occurredAt = DateTimeOffset.Parse("2026-02-15T10:00:00Z", CultureInfo.InvariantCulture);
@@ -187,11 +187,10 @@ public sealed class StripeEventReplayerTests
     [Fact]
     public void Replay_WhenSubscriptionDeletedAfterResetToFreePlan_ShouldStampCurrencyFromPayload()
     {
-        // reproduces the C1 terminal-state currency bug. The sync flow runs
-        // SyncStateFromStripe BEFORE SyncBillingEventsAsync; for terminal-state branches that flow nulls
-        // Subscription.CurrentPriceCurrency via ResetToFreePlan. By the time the replayer reads the live
-        // subscription, the currency is gone and the old "?? "USD"" fallback would mis-stamp DKK rows
-        // with USD. The fix sources the currency from the Stripe event payload itself.
+        // The sync flow runs SyncStateFromStripe BEFORE SyncBillingEventsAsync; for terminal-state branches that
+        // flow nulls Subscription.CurrentPriceCurrency via ResetToFreePlan. By the time the replayer reads the live
+        // subscription, the currency is gone, so the currency comes from the Stripe event payload itself. A
+        // fallback to a fixed currency would stamp DKK rows with it.
         // Arrange
         var subscription = Subscription.Create(TenantId.NewId());
         // Explicitly null — represents the post-ResetToFreePlan state at the moment Replay runs.

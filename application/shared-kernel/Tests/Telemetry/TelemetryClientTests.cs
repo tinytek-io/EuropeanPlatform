@@ -298,8 +298,10 @@ public sealed class TelemetryClientTests
         record.Attributes.Should().NotContainKey("@Properties");
     }
 
-    // The OTel SDK pools and recycles LogRecord instances, so the exporter snapshots each record
-    // at export time instead of holding the reference.
+    /// <summary>
+    ///     The OTel SDK pools and recycles LogRecord instances, so the exporter snapshots each record at export time
+    ///     instead of holding the reference.
+    /// </summary>
     private sealed record CapturedRecord(object? Body, Dictionary<string, object?> Attributes);
 
     private sealed class CapturingExporter : BaseExporter<LogRecord>

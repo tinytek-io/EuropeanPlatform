@@ -1,19 +1,17 @@
 namespace Scaleway.Sdk.Generator;
 
 /// <summary>
-///     Where one checked-in schema in <c>Scaleway.Sdk/Schemas</c> came from: the product doc slug Scaleway
-///     publishes it under, the API version the copy on disk was downloaded from, and why that version rather than
-///     another.
-///     <para>
-///         The rationale is a positional parameter rather than an optional one on purpose. Scaleway keeps
-///         superseded schema documents serving HTTP 200 indefinitely, so a pin left behind by an upstream release
-///         breaks nothing, fails nothing and prompts nobody. That has now happened twice: Serverless Containers
-///         sat on <c>v1beta1</c> long after <c>v1</c> shipped (the migration included a MiB→bytes unit change that
-///         would have provisioned undersized containers), and <c>serverless-jobs</c> sits on <c>v1alpha1</c>
-///         today. A version alone cannot be reviewed — "deliberate" and "forgotten" look identical. A reason can
-///         be, and omitting it does not compile.
-///     </para>
+///     Where one checked-in schema in <c>Scaleway.Sdk/Schemas</c> came from: the product doc slug Scaleway publishes it
+///     under, the API version the copy on disk was downloaded from, and why that version rather than another.
 /// </summary>
+/// <remarks>
+///     The rationale is a positional parameter rather than an optional one on purpose. Scaleway keeps superseded schema
+///     documents serving HTTP 200 indefinitely, so a pin left behind by an upstream release breaks nothing, fails
+///     nothing and prompts nobody. That has now happened twice: Serverless Containers sat on <c>v1beta1</c> long after
+///     <c>v1</c> shipped (the migration included a MiB→bytes unit change that would have provisioned undersized
+///     containers), and <c>serverless-jobs</c> sits on <c>v1alpha1</c> today. A version alone cannot be reviewed —
+///     "deliberate" and "forgotten" look identical. A reason can be, and omitting it does not compile.
+/// </remarks>
 /// <param name="Slug">
 ///     The product doc path Scaleway publishes the schema under, e.g. <c>edge-services</c> or
 ///     <c>load-balancer/zoned</c> (a product with several APIs nests them). <see cref="FileName" /> is the flat name

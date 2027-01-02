@@ -62,8 +62,10 @@ internal static class AwsSignatureV4
         return HmacSha256(HmacSha256(HmacSha256(HmacSha256(Encoding.UTF8.GetBytes($"AWS4{secretKey}"), dateStamp), region), service), "aws4_request");
     }
 
-    // S3 canonical URIs are the URI-encoded path with '/' preserved; bucket names and the paths this client
-    // builds are already URI-safe (lowercase alphanumerics and dashes), so the escaped path is used as-is.
+    /// <summary>
+    ///     S3 canonical URIs are the URI-encoded path with '/' preserved; bucket names and the paths this client builds
+    ///     are already URI-safe (lowercase alphanumerics and dashes), so the escaped path is used as-is.
+    /// </summary>
     private static string CanonicalUriPath(Uri uri)
     {
         return uri.AbsolutePath.Length == 0 ? "/" : uri.AbsolutePath;

@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 
 namespace CodeAnalyzers;
 
-// The value range of every variable something is known about, at one point in a method.
+/// <summary>The value range of every variable something is known about, at one point in a method.</summary>
 internal sealed class VariableFacts(ImmutableDictionary<ISymbol, ValueRange> ranges)
 {
     public static readonly VariableFacts Empty = new(ImmutableDictionary.Create<ISymbol, ValueRange>(SymbolEqualityComparer.Default));

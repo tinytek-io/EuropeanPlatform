@@ -6,8 +6,10 @@ using SharedKernel.FeatureFlags;
 
 namespace BackOffice.Features.Users;
 
-// Mirrors account's SetUserAbInclusionPin command contract (see the dashboard queries for the
-// mirror rules). The UserId rides the route, not the body.
+/// <summary>
+///     Mirrors account's SetUserAbInclusionPin command contract (see the dashboard queries for the mirror rules). The
+///     UserId rides the route, not the body.
+/// </summary>
 [PublicAPI]
 public sealed record SetUserAbInclusionPinCommand : ICommand, IRequest<Result>
 {

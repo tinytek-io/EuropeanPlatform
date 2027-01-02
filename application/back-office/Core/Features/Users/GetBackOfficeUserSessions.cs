@@ -8,8 +8,10 @@ using SharedKernel.Domain;
 
 namespace BackOffice.Features.Users;
 
-// Mirrors account's GetBackOfficeUserSessions contract (see the dashboard queries for the mirror
-// rules). The Id rides outside the API contract: the route template carries it.
+/// <summary>
+///     Mirrors account's GetBackOfficeUserSessions contract (see the dashboard queries for the mirror rules). The Id
+///     rides outside the API contract: the route template carries it.
+/// </summary>
 [PublicAPI]
 public sealed record GetBackOfficeUserSessionsQuery(int PageOffset = 0, int PageSize = 25) : IRequest<Result<BackOfficeUserSessionsResponse>>
 {
@@ -55,7 +57,7 @@ public sealed class GetBackOfficeUserSessionsHandler(AccountInternalApiClient ac
     }
 }
 
-// Mirrors account's GetBackOfficeUserLoginHistory contract.
+/// <summary>Mirrors account's GetBackOfficeUserLoginHistory contract.</summary>
 [PublicAPI]
 public sealed record GetBackOfficeUserLoginHistoryQuery : IRequest<Result<BackOfficeUserLoginHistoryResponse>>
 {

@@ -30,8 +30,10 @@ namespace Account.Tests.ExternalAuthentication;
 
 public abstract class ExternalAuthenticationTestBase : IDisposable
 {
-    // Tests use the in-memory test server (WebApplicationFactory); no real listener is bound.
-    // SinglePageAppConfiguration only consumes this as a URI.
+    /// <summary>
+    ///     Tests use the in-memory test server (WebApplicationFactory); no real listener is bound.
+    ///     SinglePageAppConfiguration only consumes this as a URI.
+    /// </summary>
     protected const string PublicUrl = "https://localhost";
     protected readonly Faker Faker = new();
     protected readonly TelemetryEventsCollectorSpy TelemetryEventsCollectorSpy;

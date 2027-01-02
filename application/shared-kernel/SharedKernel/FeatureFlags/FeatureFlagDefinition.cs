@@ -2,12 +2,16 @@ using Microsoft.Extensions.Configuration;
 
 namespace SharedKernel.FeatureFlags;
 
-// Closed base. Each valid combination of Scope, AdminLevel, and capability flags lives in its own
-// sealed subtype below, so illegal combinations are compile-time errors rather than runtime throws in
-// FeatureFlags.ValidateFlags(), and being closed, no other subtype can be declared outside this assembly. The flat virtual property API is preserved so the ~20 consumer files
-// (evaluator, queries, command handlers, telemetry, manifest emitter, reconciler) keep reading
-// `flag.Scope`, `flag.IsAbTestEligible`, etc. unchanged. Subtypes override only the properties
-// relevant to their flavor and leave the rest at the safe defaults below.
+/// <summary>
+///     Closed base. Each valid combination of Scope, AdminLevel, and capability flags lives in its own sealed subtype
+///     below, so illegal combinations are compile-time errors rather than runtime throws in
+///     FeatureFlags.ValidateFlags(), and being closed, no other subtype can be declared outside this assembly.
+/// </summary>
+/// <remarks>
+///     The properties are flat and virtual, so `flag.Scope`, `flag.IsAbTestEligible`, etc. read the same for every
+///     subtype. Subtypes override only the properties relevant to their flavor and leave the rest at the safe defaults
+///     below.
+/// </remarks>
 [PublicAPI]
 public closed class FeatureFlagDefinition(string key, string label, string description)
 {
@@ -99,8 +103,10 @@ public closed class FeatureFlagDefinition(string key, string label, string descr
     }
 }
 
-// System scope: env-var-driven kill switch. SystemConfigKey and FrontendEnvVar are required by the
-// constructor so a SystemFeatureFlag can never be built without both.
+/// <summary>
+///     System scope: env-var-driven kill switch. SystemConfigKey and FrontendEnvVar are required by the constructor so
+///     a SystemFeatureFlag can never be built without both.
+/// </summary>
 [PublicAPI]
 public sealed class SystemFeatureFlag(
     string key,
@@ -125,9 +131,10 @@ public sealed class SystemFeatureFlag(
     public override bool TrackInTelemetry => trackInTelemetry;
 }
 
-// Tenant scope, A/B-eligible, system-admin-managed. Used for flags rolled out gradually across the
-// tenant population (e.g., beta features). Cannot be ConfigurableByTenant because the rollout is
-// admin-driven.
+/// <summary>
+///     Tenant scope, A/B-eligible, system-admin-managed. Used for flags rolled out gradually across the tenant
+///     population (e.g., beta features). Cannot be ConfigurableByTenant because the rollout is admin-driven.
+/// </summary>
 [PublicAPI]
 public sealed class TenantAbTestFlag(
     string key,
@@ -154,8 +161,10 @@ public sealed class TenantAbTestFlag(
     public override bool IsKillSwitchEnabled => isKillSwitchEnabled;
 }
 
-// Tenant scope, plan-gated. Activation is driven by the tenant's subscription plan — no manual
-// admin toggling, no A/B rollout, no kill switch (the plan is the source of truth).
+/// <summary>
+///     Tenant scope, plan-gated. Activation is driven by the tenant's subscription plan — no manual admin toggling, no
+///     A/B rollout, no kill switch (the plan is the source of truth).
+/// </summary>
 [PublicAPI]
 public sealed class PlanGatedTenantFlag(
     string key,
@@ -174,8 +183,10 @@ public sealed class PlanGatedTenantFlag(
     public override bool TrackInTelemetry => trackInTelemetry;
 }
 
-// Tenant scope, owner-toggled. Tenant owners flip these on/off in account settings. Mutually
-// exclusive with A/B-rollout by construction.
+/// <summary>
+///     Tenant scope, owner-toggled. Tenant owners flip these on/off in account settings. Mutually exclusive with
+///     A/B-rollout by construction.
+/// </summary>
 [PublicAPI]
 public sealed class TenantOwnerConfigurableFlag(
     string key,
@@ -199,7 +210,7 @@ public sealed class TenantOwnerConfigurableFlag(
     public override bool IsStableModule => isStableModule;
 }
 
-// User scope, user-toggled. Individual users flip these on/off in their preferences.
+/// <summary>User scope, user-toggled. Individual users flip these on/off in their preferences.</summary>
 [PublicAPI]
 public sealed class UserConfigurableFlag(
     string key,
@@ -223,7 +234,7 @@ public sealed class UserConfigurableFlag(
     public override bool IsStableModule => isStableModule;
 }
 
-// User scope, A/B-eligible. Used for per-user experimental UI rollouts.
+/// <summary>User scope, A/B-eligible. Used for per-user experimental UI rollouts.</summary>
 [PublicAPI]
 public sealed class UserAbTestFlag(
     string key,

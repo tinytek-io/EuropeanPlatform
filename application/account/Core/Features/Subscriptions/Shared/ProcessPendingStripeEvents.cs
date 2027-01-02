@@ -11,16 +11,17 @@ using SharedKernel.Telemetry;
 namespace Account.Features.Subscriptions.Shared;
 
 /// <summary>
-///     Phase 2 of two-phase webhook processing. Acquires a pessimistic lock on the subscription row to
-///     serialize concurrent webhook processing for the same customer, syncs current state from Stripe,
-///     then writes new BillingEvent rows from Stripe's events.list view (anchored on the subscription's
-///     <see cref="Subscription.LastSyncedStripeEventCreatedAt" />) plus the single just-acked webhook
-///     event threaded in-memory from <c>StripeWebhookEndpoints</c>. The hot
-///     path NEVER reads <c>stripe_events.payload</c>: the durable archive is consulted only by the admin
-///     <c>ReplayArchivedTenantStripeEventsCommand</c> disaster-recovery handler. The unique
-///     <c>stripe_event_id</c> index on <c>billing_events</c> makes the emission idempotent: redelivered
-///     webhooks and re-pulls from events.list are no-ops.
+///     Phase 2 of two-phase webhook processing. Acquires a pessimistic lock on the subscription row to serialize
+///     concurrent webhook processing for the same customer, syncs current state from Stripe, then writes new
+///     BillingEvent rows from Stripe's events.list view (anchored on the subscription's
+///     <see cref="Subscription.LastSyncedStripeEventCreatedAt" />) plus the single just-acked webhook event threaded
+///     in-memory from <c>StripeWebhookEndpoints</c>. The hot path NEVER reads <c>stripe_events.payload</c>: the durable
+///     archive is consulted only by the admin <c>ReplayArchivedTenantStripeEventsCommand</c> disaster-recovery handler.
 /// </summary>
+/// <remarks>
+///     The unique <c>stripe_event_id</c> index on <c>billing_events</c> makes the emission idempotent: redelivered
+///     webhooks and re-pulls from events.list are no-ops.
+/// </remarks>
 public sealed class ProcessPendingStripeEvents(
     AccountDbContext dbContext,
     ISubscriptionRepository subscriptionRepository,
@@ -420,19 +421,19 @@ public sealed class ProcessPendingStripeEvents(
     }
 
     /// <summary>
-    ///     Authoritative BillingEvent emission for the hot path. Inputs are strictly in-memory:
-    ///     (1) the events.list response Stripe just returned (with payloads carried inline by
-    ///     <see cref="StripeReplayEvent" />) and (2) the single just-acked webhook event threaded in-memory
-    ///     from <c>StripeWebhookEndpoints</c> (null for the worker, admin
-    ///     reconcile, and tenant-API drain callers). The durable <c>stripe_events</c> archive is NEVER
-    ///     queried in this pass — its <c>Payload</c> column is a cold backup only, read by the admin
-    ///     disaster-recovery <c>ReplayArchivedTenantStripeEventsCommand</c>. Stripe retains events for
-    ///     30 days (see https://docs.stripe.com/api/events); the background sweeper keeps the anchor
-    ///     inside the window so the events.list view is always complete.
-    ///     Idempotent on <c>billing_events.stripe_event_id</c>: rows whose source Stripe event id is
-    ///     already recorded are skipped, so re-running this for every webhook (or via the back-office
-    ///     reconcile action) is safe.
+    ///     Authoritative BillingEvent emission for the hot path. Inputs are strictly in-memory: (1) the events.list
+    ///     response Stripe just returned (with payloads carried inline by <see cref="StripeReplayEvent" />) and (2) the
+    ///     single just-acked webhook event threaded in-memory from <c>StripeWebhookEndpoints</c> (null for the worker,
+    ///     admin reconcile, and tenant-API drain callers). The durable <c>stripe_events</c> archive is NEVER queried in
+    ///     this pass — its <c>Payload</c> column is a cold backup only, read by the admin disaster-recovery
+    ///     <c>ReplayArchivedTenantStripeEventsCommand</c>.
     /// </summary>
+    /// <remarks>
+    ///     Stripe retains events for 30 days (see https://docs.stripe.com/api/events); the background sweeper keeps the
+    ///     anchor inside the window so the events.list view is always complete. Idempotent on
+    ///     <c>billing_events.stripe_event_id</c>: rows whose source Stripe event id is already recorded are skipped, so
+    ///     re-running this for every webhook (or via the back-office reconcile action) is safe.
+    /// </remarks>
     private async Task EmitBillingEventsFromEventsListAsync(
         Subscription subscription,
         PendingWebhookEvent? justAcknowledgedEvent,

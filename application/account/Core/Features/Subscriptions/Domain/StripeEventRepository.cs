@@ -19,12 +19,11 @@ public interface IStripeEventRepository : IAppendRepository<StripeEvent, StripeE
     Task<bool> HasPendingByStripeCustomerIdAsync(StripeCustomerId stripeCustomerId, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Transitions every Pending stripe_events row for a Stripe customer to Processed via a
-    ///     column-only UPDATE, backfilling the resolved <c>tenant_id</c> and <c>stripe_subscription_id</c>
-    ///     at the same moment. Does not materialize any row, so the durable <c>payload</c> column is
-    ///     never read; this is the hot-path replacement for fetch-then-mark patterns that round-tripped
-    ///     the jsonb archive bytes through the application. Covers both the just-acked event and any
-    ///     accumulated Pending orphans from prior partial deliveries so the next sync starts clean.
+    ///     Transitions every Pending stripe_events row for a Stripe customer to Processed via a column-only UPDATE,
+    ///     backfilling the resolved <c>tenant_id</c> and <c>stripe_subscription_id</c> at the same moment. Does not
+    ///     materialize any row, so the durable <c>payload</c> column is never read and the jsonb archive bytes never
+    ///     round-trip through the application. Covers both the just-acked event and any accumulated Pending orphans
+    ///     from prior partial deliveries so the next sync starts clean.
     /// </summary>
     Task MarkPendingProcessedByStripeCustomerIdAsync(StripeCustomerId stripeCustomerId, DateTimeOffset processedAt, TenantId tenantId, StripeSubscriptionId? stripeSubscriptionId, CancellationToken cancellationToken);
 
@@ -37,32 +36,36 @@ public interface IStripeEventRepository : IAppendRepository<StripeEvent, StripeE
 
     /// <summary>
     ///     Returns archived stripe_events for a customer whose <c>StripeCreatedAt</c> is strictly older than
-    ///     <paramref name="cutoff" /> and that have no matching <c>billing_events</c> row yet. Used by the
-    ///     admin reconcile flow to surface payloads that fell out of Stripe's 30-day events.list retention
-    ///     window so an operator can confirm replay before they are projected into billing_events. Excludes
-    ///     Pending (not yet processed), Ignored (no customer match), and Failed; orders ASC by
-    ///     <c>StripeCreatedAt</c> so the replayer state machine consumes them in the order Stripe produced
-    ///     them. Bypasses the tenant query filter because reconciliation runs outside an authenticated
-    ///     tenant context. <c>StripeCreatedAt</c> is nullable on the aggregate because legacy rows from
-    ///     before the column existed have NULL there; rows with NULL <c>StripeCreatedAt</c> are excluded by
-    ///     SQL semantics of the <c>&lt; cutoff</c> filter (NULL comparisons yield NULL, which is filtered
-    ///     out) so every row returned from this method has a non-null <c>StripeCreatedAt</c>.
+    ///     <paramref name="cutoff" /> and that have no matching <c>billing_events</c> row yet. Used by the admin
+    ///     reconcile flow to surface payloads that fell out of Stripe's 30-day events.list retention window so an
+    ///     operator can confirm replay before they are projected into billing_events. Excludes Pending (not yet
+    ///     processed), Ignored (no customer match), and Failed; orders ASC by <c>StripeCreatedAt</c> so the replayer
+    ///     state machine consumes them in the order Stripe produced them.
     /// </summary>
+    /// <remarks>
+    ///     Bypasses the tenant query filter because reconciliation runs outside an authenticated tenant context.
+    ///     <c>StripeCreatedAt</c> is nullable on the aggregate because legacy rows from before the column existed have
+    ///     NULL there; rows with NULL <c>StripeCreatedAt</c> are excluded by SQL semantics of the <c>&lt; cutoff</c>
+    ///     filter (NULL comparisons yield NULL, which is filtered out) so every row returned from this method has a
+    ///     non-null <c>StripeCreatedAt</c>.
+    /// </remarks>
     Task<StripeEvent[]> GetArchivedEventsOlderThanAsync(StripeCustomerId stripeCustomerId, DateTimeOffset cutoff, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Returns archived stripe_events for a customer whose <c>Id</c> is NOT in <paramref name="excludedEventIds" />
-    ///     and that have no matching <c>billing_events</c> row yet. Used by the disaster-recovery replay
-    ///     command after the caller has asked Stripe's events.list what events Stripe still serves; the
-    ///     resulting id set defines the boundary between "Stripe still has this" (skip) and "archive is the
-    ///     only source" (replay). ID comparison avoids the same-second-sibling-events fragility of any
-    ///     date-based cutoff — an upgrade emits multiple events sharing the same <c>created</c> timestamp,
-    ///     so a date boundary can split or duplicate the sibling group, whereas the id set is exact.
-    ///     Excludes Pending, Ignored, and Failed; orders ASC by <c>StripeCreatedAt</c> so the replayer
-    ///     consumes them in the order Stripe produced them. Bypasses the tenant query filter because
-    ///     reconciliation runs outside an authenticated tenant context. Rows with NULL <c>StripeCreatedAt</c>
-    ///     are excluded so the replayer always sees a usable timestamp.
+    ///     and that have no matching <c>billing_events</c> row yet. Used by the disaster-recovery replay command after
+    ///     the caller has asked Stripe's events.list what events Stripe still serves; the resulting id set defines the
+    ///     boundary between "Stripe still has this" (skip) and "archive is the only source" (replay). ID comparison
+    ///     avoids the same-second-sibling-events fragility of any date-based cutoff — an upgrade emits multiple events
+    ///     sharing the same <c>created</c> timestamp, so a date boundary can split or duplicate the sibling group,
+    ///     whereas the id set is exact.
     /// </summary>
+    /// <remarks>
+    ///     Excludes Pending, Ignored, and Failed; orders ASC by <c>StripeCreatedAt</c> so the replayer consumes them in
+    ///     the order Stripe produced them. Bypasses the tenant query filter because reconciliation runs outside an
+    ///     authenticated tenant context. Rows with NULL <c>StripeCreatedAt</c> are excluded so the replayer always sees
+    ///     a usable timestamp.
+    /// </remarks>
     Task<StripeEvent[]> GetArchivedEventsExcludingAsync(StripeCustomerId stripeCustomerId, HashSet<string> excludedEventIds, CancellationToken cancellationToken);
 }
 

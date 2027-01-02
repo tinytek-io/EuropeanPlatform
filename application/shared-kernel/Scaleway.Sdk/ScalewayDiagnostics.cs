@@ -51,14 +51,16 @@ internal static class ScalewayDiagnosticsRedactor
     }
 
     /// <summary>
-    ///     The request path with every value removed, keeping only what shows which operation was called. Query
-    ///     values (a secret-name filter, a percent-encoded email) drop to their parameter names. Path identifiers
-    ///     are masked by position, not by shape — a secret or bucket name looks like any other word: Scaleway paths
-    ///     read <c>/{product}/{version}[/regions|zones/{locality}]/{collection}/{id}/{collection}/{id}…</c>, so
-    ///     every segment after a collection is an identifier, and actions (<c>/access</c>, <c>/kubeconfig</c>) land
-    ///     on collection positions and stay visible. The locality is kept: it is not personal and often explains
-    ///     the error.
+    ///     The request path with every value removed, keeping only what shows which operation was called. Query values
+    ///     (a secret-name filter, a percent-encoded email) drop to their parameter names. Path identifiers are masked
+    ///     by position, not by shape — a secret or bucket name looks like any other word: Scaleway paths read
+    ///     <c>/{product}/{version}[/regions|zones/{locality}]/{collection}/{id}/{collection}/{id}…</c>, so every
+    ///     segment after a collection is an identifier, and actions (<c>/access</c>, <c>/kubeconfig</c>) land on
+    ///     collection positions and stay visible.
     /// </summary>
+    /// <remarks>
+    ///     The locality is kept: it is not personal and often explains the error.
+    /// </remarks>
     internal static string RedactRequestPath(Uri? requestUri)
     {
         if (requestUri is null)

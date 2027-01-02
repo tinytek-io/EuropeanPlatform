@@ -7,8 +7,10 @@ using Xunit;
 
 namespace Account.Tests.BackOffice;
 
-// Verifies the optional BackOffice:AdminsGroupId capability gate. When unset, no one is admin.
-// When set, the principal must carry a 'groups' claim matching the configured value.
+/// <summary>
+///     Verifies the optional BackOffice:AdminsGroupId capability gate. When unset, no one is admin. When set, the
+///     principal must carry a 'groups' claim matching the configured value.
+/// </summary>
 public sealed class BackOfficeAdminRequirementTests
 {
     [Fact]

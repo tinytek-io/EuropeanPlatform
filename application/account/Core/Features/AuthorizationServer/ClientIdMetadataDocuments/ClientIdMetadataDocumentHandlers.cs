@@ -12,15 +12,16 @@ using static OpenIddict.Server.OpenIddictServerEvents;
 namespace Account.Features.AuthorizationServer.ClientIdMetadataDocuments;
 
 /// <summary>
-///     OpenIddict only knows clients in its store. When an authorization request names a metadata document URL from
-///     the provider catalog as its client, the document is fetched and stored as a public client just before OpenIddict
-///     looks the client up, so
-///     everything after (redirect URI, PKCE, permissions, and later the token request) is OpenIddict's own validation.
-///     The stored client follows the document: when a client changes its name or redirect URIs, the stored client is
-///     updated on the first authorization request after the cached document expires.
-///     The client is stored in a service scope of its own, so when two requests store the same new client at once,
-///     the one that loses leaves nothing behind in the request's own database context.
+///     OpenIddict only knows clients in its store. When an authorization request names a metadata document URL from the
+///     provider catalog as its client, the document is fetched and stored as a public client just before OpenIddict
+///     looks the client up, so everything after (redirect URI, PKCE, permissions, and later the token request) is
+///     OpenIddict's own validation. The stored client follows the document: when a client changes its name or redirect
+///     URIs, the stored client is updated on the first authorization request after the cached document expires.
 /// </summary>
+/// <remarks>
+///     The client is stored in a service scope of its own, so when two requests store the same new client at once, the
+///     one that loses leaves nothing behind in the request's own database context.
+/// </remarks>
 public sealed class RegisterClientFromMetadataDocument(
     ClientIdMetadataDocumentClient metadataDocumentClient,
     AiClientProviderCatalog providerCatalog,

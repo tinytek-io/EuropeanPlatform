@@ -15,7 +15,8 @@ namespace Account.Tests.Signups;
 
 public sealed class CompleteEmailSignupTests : EndpointBaseTest<AccountDbContext>, IClassFixture<CompleteEmailSignupFactory>
 {
-    private const string CorrectOneTimePassword = "UNLOCK"; // UNLOCK is a special global OTP for development and tests
+    /// <summary>The one-time password that a debug build accepts for every login and signup.</summary>
+    private const string CorrectOneTimePassword = "UNLOCK";
     private const string WrongOneTimePassword = "FAULTY";
     private readonly ILogger<TenantCreatedEventHandler> _tenantCreatedEventHandlerLogger;
 

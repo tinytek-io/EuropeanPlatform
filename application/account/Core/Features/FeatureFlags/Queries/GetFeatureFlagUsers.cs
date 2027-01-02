@@ -58,8 +58,11 @@ public sealed record GetFeatureFlagUsersResponse(
     FeatureFlagUserInfo[] Users
 );
 
-// Field names mirror the User aggregate so Mapster's convention-based mapping covers the user subset. Tenant-derived
-// fields (TenantName, TenantPlan) and override fields (RolloutBucket, IsEnabled, Source) are applied via `with`.
+/// <summary>
+///     Field names mirror the User aggregate so Mapster's convention-based mapping covers the user subset.
+///     Tenant-derived fields (TenantName, TenantPlan) and override fields (RolloutBucket, IsEnabled, Source) are
+///     applied via `with`.
+/// </summary>
 [PublicAPI]
 public sealed record FeatureFlagUserInfo(
     UserId Id,
@@ -210,8 +213,10 @@ public sealed class GetFeatureFlagUsersHandler(IFeatureFlagRepository featureFla
         return $"{user.FirstName} {user.LastName}".Trim() is { Length: > 0 } composed ? composed : user.Email;
     }
 
-    // Pins are unconditional: AlwaysOn includes the user regardless of rollout, NeverOn excludes them
-    // regardless of rollout. Mirrors FeatureFlagEvaluator's precedence chain.
+    /// <summary>
+    ///     Pins are unconditional: AlwaysOn includes the user regardless of rollout, NeverOn excludes them regardless
+    ///     of rollout. Mirrors FeatureFlagEvaluator's precedence chain.
+    /// </summary>
     private static bool ComputeDefaultEnabled(FeatureFlagDefinition definition, FeatureFlag? baseRow, int rolloutBucket, AbInclusionPin? abInclusionPin)
     {
         if (baseRow?.IsActive != true) return false;
@@ -227,8 +232,10 @@ public sealed class GetFeatureFlagUsersHandler(IFeatureFlagRepository featureFla
         return RolloutBucketHasher.IsInRolloutBucketRange(rolloutBucket, baseRow.BucketStart.Value, baseRow.BucketEnd.Value);
     }
 
-    // Pins are unconditional and bypass the rollout, so AlwaysOn → 0 (always included) and
-    // NeverOn → null (never included by rollout). Without a pin we fall back to the per-key threshold.
+    /// <summary>
+    ///     Pins are unconditional and bypass the rollout, so AlwaysOn → 0 (always included) and NeverOn → null (never
+    ///     included by rollout). Without a pin we fall back to the per-key threshold.
+    /// </summary>
     private static int? ComputeInclusionThresholdPercentage(FeatureFlagDefinition definition, int rolloutBucket, AbInclusionPin? abInclusionPin, string flagKey)
     {
         if (!definition.IsAbTestEligible) return null;

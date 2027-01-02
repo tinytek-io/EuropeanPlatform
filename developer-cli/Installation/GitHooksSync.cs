@@ -4,10 +4,12 @@ using Spectre.Console;
 
 namespace DeveloperCli.Installation;
 
-// Copies hooks committed under developer-cli/git-hooks/ into the main repo's .git/hooks/ directory.
-// Gated on persisted user consent so contributors are asked once and never again. Called from
-// InstallCommand on first install (with forcePrompt: true) and from ChangeDetection after every
-// successful CLI rebuild, so hook edits propagate through the existing auto-rebuild flow.
+/// <summary>
+///     Copies hooks committed under developer-cli/git-hooks/ into the main repo's .git/hooks/ directory. Gated on
+///     persisted user consent so contributors are asked once and never again. Called from InstallCommand on first
+///     install (with forcePrompt: true) and from ChangeDetection after every successful CLI rebuild, so hook edits
+///     propagate through the existing auto-rebuild flow.
+/// </summary>
 public static class GitHooksSync
 {
     private static readonly string SourceHooksDirectory = Path.Combine(Configuration.CliFolder, "git-hooks");

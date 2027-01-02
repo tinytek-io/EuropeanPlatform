@@ -5,8 +5,10 @@ using SharedKernel.Cqrs;
 
 namespace BackOffice.Features.Dashboard;
 
-// Mirrors account's GetDashboardTrends contract: the query, response, and validation messages stay
-// in sync with the internal API's; the handler forwards over the internal API client.
+/// <summary>
+///     Mirrors account's GetDashboardTrends contract: the query, response, and validation messages stay in sync with
+///     the internal API's; the handler forwards over the internal API client.
+/// </summary>
 [PublicAPI]
 public sealed record GetDashboardTrendsQuery(DashboardTrendMetric Metric, DashboardTrendPeriod Period)
     : IRequest<Result<BackOfficeDashboardTrendsResponse>>;

@@ -12,8 +12,10 @@ public class StorageBucketPrefixConfigFilter : IProxyConfigFilter
 {
     private const string BucketPrefixEnvironmentVariable = "BLOB_STORAGE_BUCKET_PREFIX";
 
-    // Route id -> logical bucket name. Both proxy to path-style S3 addresses, where the first
-    // path segment is the bucket name — hence the PathPattern rewrite below.
+    /// <summary>
+    ///     Route id -&gt; logical bucket name. Both proxy to path-style S3 addresses, where the first path segment is
+    ///     the bucket name — hence the PathPattern rewrite below.
+    /// </summary>
     private static readonly Dictionary<string, string> StorageRoutes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["avatars"] = "avatars",

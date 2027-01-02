@@ -11,7 +11,6 @@ public partial class End2EndCommand : Command
 {
     private static readonly string[] ValidBrowsers = ["chromium", "firefox", "webkit", "safari", "all"];
 
-    // Get available self-contained systems
     private static readonly string[] AvailableSelfContainedSystems = SelfContainedSystemHelper.GetAvailableSelfContainedSystems();
 
     private static readonly HttpClient HttpClient = new(new HttpClientHandler
