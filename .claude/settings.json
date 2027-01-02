@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/pre-tool-use-bash.sh"
+            "command": "node .claude/hooks/pre-tool-use-bash.ts"
           },
           {
             "type": "command",
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/pre-tool-use-excuse-check.sh"
+            "command": "node .claude/hooks/pre-tool-use-excuse-check.ts"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/stop-excuse-check.sh"
+            "command": "node .claude/hooks/stop-excuse-check.ts"
           }
         ]
       }
@@ -50,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/post-tool-use-bash.sh"
+            "command": "node .claude/hooks/post-tool-use-bash.ts"
           }
         ]
       },
@@ -58,7 +58,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/check-interrupt.sh"
+            "command": "node .claude/hooks/check-interrupt.ts"
           }
         ]
       }
