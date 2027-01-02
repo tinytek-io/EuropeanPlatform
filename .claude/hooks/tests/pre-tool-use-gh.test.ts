@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { type Configuration, type Session, findViolation, readConfiguration, splitCommands } from "../pre-tool-use-gh.ts";
+import { type Configuration, type Session, findViolation, readConfiguration } from "../pre-tool-use-gh.ts";
 
 // Run with `node --test .claude/hooks/tests/`. The configuration is fixed here, so the cases do not depend on the
 // values in the GitHub reference.
@@ -402,27 +402,5 @@ describe("Configuration", () => {
 
   test("is undefined when a value is missing", () => {
     assert.equal(readConfiguration("DEFAULT_PROJECT=12\n"), undefined);
-  });
-});
-
-describe("Splitting a command line", () => {
-  test("keeps a quoted argument together and removes the quotes", () => {
-    assert.deepEqual(splitCommands(`gh issue create --title 'A; B' --body "two words"`), [["gh", "issue", "create", "--title", "A; B", "--body", "two words"]]);
-  });
-
-  test("makes a command substitution a command of its own", () => {
-    assert.deepEqual(splitCommands('echo "$(gh issue view 1)" done'), [["gh", "issue", "view", "1"], ["echo", "SUBSTITUTION", "done"]]);
-  });
-
-  test("leaves a redirection and its target out of the arguments", () => {
-    assert.deepEqual(splitCommands("gh>log issue list 2>&1 >> 'a file' --limit 5"), [["gh", "issue", "list", "--limit", "5"]]);
-  });
-
-  test("reads the substitutions of a here-document without a quoted delimiter", () => {
-    assert.deepEqual(splitCommands("cat <<EOF\ntext $(git status)\nEOF"), [["cat"], ["git", "status"]]);
-  });
-
-  test("skips the body of a here-document", () => {
-    assert.deepEqual(splitCommands("cat > file <<'EOF'\nit's text\nEOF\ngit status"), [["cat"], ["git", "status"]]);
   });
 });

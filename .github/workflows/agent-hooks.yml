@@ -1,0 +1,41 @@
+name: Agent Hooks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".claude/hooks/**"
+      - "application/.node-version"
+      - ".github/workflows/agent-hooks.yml"
+  pull_request:
+    paths:
+      - ".claude/hooks/**"
+      - "application/.node-version"
+      - ".github/workflows/agent-hooks.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: agent-hooks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: application/.node-version
+
+      # The hooks are TypeScript that Node runs directly, so the tests need no install and no build
+      - name: Run Hook Tests
+        run: node --test .claude/hooks/tests/*.test.ts
