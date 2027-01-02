@@ -1,8 +1,10 @@
 using System.CommandLine;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using DeveloperCli.Commands.TestCoverage;
 using DeveloperCli.Installation;
 using DeveloperCli.Utilities;
 using Spectre.Console;
@@ -11,6 +13,9 @@ namespace DeveloperCli.Commands;
 
 public class TestCommand : Command
 {
+    private static readonly string CoverageSettingsFile = Path.Combine(Configuration.ApplicationFolder, "test-coverage.runsettings");
+    private static readonly string CoverageMinimumsFile = Path.Combine(Configuration.ApplicationFolder, "test-coverage.json");
+
     public TestCommand() : base("test", "Runs backend and frontend unit tests")
     {
         var backendOption = new Option<bool>("--backend", "-b") { Description = "Run backend tests" };
@@ -20,6 +25,7 @@ public class TestCommand : Command
         var noBuildOption = new Option<bool>("--no-build") { Description = "Skip building and restoring the solution before running tests" };
         var quietOption = new Option<bool>("--quiet", "-q") { Description = "Minimal output mode" };
         var filterOption = new Option<string?>("--filter") { Description = "Filter tests by name (dotnet test --filter)" };
+        var coverageOption = new Option<bool>("--coverage") { Description = "Measure the line coverage of each system and fail a full backend run that is below a minimum in application/test-coverage.json" };
         var excludeCategoryOption = new Option<string?>("--exclude-category") { Description = "Exclude tests by category (e.g., 'Noisy', 'RequiresDocker'). Defaults to 'Noisy'." };
 
         Options.Add(backendOption);
@@ -30,6 +36,7 @@ public class TestCommand : Command
         Options.Add(quietOption);
         Options.Add(filterOption);
         Options.Add(excludeCategoryOption);
+        Options.Add(coverageOption);
 
         SetAction(parseResult => Execute(
                 parseResult.GetValue(backendOption),
@@ -39,12 +46,13 @@ public class TestCommand : Command
                 parseResult.GetValue(noBuildOption),
                 parseResult.GetValue(quietOption),
                 parseResult.GetValue(filterOption),
-                parseResult.GetValue(excludeCategoryOption)
+                parseResult.GetValue(excludeCategoryOption),
+                parseResult.GetValue(coverageOption)
             )
         );
     }
 
-    private void Execute(bool backend, bool frontend, string? selfContainedSystem, bool gateway, bool noBuild, bool quiet, string? filter, string? excludeCategory)
+    private void Execute(bool backend, bool frontend, string? selfContainedSystem, bool gateway, bool noBuild, bool quiet, string? filter, string? excludeCategory, bool coverage)
     {
         // Without --backend or --frontend both run, unless an option that only scopes backend tests was given.
         var isBackendScoped = selfContainedSystem is not null || gateway || filter is not null;
@@ -54,12 +62,18 @@ public class TestCommand : Command
             Environment.Exit(1);
         }
 
+        if (coverage && frontend && !backend)
+        {
+            AnsiConsole.MarkupLine("[red]Error: --coverage measures backend tests and cannot be combined with --frontend alone.[/]");
+            Environment.Exit(1);
+        }
+
         var noFlags = !backend && !frontend;
         var testBackend = backend || noFlags;
         var testFrontend = frontend || (noFlags && !isBackendScoped);
 
         if (testFrontend) RunFrontendTests(quiet);
-        if (testBackend) RunBackendTests(selfContainedSystem, gateway, noBuild, quiet, filter, excludeCategory);
+        if (testBackend) RunBackendTests(selfContainedSystem, gateway, noBuild, quiet, filter, excludeCategory, coverage);
     }
 
     private static void RunFrontendTests(bool quiet)
@@ -72,7 +86,7 @@ public class TestCommand : Command
         Console.WriteLine($"Frontend tests passed in {Stopwatch.GetElapsedTime(startTime).TotalSeconds:F1}s.");
     }
 
-    private void RunBackendTests(string? selfContainedSystem, bool gateway, bool noBuild, bool quiet, string? filter, string? excludeCategory)
+    private void RunBackendTests(string? selfContainedSystem, bool gateway, bool noBuild, bool quiet, string? filter, string? excludeCategory, bool coverage)
     {
         Prerequisite.Ensure(Prerequisite.Dotnet);
 
@@ -108,16 +122,20 @@ public class TestCommand : Command
             // parallel interleave mid-line ("  Passed   Passed A [1 ms]B [1 ms]"), so counting them drops tests.
             var resultsDirectory = Path.Combine(Path.GetTempPath(), "developer-cli-test-results", Guid.NewGuid().ToString("N"));
             var filterArgument = BuildFilterArgument(filter, excludeCategory);
-            var testCommand = $"""dotnet test {targetName} --no-build --no-restore --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=results" --results-directory "{resultsDirectory}"{filterArgument}""";
+            var coverageArgument = coverage ? $""" --collect "XPlat Code Coverage" --settings "{CoverageSettingsFile}" """ : "";
+            var testCommand = $"""dotnet test {targetName} --no-build --no-restore --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=results" --results-directory "{resultsDirectory}"{coverageArgument}{filterArgument}""";
 
-            if (quiet)
-            {
-                RunTestsQuietly(testCommand, workingDirectory, resultsDirectory);
-            }
-            else
-            {
-                RunTestsWithFilteredOutput(testCommand, workingDirectory, resultsDirectory);
-            }
+            var testRun = quiet
+                ? RunTestsQuietly(testCommand, workingDirectory, resultsDirectory)
+                : RunTestsWithFilteredOutput(testCommand, workingDirectory, resultsDirectory);
+
+            // Only a run of every backend test says what a system's coverage is: a narrower run leaves out tests that
+            // cover the same code from another assembly, so its figures are shown and not held against the minimums.
+            // A run with failed tests still reports the coverage it collected; one that wrote no reports has its own error.
+            var isFullRun = selfContainedSystem is null && !gateway && filter is null;
+            if (coverage && (testRun.ExitCode == 0 || testRun.CoverageReports.Count > 0)) ReportCoverage(testRun.CoverageReports, isFullRun);
+
+            if (testRun.ExitCode != 0) Environment.Exit(testRun.ExitCode);
         }
         catch (Exception ex)
         {
@@ -126,7 +144,47 @@ public class TestCommand : Command
         }
     }
 
-    private static void RunTestsWithFilteredOutput(string command, string? workingDirectory, string resultsDirectory)
+    private static void ReportCoverage(IReadOnlyList<XDocument> coverageReports, bool isFullRun)
+    {
+        if (coverageReports.Count == 0)
+        {
+            AnsiConsole.MarkupLine("[red]The test run wrote no coverage reports, so coverage could not be measured.[/]");
+            Environment.Exit(1);
+        }
+
+        var minimums = CoverageMinimums.Parse(File.ReadAllText(CoverageMinimumsFile));
+        var coverage = CoverageReport.Measure(coverageReports, Configuration.ApplicationFolder).OrderBy(system => system.System, StringComparer.OrdinalIgnoreCase).ToArray();
+
+        Console.WriteLine();
+        Console.WriteLine(isFullRun ? "Line coverage:" : "Line coverage of this partial run, not held against the minimums:");
+        foreach (var system in coverage)
+        {
+            Console.WriteLine($"  {system.System,-16} {(system.Percentage is { } percentage ? percentage.ToString("F1", CultureInfo.InvariantCulture) + "%" : "-"),6}  {system.CoveredLines} of {system.Lines} lines, minimum {minimums.For(system.System).ToString(CultureInfo.InvariantCulture)}%");
+        }
+
+        if (!isFullRun) return;
+
+        if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } stepSummaryFile)
+        {
+            File.AppendAllText(stepSummaryFile, $"### Backend test coverage\n\n{CoverageReport.ToMarkdown(coverage, minimums)}\n");
+        }
+
+        var notMeasured = CoverageReport.NotMeasured(coverage, minimums);
+        if (notMeasured.Count > 0)
+        {
+            AnsiConsole.MarkupLine($"[red]No coverage was measured for: {Markup.Escape(string.Join(", ", notMeasured))}. Each system with a minimum in {Markup.Escape(CoverageMinimumsFile)} needs tests that run it.[/]");
+        }
+
+        var belowMinimum = CoverageReport.BelowMinimum(coverage, minimums);
+        if (belowMinimum.Count > 0)
+        {
+            AnsiConsole.MarkupLine($"[red]Coverage is below the minimum in {Markup.Escape(CoverageMinimumsFile)} for: {Markup.Escape(string.Join(", ", belowMinimum.Select(system => system.System)))}.[/]");
+        }
+
+        if (notMeasured.Count > 0 || belowMinimum.Count > 0) Environment.Exit(1);
+    }
+
+    private static TestRun RunTestsWithFilteredOutput(string command, string? workingDirectory, string resultsDirectory)
     {
         if (Configuration.TraceEnabled)
         {
@@ -199,7 +257,8 @@ public class TestCommand : Command
         stderrTask.GetAwaiter().GetResult();
         stopwatch.Stop();
         var duration = stopwatch.Elapsed.TotalSeconds;
-        stats = ConsumeTrxResults(resultsDirectory) ?? stats;
+        var results = ConsumeResults(resultsDirectory);
+        stats = results.Stats ?? stats;
 
         // Print our summary
         Console.WriteLine();
@@ -212,19 +271,17 @@ public class TestCommand : Command
             Console.WriteLine($"Test summary: total: {stats.Total}; failed: {stats.Failed}; succeeded: {stats.Passed}; skipped: {stats.Skipped}; duration: {duration:F1}s");
         }
 
-        if (process.ExitCode != 0)
-        {
-            Environment.Exit(process.ExitCode);
-        }
+        return new TestRun(process.ExitCode, results.CoverageReports);
     }
 
-    private static void RunTestsQuietly(string command, string? workingDirectory, string resultsDirectory)
+    private static TestRun RunTestsQuietly(string command, string? workingDirectory, string resultsDirectory)
     {
         var stopwatch = Stopwatch.StartNew();
         var result = ProcessHelper.ExecuteQuietly(command, workingDirectory);
         stopwatch.Stop();
 
-        var stats = ConsumeTrxResults(resultsDirectory) ?? ParseTestOutput(result.StdOut);
+        var results = ConsumeResults(resultsDirectory);
+        var stats = results.Stats ?? ParseTestOutput(result.StdOut);
         var duration = stopwatch.Elapsed.TotalSeconds;
 
         // Print summary
@@ -240,39 +297,42 @@ public class TestCommand : Command
             }
 
             Console.WriteLine($"Full output: {result.TempFilePathWithSize}");
-            Environment.Exit(1);
+            return new TestRun(1, results.CoverageReports);
         }
 
         if (result.ExitCode != 0)
         {
             Console.WriteLine($"Full output: {result.TempFilePathWithSize}");
-            Environment.Exit(result.ExitCode);
         }
+
+        return new TestRun(result.ExitCode, results.CoverageReports);
+    }
+
+    /// <summary>Reads the TRX results and the coverage reports of the run, and deletes its results folder.</summary>
+    private static TestResults ConsumeResults(string resultsDirectory)
+    {
+        if (!Directory.Exists(resultsDirectory)) return new TestResults(null, []);
+
+        var stats = ReadTrxResults(resultsDirectory);
+        var coverageReports = Directory.GetFiles(resultsDirectory, "coverage.cobertura.xml", SearchOption.AllDirectories).Select(file => XDocument.Load(file)).ToArray();
+        Directory.Delete(resultsDirectory, true);
+        return new TestResults(stats, coverageReports);
     }
 
     /// <summary>
-    ///     Reads the run's TRX results and deletes them. Null when no assembly wrote results (the run failed before
-    ///     executing tests) or any result file is unreadable, so the console output is all there is.
+    ///     Reads the run's TRX results. Null when no assembly wrote results (the run failed before executing tests) or
+    ///     any result file is unreadable, so the console output is all there is.
     /// </summary>
-    private static TestStats? ConsumeTrxResults(string resultsDirectory)
+    private static TestStats? ReadTrxResults(string resultsDirectory)
     {
-        if (!Directory.Exists(resultsDirectory)) return null;
         var trxFiles = Directory.GetFiles(resultsDirectory, "*.trx", SearchOption.AllDirectories);
-        if (trxFiles.Length == 0)
-        {
-            Directory.Delete(resultsDirectory, true);
-            return null;
-        }
+        if (trxFiles.Length == 0) return null;
 
         var stats = new TestStats();
         foreach (var trxFile in trxFiles)
         {
             var testRun = LoadTestRun(trxFile);
-            if (testRun is null)
-            {
-                Directory.Delete(resultsDirectory, true);
-                return null;
-            }
+            if (testRun is null) return null;
 
             foreach (var testResult in testRun.Descendants().Where(element => element.Name.LocalName == "UnitTestResult"))
             {
@@ -292,7 +352,6 @@ public class TestCommand : Command
             }
         }
 
-        Directory.Delete(resultsDirectory, true);
         return stats;
     }
 
@@ -416,6 +475,10 @@ public class TestCommand : Command
 
         return "";
     }
+
+    private sealed record TestRun(int ExitCode, IReadOnlyList<XDocument> CoverageReports);
+
+    private sealed record TestResults(TestStats? Stats, IReadOnlyList<XDocument> CoverageReports);
 
     private class TestStats
     {

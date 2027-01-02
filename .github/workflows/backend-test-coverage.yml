@@ -1,0 +1,79 @@
+name: Backend Test Coverage
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "application/**"
+      - "developer-cli/**"
+      - ".github/workflows/backend-test-coverage.yml"
+      - "!application/*/WebApp/**"
+      - "!application/shared-webapp/**"
+      - "!**.md"
+  pull_request:
+    paths:
+      - "application/**"
+      - "developer-cli/**"
+      - ".github/workflows/backend-test-coverage.yml"
+      - "!application/*/WebApp/**"
+      - "!application/shared-webapp/**"
+      - "!**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: backend-test-coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Measure and Enforce
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: application/.node-version
+
+      - name: Install Node Modules
+        working-directory: application
+        run: npm ci
+
+      - name: Setup .NET Core SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: application/global.json
+
+      - name: Restore .NET Tools
+        working-directory: application
+        run: dotnet tool restore
+
+      - name: Restore .NET Dependencies
+        working-directory: application
+        run: dotnet restore
+
+      - name: Generate and Set User Secret for Token Signing Key
+        working-directory: application/shared-kernel/SharedKernel
+        run: |
+          # The tests sign authentication tokens; a throwaway key is enough, and none is committed.
+          USER_SECRETS_ID=$(grep -oP '(?<=<UserSecretsId>).*?(?=</UserSecretsId>)' SharedKernel.csproj)
+          dotnet user-secrets set "authentication-token-signing-key" "$(openssl rand -base64 64)" --id $USER_SECRETS_ID
+
+      # The sign-in, sign-up and invitation tests render the email templates, which are built, not committed.
+      - name: Build Email Templates
+        working-directory: application
+        run: npx turbo run build --filter=@repo/emails
+
+      # Coverage is the share of lines that every backend test assembly together runs, so this is the one run of all of
+      # them. The figure of each system goes to the job summary, and a system below its minimum in
+      # application/test-coverage.json fails the job.
+      - name: Run Backend Tests with Coverage
+        working-directory: developer-cli
+        run: dotnet run -- test --backend --coverage

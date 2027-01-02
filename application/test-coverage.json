@@ -1,0 +1,10 @@
+{
+  "defaultMinimum": 80,
+  "minimums": {
+    "account": 75,
+    "AppGateway": 75,
+    "back-office": 45,
+    "main": 0,
+    "shared-kernel": 65
+  }
+}
