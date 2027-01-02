@@ -6,7 +6,7 @@ description: Run backend (.NET) xUnit tests and frontend (Rstest) unit tests via
 # Test
 
 ```bash
-dotnet run --project developer-cli -- test [--backend] [--frontend] [--self-contained-system <name>] [--filter <expr>] [--no-build] [--exclude-category <cat>] --quiet
+dotnet run --project developer-cli -- test [--backend] [--frontend] [--self-contained-system <name>] [--filter <expr>] [--no-build] [--exclude-category <cat>] [--coverage] --quiet
 ```
 
 Use `developer-cli` exactly as written - do not expand to an absolute worktree path.
@@ -17,6 +17,7 @@ Use `developer-cli` exactly as written - do not expand to an absolute worktree p
 - `--filter <expr>` - forwarded to `dotnet test --filter` to scope to a subset of tests
 - `--no-build` - skip rebuild before running (faster after a recent build)
 - `--exclude-category <cat>` - defaults to `Noisy`; pass an empty string to include them
+- `--coverage` - also measures the line coverage of each system and prints it. A run of every backend test fails when a system is below its minimum in `application/test-coverage.json`; a narrower run only prints its figures. CI runs this on every change, so leave it out of the normal loop
 
 No arguments runs the frontend unit tests and every backend test across every SCS. An option that scopes backend tests (`--self-contained-system`, `--filter`, `--gateway`) runs backend tests only.
 
@@ -32,6 +33,7 @@ dotnet run --project developer-cli -- test --frontend --quiet                   
 dotnet run --project developer-cli -- test --self-contained-system account --quiet                # one SCS
 dotnet run --project developer-cli -- test --filter "FullyQualifiedName~LoginTests" --quiet       # filter by name
 dotnet run --project developer-cli -- test --no-build --quiet                                     # after a recent build
+dotnet run --project developer-cli -- test --backend --coverage --quiet                           # backend tests with coverage
 ```
 
 ## Always pass --quiet
