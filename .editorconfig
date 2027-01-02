@@ -141,10 +141,6 @@ dotnet_diagnostic.RCS1241.severity = none
 # A file may hold only comments, as a placeholder in a new self-contained system
 dotnet_diagnostic.RCS1093.severity = none
 
-# Every generated client takes the request scope, also one whose operations do not read it
-[**/Scaleway.Sdk/Generated/**.cs]
-dotnet_diagnostic.CS9113.severity = none
-
 # The validation tier is looked up per service and resource group, although every one has the same tier today
 [**/Scaleway.Sdk.Generator/SchemaSource.cs]
 dotnet_diagnostic.IDE0060.severity = none
